@@ -5,7 +5,7 @@
         lint-core lint-workflows coverage coverage-run coverage-core coverage-app coverage-diff mutants \
         mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build property \
         test-ui test-web test-web-start smoke-app pseudo-l10n bench clean-tmp test-changelog package \
-        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust mutants-ts
+        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust test-keychain mutants-ts
 
 SHELL := /bin/bash
 # A failing build must not be hidden by `| tail` (GNU Make 3.81 on macOS has no .SHELLFLAGS).
@@ -66,6 +66,7 @@ help:
 	@echo "make lint-ts        ESLint with the architecture rules, type checks, R-A2/R-A3/R-A5 (#169)"
 	@echo "make format-check-ts Prettier and cargo fmt, without changes (#169)"
 	@echo "make test-rust      cargo test of the Cargo workspace (#169)"
+	@echo "make test-keychain  keychain of macOS with a test service (#172/AK3)"
 	@echo "make mutants-ts     mutation tests of the TypeScript logic (Stryker, #169)"
 	@echo "make report         overview page of the test quality: local/test-quality/report/index.html"
 
@@ -174,6 +175,11 @@ format-check-ts: ts-deps
 test-rust: ts-deps
 	pnpm --filter @woodshed/app --silent run build >/dev/null
 	cargo test --workspace --quiet
+
+# #172/AK3: the keychain of macOS with a test service, written and read as the Flutter app does. Touches the login
+# keychain of the user (never the real entry), so not part of make test.
+test-keychain:
+	cargo test -p woodshed --quiet -- --ignored secrets::
 
 lint-rust: ts-deps
 	pnpm --filter @woodshed/app --silent run build >/dev/null

@@ -1,6 +1,6 @@
 [package]
 name = "woodshed"
-description = "Woodshed Player on Tauri 2 (docs/UMBAUPLAN-TAURI.md); empty until M5"
+description = "Woodshed Player on Tauri 2 (docs/UMBAUPLAN-TAURI.md)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,7 +10,23 @@ publish.workspace = true
 tauri-build = { workspace = true }
 
 [dependencies]
+serde = { workspace = true }
 tauri = { workspace = true }
+tauri-plugin-dialog = { workspace = true }
+
+# #172 (M5): the token store of the system with the entries of the Flutter app (src/secrets.rs).
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+keyring = { workspace = true }
+
+# #172/AK3: the test writes and reads the keychain as the Flutter app does (SecItem, MainFlutterWindow.swift).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+security-framework = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+keyring-core = { workspace = true }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+secret-service = { workspace = true }
 
 [lints]
 workspace = true

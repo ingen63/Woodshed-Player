@@ -9,7 +9,8 @@
     "packages/*/src/**/*.ts",
     "packages/tauri-audio/js/**/*.ts",
     "apps/woodshed/src/lib/**/*.ts",
-    "!**/*.test.ts"
+    "!**/*.test.ts",
+    "!packages/platform/src/testing/**"
   ],
   "reporters": [
     "clear-text",
@@ -36,7 +37,6 @@
     "/packages/audio-core/*",
     "!/packages/audio-core/include",
     "/packages/audio-web/wasm",
-    "/packages/test-kit/fixtures",
     "/apps/spike",
     "/apps/woodshed/src-tauri",
     "/apps/woodshed/dist"

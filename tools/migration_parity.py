@@ -136,6 +136,27 @@ AREA_DECIDED = {
     (13, 4): "release",  # nightly builds and tests on all platforms (CI)
     (116, 8): "sync",  # the trimmed title on other devices
     (120, 6): "ui",  # the trim dialog with listening, question and loops
+    # #172 (M5, 02.12.2026): criteria whose tests share a file with the platform but test the library, the views or
+    # the wiring of the app; the platform itself (FileStore, picker, drop, Wake Lock, Media Session) is tested in M5.
+    (35, 2): "storage",  # a track by its SHA-256, stored once (import of the library)
+    (35, 3): "storage",  # picked files stay in the library after a reload
+    (35, 4): "storage",  # the path as device-local information of the library
+    (36, 3): "storage",  # migration of an old library.json
+    (35, 5): "ui",  # persistence asked once there are tracks, usage in the footer of the library
+    (43, 4): "ui",  # sizes in the footer by locale
+    (84, 4): "repo",  # no Dropbox in the repository (text check)
+    (95, 1): "repo",  # tests wait for a state (rule for the tests)
+    (109, 1): "integration",  # Wake Lock while a track plays (link to the player, M9)
+    (109, 2): "integration",
+    (109, 3): "integration",
+    (109, 4): "integration",
+    (121, 1): "integration",  # dragging files into the window (M9)
+    (121, 2): "integration",
+    (121, 3): "integration",
+    (121, 4): "integration",
+    (121, 5): "integration",
+    (144, 3): "integration",  # lang of <html> follows the language of the app
+    (157, 7): "integration",  # a recording ends when the app goes to the background
 }
 
 

@@ -40,7 +40,12 @@
       "serde_json": "MIT OR Apache-2.0",
       "tauri": "Apache-2.0 OR MIT",
       "tauri-build": "Apache-2.0 OR MIT",
-      "tauri-plugin": "Apache-2.0 OR MIT"
+      "tauri-plugin": "Apache-2.0 OR MIT",
+      "tauri-plugin-dialog": "Apache-2.0 OR MIT",
+      "keyring": "MIT OR Apache-2.0",
+      "keyring-core": "MIT OR Apache-2.0",
+      "secret-service": "MIT OR Apache-2.0",
+      "security-framework": "MIT OR Apache-2.0"
     }
   },
   "exceptions": {

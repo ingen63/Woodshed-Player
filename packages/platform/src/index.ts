@@ -1,2 +1,32 @@
-// #169 (docs/UMBAUPLAN-TAURI.md, M2): placeholder of @woodshed/platform (TypeScript interface for files, secrets, menus, drop, Media Session and Wake Lock; browser and Tauri implementations); filled in a later step.
+// #172 (docs/UMBAUPLAN-TAURI.md, M5): @woodshed/platform, the interface of the app to the place it runs in, with the
+// implementations for the browser (browser/) and for Tauri (tauri/).
+export type {
+  Appearance,
+  BuildInfo,
+  FileDragEvent,
+  FileStore,
+  MediaSessionApi,
+  Platform,
+  Point,
+  SecretStore,
+  StorageInfo,
+  WakeLockApi,
+  WakeLockHandle,
+} from './types.ts';
+export { MediaAction } from './types.ts';
+export { APP_NAME, parseBuildInfo, windowTitle } from './build-info.ts';
+export { isIosBrowser, wantsInstallHint } from './install-hint.ts';
+export { sameDropTarget, type FileDropTarget } from './file-drop.ts';
+export { sha256Hex } from './sha256.ts';
+export { MemoryFileStore, MemorySecretStore } from './memory.ts';
+export { OPFS_DIR, OpfsFileStore } from './browser/opfs-file-store.ts';
+export { IDB_DATABASE, IDB_STORE, IdbSecretStore } from './browser/idb-secret-store.ts';
+export { WebMediaSession } from './browser/media-session.ts';
+export { WebWakeLock } from './browser/wake-lock.ts';
+export { BrowserPlatform, RECORDINGS } from './browser/browser-platform.ts';
+export { tauriIpc, type Ipc } from './tauri/ipc.ts';
+export { TauriFileStore } from './tauri/tauri-file-store.ts';
+export { TauriSecretStore } from './tauri/tauri-secret-store.ts';
+export { TauriPlatform } from './tauri/tauri-platform.ts';
+
 export const packageName = '@woodshed/platform';

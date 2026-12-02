@@ -11,7 +11,11 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },
+  "dependencies": {
+    "@tauri-apps/api": "catalog:"
+  },
   "devDependencies": {
+    "@woodshed/test-kit": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

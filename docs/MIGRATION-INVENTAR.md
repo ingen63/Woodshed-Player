@@ -34,7 +34,11 @@ Export im Dialog gewählt (`com.apple.security.files.user-selected.read-write`, 
 M5 braucht dafür nichts.
 
 **Dateisperre: keine gefunden.** Plan Abschnitt 8 nimmt «Dateisperre wie heute» an; die Flutter-App sperrt
-`library.json` nicht. Offener Punkt für M5.
+`library.json` nicht. Entscheid in M5 (#172/AK4): «wie heute» heisst ohne Sperre; was die Bibliothek schützt, ist das
+atomare Ersetzen (temporäre Datei, dann Umbenennen). Die Tauri-App nimmt dafür je Schreibvorgang eine eigene temporäre
+Datei, damit sie sich nie mit der festen `library.json.tmp` der Flutter-App vermischt; ein Test lässt beide gleichzeitig
+schreiben (`apps/woodshed/src-tauri/src/files.rs`). Gleichzeitige Änderungen beider Apps an derselben Bibliothek gehen
+weiterhin wie heute verloren (die zuletzt gespeicherte gewinnt); eine echte Sperre wäre eine neue Funktion.
 
 ### 1.3 Aufnahme und Export
 

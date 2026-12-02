@@ -1,0 +1,264 @@
+//! #172 (docs/UMBAUPLAN-TAURI.md, M5): the commands of the page for files, secrets and the file dialog; the page side
+//! is packages/platform/src/tauri. Binary contents travel as raw bytes (BP3): `files_read` answers with one byte
+//! «found» (1) or «missing» (0) and the contents, `files_write` takes the contents as body and the name in the header
+//! `x-name`. Picked files (dialog) may be read once they were picked here, nothing else outside the library folder
+//! (BP4).
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use tauri::ipc::{InvokeBody, Request, Response};
+use tauri::{AppHandle, Manager, Runtime, State};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::files::{FileStore, StorageInfo, LIBRARY_DIR};
+use crate::secrets::{SecretStore, SERVICE};
+
+/// Audio files the app imports (#22), as the open panels of the Flutter app.
+pub const AUDIO_EXTENSIONS: [&str; 8] = ["mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "caf"];
+
+/// State of the commands.
+pub struct Platform {
+    pub files: FileStore,
+    pub secrets: SecretStore,
+    /// Folder of the data of the app (`supportDir` of the Flutter app).
+    pub support: PathBuf,
+    /// Files the user picked in the dialog; only these may be read outside the library folder.
+    pub picked: Mutex<HashSet<PathBuf>>,
+}
+
+impl Platform {
+    /// The folders of the Flutter app (docs/MIGRATION-INVENTAR.md): Application Support of the container on macOS,
+    /// %LOCALAPPDATA% on Windows, $XDG_DATA_HOME on Linux; the library in «WoodshedPlayer» there.
+    pub fn new<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Self> {
+        let path = app.path();
+        let support = if cfg!(windows) {
+            path.local_data_dir()?
+        } else {
+            path.data_dir()?
+        };
+        Ok(Self::at(support))
+    }
+
+    pub fn at(support: PathBuf) -> Self {
+        Platform {
+            files: FileStore::new(support.join(LIBRARY_DIR)),
+            secrets: SecretStore::new(SERVICE),
+            support,
+            picked: Mutex::default(),
+        }
+    }
+
+    /// Folder for recordings (#113, #162): Application Support/Recordings on macOS, as MainFlutterWindow.swift;
+    /// WoodshedPlayer/Recordings on Windows and Linux, as files_channel.
+    pub fn recordings_dir(&self) -> PathBuf {
+        if cfg!(target_os = "macos") {
+            self.support.join("Recordings")
+        } else {
+            self.support.join(LIBRARY_DIR).join("Recordings")
+        }
+    }
+}
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+/// `files_read`: 1 and the contents, or 0 if the file is missing.
+pub fn found(bytes: Option<Vec<u8>>) -> Vec<u8> {
+    match bytes {
+        Some(mut b) => {
+            b.insert(0, 1);
+            b
+        }
+        None => vec![0],
+    }
+}
+
+#[tauri::command]
+pub fn files_read(platform: State<'_, Platform>, name: String) -> Result<Response, String> {
+    Ok(Response::new(found(platform.files.read(&name).map_err(err)?)))
+}
+
+#[tauri::command]
+pub fn files_write(platform: State<'_, Platform>, request: Request<'_>) -> Result<(), String> {
+    let name = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("x-name missing")?;
+    let name = percent_decode(name)?;
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("raw body expected".into());
+    };
+    platform.files.write(&name, bytes).map_err(err)
+}
+
+/// Header values are ASCII: the page sends the name percent-encoded (`encodeURIComponent`).
+pub fn percent_decode(s: &str) -> Result<String, String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = s.get(i + 1..i + 3).ok_or("bad escape")?;
+            out.push(u8::from_str_radix(hex, 16).map_err(err)?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).map_err(err)
+}
+
+#[tauri::command]
+pub fn files_exists(platform: State<'_, Platform>, name: String) -> Result<bool, String> {
+    platform.files.exists(&name).map_err(err)
+}
+
+#[tauri::command]
+pub fn files_delete(platform: State<'_, Platform>, name: String) -> Result<(), String> {
+    platform.files.delete(&name).map_err(err)
+}
+
+#[tauri::command]
+pub fn files_rename(platform: State<'_, Platform>, from: String, to: String) -> Result<(), String> {
+    platform.files.rename(&from, &to).map_err(err)
+}
+
+#[tauri::command]
+pub fn files_size(platform: State<'_, Platform>, name: String) -> Result<Option<u64>, String> {
+    platform.files.size(&name).map_err(err)
+}
+
+#[tauri::command]
+pub fn files_storage_info(platform: State<'_, Platform>) -> Result<StorageInfo, String> {
+    platform.files.storage_info().map_err(err)
+}
+
+/// The folder of the library and the folder for recordings, for `locate` and `localPath` of the page.
+#[tauri::command]
+pub fn files_dirs(platform: State<'_, Platform>) -> (String, String, String) {
+    let s = |p: PathBuf| p.to_string_lossy().into_owned();
+    (
+        s(platform.files.base().to_path_buf()),
+        s(platform.support.clone()),
+        s(platform.recordings_dir()),
+    )
+}
+
+#[tauri::command]
+pub fn secret_available(platform: State<'_, Platform>) -> bool {
+    platform.secrets.available()
+}
+
+#[tauri::command]
+pub async fn secret_read(platform: State<'_, Platform>, key: String) -> Result<Option<String>, String> {
+    platform.secrets.read(&key)
+}
+
+#[tauri::command]
+pub async fn secret_write(platform: State<'_, Platform>, key: String, value: String) -> Result<(), String> {
+    platform.secrets.write(&key, &value)
+}
+
+#[tauri::command]
+pub async fn secret_delete(platform: State<'_, Platform>, key: String) -> Result<(), String> {
+    platform.secrets.delete(&key)
+}
+
+/// Audio files (several); empty if cancelled. The paths may be read with `read_picked` from now on.
+#[tauri::command]
+pub async fn pick_audio_files<R: Runtime>(
+    app: AppHandle<R>,
+    platform: State<'_, Platform>,
+) -> Result<Vec<String>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Audio", &AUDIO_EXTENSIONS)
+        .blocking_pick_files()
+        .unwrap_or_default();
+    let mut paths = Vec::new();
+    let mut allowed = platform.picked.lock().unwrap_or_else(|e| e.into_inner());
+    for p in picked {
+        let path = p.into_path().map_err(err)?;
+        paths.push(path.to_string_lossy().into_owned());
+        allowed.insert(path);
+    }
+    Ok(paths)
+}
+
+/// #141: a folder to export into, with `prompt` on the button; None if cancelled.
+#[tauri::command]
+pub async fn pick_folder<R: Runtime>(app: AppHandle<R>, prompt: String) -> Result<Option<String>, String> {
+    let Some(dir) = app.dialog().file().set_title(prompt).blocking_pick_folder() else {
+        return Ok(None);
+    };
+    Ok(Some(dir.into_path().map_err(err)?.to_string_lossy().into_owned()))
+}
+
+/// The contents of a file the user picked (`files_read` format); refused for any other path.
+#[tauri::command]
+pub async fn read_picked(platform: State<'_, Platform>, path: String) -> Result<Response, String> {
+    let path = PathBuf::from(path);
+    if !platform
+        .picked
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .contains(&path)
+    {
+        return Err("not picked".into());
+    }
+    match std::fs::read(&path) {
+        Ok(bytes) => Ok(Response::new(found(Some(bytes)))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Response::new(found(None))),
+        Err(e) => Err(err(e)),
+    }
+}
+
+/// Registers the state; called in `setup`.
+pub fn manage<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    let platform = Platform::new(app)?;
+    app.manage(platform);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #172: the binary answer of `files_read`.
+    #[test]
+    fn found_or_missing() {
+        assert_eq!(found(None), vec![0]);
+        assert_eq!(found(Some(vec![7, 8])), vec![1, 7, 8]);
+        assert_eq!(found(Some(vec![])), vec![1]);
+    }
+
+    /// #172: names with any characters reach the store unchanged.
+    #[test]
+    fn names_are_percent_decoded() {
+        assert_eq!(percent_decode("Tracks%2Fa%20b.wav").unwrap(), "Tracks/a b.wav");
+        assert_eq!(percent_decode("%C3%A4.json").unwrap(), "ä.json");
+        assert_eq!(percent_decode("library.json").unwrap(), "library.json");
+        assert!(percent_decode("%zz").is_err());
+        assert!(percent_decode("%2").is_err());
+        assert!(percent_decode("%FF").is_err());
+    }
+
+    /// #172, Invariante 1: the folders of the Flutter app below the data folder of the system.
+    #[test]
+    fn folders_of_the_flutter_app() {
+        let p = Platform::at(PathBuf::from("/data"));
+        assert_eq!(p.files.base(), PathBuf::from("/data/WoodshedPlayer"));
+        let rec = p.recordings_dir();
+        if cfg!(target_os = "macos") {
+            assert_eq!(rec, PathBuf::from("/data/Recordings"));
+        } else {
+            assert_eq!(rec, PathBuf::from("/data/WoodshedPlayer/Recordings"));
+        }
+        assert_eq!(AUDIO_EXTENSIONS.len(), 8);
+    }
+}

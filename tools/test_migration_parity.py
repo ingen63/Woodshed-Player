@@ -75,6 +75,12 @@ class ParityListTest(unittest.TestCase):
         open_m3 = [l for l in text.splitlines() if "| audio-web (M3) |" in l and l.endswith("| offen |")]
         self.assertEqual(open_m3, [])
 
+    def test_172_platform_rows_decided(self):
+        """#172 (M5): no criterion of the platform stays open; the others went to their own step."""
+        text = Path(mp.OUT).read_text(encoding="utf-8")
+        open_m5 = [l for l in text.splitlines() if "| platform (M5) |" in l and l.endswith("| offen |")]
+        self.assertEqual(open_m5, [])
+
     def test_criteria_numbered_by_label_or_position(self):
         """#167/AK1: AKn comes from the label at the start or from the position in the list."""
         issue = {"body": "**Abnahmekriterien**\n- [ ] erstes\n- [x] zweites\n"}

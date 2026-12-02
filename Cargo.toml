@@ -20,6 +20,14 @@ tauri-build = { version = "2", features = [] }
 # permissions of its commands (BP2).
 cmake = "0.1"
 tauri-plugin = { version = "2", features = ["build"] }
+# #172 (M5, E5): file dialog and the token store of the system. keyring-core is the API of keyring 4 (entries with
+# modifiers, Windows); secret-service is the crate keyring uses on Linux, here directly for the schema of libsecret.
+tauri-plugin-dialog = "2"
+keyring = "4"
+keyring-core = "1"
+secret-service = { version = "5", features = ["rt-async-io-crypto-rust"] }
+# #172/AK3 (tests only): the keychain as the Flutter app uses it; already a dependency of keyring.
+security-framework = "3"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
