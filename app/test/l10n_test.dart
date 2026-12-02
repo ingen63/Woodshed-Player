@@ -268,9 +268,9 @@ void main() {
     }
   });
 
-  group('#144/AK2 iOS and macOS name the languages of the ARB files', () {
+  group('#144/AK2 macOS names the languages of the ARB files', () {
     final languages = arbFiles.map((n) => n.substring(4, n.length - 4)).toSet();
-    for (final plist in ['ios/Runner/Info.plist', 'macos/Runner/Info.plist']) {
+    for (final plist in ['macos/Runner/Info.plist']) {
       test(plist, () {
         final text = File(plist).readAsStringSync();
         final list = RegExp(

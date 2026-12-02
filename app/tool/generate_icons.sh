@@ -9,7 +9,6 @@
 #
 # Ziele:
 #   macOS    macos/Runner/Assets.xcassets/AppIcon.appiconset/   (transparente Ecken erlaubt)
-#   iOS      ios/Runner/Assets.xcassets/AppIcon.appiconset/     (ohne Transparenz, Apple maskiert selbst)
 #   Android  assets/icons/generated/android/                    (mipmap + Adaptive-Icon-Ebenen)
 #   Windows  assets/icons/generated/windows/app_icon.ico
 #   Linux    assets/icons/generated/linux/app_icon_<px>.png
@@ -57,7 +56,7 @@ else
   exit 1
 fi
 
-# Ohne Transparenz, für iOS und Android-Hintergrund.
+# Ohne Transparenz, für den Android-Hintergrund.
 magick "$MASTER" -background "$BG" -alpha remove -alpha off "$FLAT"
 
 # resize <quelle> <pixel> <ziel>
@@ -71,20 +70,6 @@ for px in 16 32 64 128 256 512 1024; do
   resize "$MASTER" "$px" "$MAC/app_icon_$px.png"
 done
 echo "macOS: $MAC"
-
-# --- iOS -----------------------------------------------------------------
-IOS="$APP_DIR/ios/Runner/Assets.xcassets/AppIcon.appiconset"
-python3 - "$IOS/Contents.json" > "$WORK/ios.txt" <<'PY'
-import json, sys
-for entry in json.load(open(sys.argv[1]))["images"]:
-    points = float(entry["size"].split("x")[0])
-    scale = int(entry["scale"].rstrip("x"))
-    print(entry["filename"], round(points * scale))
-PY
-while read -r name px; do
-  resize "$FLAT" "$px" "$IOS/$name"
-done < "$WORK/ios.txt"
-echo "iOS: $IOS"
 
 # --- Android ---------------------------------------------------------------
 AND="$GEN/android"

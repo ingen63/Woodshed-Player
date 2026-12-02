@@ -4,16 +4,16 @@ Stand: 19.11.2026 (Web-App statt Android, #41) · Status: **umgesetzt bis v1.0.1
 
 ## Ziel
 
-Eine Codebasis für **macOS, Windows, Linux und iPhone/iPad**, dazu die **Web-App** im Browser für Android und alle anderen Geräte (siehe «Android und Web-App» unten und `docs/PLAN-WEB-UND-SYNC.md`).
+Eine Codebasis für **macOS, Windows und Linux**, dazu die **Web-App** im Browser für iPhone, iPad, Android und alle anderen Geräte (die native iOS-App entfiel mit #117) (siehe «Android und Web-App» unten und `docs/PLAN-WEB-UND-SYNC.md`).
 
-| Funktion | macOS | Windows | Linux | iPhone/iPad | Web-App (auch Android) |
-|---|---|---|---|---|---|
-| Bibliothek, Ordner, Sortierung | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tempo ohne Tonhöhenänderung | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Loops mit Markern | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Metronom | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Aufnahme laufender Musik (ohne Mikrofon) | ✓ | ✓ | ✓ | **–** | **–** |
-| Abgleich (Google Drive, direkte Verbindung) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Funktion | macOS | Windows | Linux | Web-App (iPhone, iPad, Android) |
+|---|---|---|---|---|
+| Bibliothek, Ordner, Sortierung | ✓ | ✓ | ✓ | ✓ |
+| Tempo ohne Tonhöhenänderung | ✓ | ✓ | ✓ | ✓ |
+| Loops mit Markern | ✓ | ✓ | ✓ | ✓ |
+| Metronom | ✓ | ✓ | ✓ | ✓ |
+| Aufnahme laufender Musik (ohne Mikrofon) | ✓ | ✓ | ✓ | **–** |
+| Abgleich (Google Drive, direkte Verbindung) | ✓ | ✓ | ✓ | ✓ |
 
 Die Web-App liegt auf GitHub Pages unter <https://ingen63.github.io/Woodshed-Player/app/> (#41).
 
@@ -114,10 +114,8 @@ Nachbau der bestehenden Ansichten (`TrackListView`, `PlayerView`):
 - Layouts: Desktop/iPad zweispaltig, Phone (iPhone, Web-App auf dem Handy) einspaltig mit Navigation.
 
 ### Phase 6 – Plattform-Integration (3–4 Tage)
-- iOS: Hintergrund-Audio, Audio-Session, Sperrbildschirm und Kopfhörertasten.
-- Android: keine native App, stattdessen die Web-App (`docs/PLAN-WEB-UND-SYNC.md`, W7 #39: Media Session, Wake Lock, Offline-Start).
+- iPhone, iPad und Android: keine native App, stattdessen die Web-App (`docs/PLAN-WEB-UND-SYNC.md`, W7 #39: Media Session, Wake Lock, Offline-Start; iOS-App entfallen mit #117).
 - Desktop: Menüs, Fenstergrösse merken, Mediatasten.
-- Teilen/„Öffnen mit“ auf iOS als Importweg.
 
 **Meilenstein: Gleichstand mit der Swift-App.** Danach `/legacy` einfrieren.
 
@@ -126,7 +124,6 @@ Nachbau der bestehenden Ansichten (`TrackListView`, `PlayerView`):
 - **Linux:** Monitor-Quelle von PipeWire/PulseAudio als Eingang (über miniaudio).
 - **macOS:** Core Audio Process Tap (ab macOS 14.2) als kleines Swift-Plugin. Einmalige Berechtigung für Systemaudio-Aufnahme.
 - Gemeinsam: Aufnahme starten/stoppen, Pegelanzeige, Datei als WAV (später M4A/MP3) direkt in die Bibliothek, Titel aus Datum/Uhrzeit.
-- iPhone/iPad: Funktion ausgeblendet.
 
 ### Phase 8 – Neue Funktionen (je 2–5 Tage)
 - **Metronom** im Audio-Kern (sample-genau, Takt, Betonung, Lautstärke, optional zum Track mitlaufend).
@@ -134,7 +131,7 @@ Nachbau der bestehenden Ansichten (`TrackListView`, `PlayerView`):
 - **Abgleich** über Google Drive oder direkte Verbindung: eigener Plan (`docs/KONZEPT-SYNC.md`).
 
 ### Phase 9 – Veröffentlichung (3–5 Tage)
-- macOS/iOS: TestFlight, App Store (Apple-Entwicklerkonto nötig).
+- macOS: Vertrieb als `.dmg` (App Store optional, Apple-Entwicklerkonto nötig); iOS entfällt (#117).
 - Windows: MSIX oder Installer; Linux: Flatpak/AppImage; Web-App: GitHub Pages bei jedem Tag (#41).
 - CI: GitHub Actions baut alle Plattformen bei jedem Push.
 - Datenschutzangaben je Store, `PrivacyInfo.xcprivacy` für Apple.

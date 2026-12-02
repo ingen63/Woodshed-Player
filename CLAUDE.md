@@ -4,9 +4,9 @@ Woodshed Player ist ein Übe-Player für Musiker (Bibliothek, Tempo ohne Tonhöh
 
 ## Technik
 
-- **App:** Flutter/Dart (`app/`) für macOS, iOS, Windows, Linux und Web. Dart-Pakete stehen in `app/pubspec.yaml`.
+- **App:** Flutter/Dart (`app/`) für macOS, Windows, Linux und Web. iPhone und iPad nutzen die Web-App; eine native iOS-App gibt es nicht mehr (#117). Dart-Pakete stehen in `app/pubspec.yaml`.
 - **Audio-Kern:** C++17 mit CMake (`core/`) und C-API `core/include/wp_core.h`.
-  - Nativ (macOS, iOS, Windows, Linux) bindet das FFI-Plugin `app/packages/wp_core/` den Kern über `dart:ffi` an (Windows und Linux: `src/CMakeLists.txt` des Plugins).
+  - Nativ (macOS, Windows, Linux) bindet das FFI-Plugin `app/packages/wp_core/` den Kern über `dart:ffi` an (Windows und Linux: `src/CMakeLists.txt` des Plugins).
   - Im Web wird der Kern mit Emscripten zu WebAssembly gebaut (`core/web/`, `core/build-wasm/`) und läuft in einem AudioWorklet. AAC/M4A dekodiert dort der Browser.
 - **Bibliotheken im Kern** (header-only, in `core/third_party/`, Versionen dort im README): miniaudio für Dekodieren und Audiogerät, signalsmith-stretch mit signalsmith-linear für Tempo ohne Tonhöhenänderung.
 - **Schriften:** Inter und JetBrains Mono (SIL OFL 1.1, `app/assets/fonts/`).
@@ -52,7 +52,7 @@ make format-check          # dart format und clang-format, ohne Änderungen
 make lint                  # flutter analyze (streng), C++ mit -Wall -Wextra -Werror, clang-tidy
 cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release && cmake --build core/build 2>&1 | tail -20 && ctest --test-dir core/build --output-on-failure
 cd app && flutter analyze --no-pub && flutter test --reporter failures-only
-cd app && flutter build macos --debug && flutter build ios --simulator --debug
+cd app && flutter build macos --debug
 cd app && flutter build web --release --no-wasm-dry-run                          # Web-App
 make mutants-diff          # Mutationstests der seit origin/main geänderten Zeilen (Kern mit Mull, Dart-Logik), vor jeder Abnahme
 make test-wasm             # Kern als WASM (Emscripten) unter Node.js, verglichen mit dem nativen Kern
@@ -70,7 +70,7 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
     |---|---|
     | `core/` | `make sanitize`, `make test-wasm`; bei Dekodieren, C-API oder Web-API auch `make fuzz` (60 s je Ziel) |
     | `core/src`, `core/web`, `app/lib` ausser `app/lib/ui` | `make mutants-diff MUTANTS_ARGS="--file '<regex der geänderten Dateien>'"` (Zwischenspeicher bleibt an, kein `--fresh`); Wiederholung mit `--rerun` bzw. `--exclusions-only` im selben `MUTANTS_ARGS` |
-    | `app/lib/ui`, `app/integration_test` | `make test-ui`, bei Bezug zu iPhone/iPad auch `make test-ios` |
+    | `app/lib/ui`, `app/integration_test` | `make test-ui`; bei Bezug zu iPhone/iPad (Web-App) auch `make test-web` |
     | `app/web`, `*_web.dart`, `core/web` | `make test-web` |
     | nur `docs/`, `README.md`, `README.de.md`, `.github/` | nur `make format-check` und `make lint` (actionlint) |
 
@@ -90,4 +90,4 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
 - **Lizenzen:** nur MIT-verträglich (MIT, BSD, Apache-2.0, Public Domain/MIT-0), keine GPL/AGPL. Ausnahme: LGPL für den MP3-Encoder des Exports (#141), nur dynamisch gebunden und austauschbar, mit Lizenztext und Quellenangabe im Repo. Ausnahme unter Linux (#60): GTK (Flutter-Linux) und libsecret (Token-Speicher, #161) als Systembibliotheken, nur dynamisch, nie im Paket, mit Hinweis in den Lizenzangaben (`app/linux/SYSTEM-LIBRARIES.txt`). Schriften zusätzlich unter SIL OFL 1.1 (unverändert einbinden, Lizenztext und Copyright-Hinweis ins Repo). Neue Abhängigkeiten nur nach Rückfrage.
 - Audio und Oberfläche trennen: Audio in `core/` (Swift: `Audio/`), Daten in `Model/`, Darstellung in `Views/`.
 - `docs/FUNKTIONEN.md` (Funktionstabelle, Datenschutz im Detail) im selben Zug nachführen, wenn sich Verhalten oder Begriffe ändern; `README.md` und `README.de.md` dazu, wenn es den Überblick betrifft (Funktionen, Plattformen, Installation, Datenschutz kurz).
-- Jede Änderung muss auf macOS, iOS und Web bauen; Änderungen am Kern auch als WASM. Windows und Linux (x64, #60) bauen nur in GitHub Actions (Jobs `windows` und `linux` in `test-quality.yml`, nächtlich oder von Hand mit `desktop=true`). Aufnahme gibt es in der nativen App auf iPhone/iPad nicht; die Web-App nimmt überall das Mikrofon auf (#157), die App unter Windows und Linux ebenfalls (#162, mit «Scharf»). Systemton, MP3-Export und `record` der Kommandozeile bleiben Mac-only (Windows und Linux: `play`, #60).
+- Jede Änderung muss auf macOS und Web bauen; Änderungen am Kern auch als WASM. Windows und Linux (x64, #60) bauen nur in GitHub Actions (Jobs `windows` und `linux` in `test-quality.yml`, nächtlich oder von Hand mit `desktop=true`). Die Web-App nimmt überall das Mikrofon auf, auch auf iPhone und iPad (#157), die App unter Windows und Linux ebenfalls (#162, mit «Scharf»). Systemton, MP3-Export und `record` der Kommandozeile bleiben Mac-only (Windows und Linux: `play`, #60).

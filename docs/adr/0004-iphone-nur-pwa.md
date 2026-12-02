@@ -13,8 +13,8 @@ Keine native App für iPhone und iPad; sie nutzen die PWA. Tauri iOS nur, falls 
 
 ## Folgen
 
-Bis #117 umgesetzt ist, widersprechen Code (`app/ios/`), Hook, CI, `CLAUDE.md` und `docs/UMBAUPLAN-FLUTTER.md` diesem Entscheid.
+Mit #117 sind `app/ios/`, der iOS-Teil des FFI-Plugins, der iOS-Build in Hook und CI und der Rauchtest auf dem Simulator entfernt; Doku nachgeführt. Das Swift-Altprojekt bleibt.
 
 ## Prüfung
 
-**Vorgeschlagen** (mit #117): Test, dass `app/ios/` fehlt und der Workflow keinen iOS-Build enthält.
+`app/test/test_quality_workflow_test.dart`, Test «#117 no native iOS app»: kein `app/ios/`, kein iOS-Build in Workflow und Hook, kein `make test-ios`.

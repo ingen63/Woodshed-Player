@@ -648,85 +648,39 @@ void main() {
     });
   });
 
-  group(
-    '#13/AK3, AK5 nightly macOS and iOS build, UI tests, app smoke test',
-    () {
-      test('macOS job after the gate, builds, UI tests and the smoke test', () {
-        final mac = job(workflow, 'macos');
-        expect(mac, contains('runs-on: macos-latest'));
-        expect(mac, contains("needs.nightly-gate.outputs.run == 'true'"));
-        expect(mac, contains("WP_AUDIO_BACKEND: 'null'"));
-        expect(mac, contains('flutter build macos --debug'));
-        expect(mac, contains('flutter build ios --simulator --debug'));
-        expect(mac, contains('flutter test integration_test -d macos'));
-        final smoke = mac.indexOf('tools/smoke_app.sh');
-        expect(
-          smoke,
-          greaterThan(mac.indexOf('flutter build macos --release')),
-        );
-        expect(
-          makefile,
-          contains('flutter test integration_test -d macos'),
-        ); // make test-ui
-      });
+  group('#13/AK3, AK5 nightly macOS build, UI tests, app smoke test', () {
+    test('macOS job after the gate, builds, UI tests and the smoke test', () {
+      final mac = job(workflow, 'macos');
+      expect(mac, contains('runs-on: macos-latest'));
+      expect(mac, contains("needs.nightly-gate.outputs.run == 'true'"));
+      expect(mac, contains("WP_AUDIO_BACKEND: 'null'"));
+      expect(mac, contains('flutter build macos --debug'));
+      expect(mac, contains('flutter test integration_test -d macos'));
+      final smoke = mac.indexOf('tools/smoke_app.sh');
+      expect(smoke, greaterThan(mac.indexOf('flutter build macos --release')));
+      expect(
+        makefile,
+        contains('flutter test integration_test -d macos'),
+      ); // make test-ui
+    });
 
-      test('#99/AK3 the smoke test also runs on an iOS simulator', () {
-        final mac = job(workflow, 'macos');
-        final ios = mac.indexOf('run: make test-ios\n');
-        expect(ios, isNot(-1));
-        expect(
-          ios,
-          greaterThan(mac.indexOf('flutter build ios --simulator --debug')),
-        );
-        expect(mac, contains("WP_AUDIO_BACKEND: 'null'")); // #99/AK2
-        final target = makefile.substring(makefile.indexOf('\ntest-ios:'));
-        expect(
-          target.substring(0, target.indexOf('\n\n')),
-          contains('tools/ios_sim_test.sh'),
-        );
-        final script = read('../tools/ios_sim_test.sh');
-        expect(script, contains('xcrun simctl boot'));
-        expect(script, contains('xcrun simctl shutdown'));
-        expect(script, contains('SIMCTL_CHILD_WP_AUDIO_BACKEND='));
-        expect(
-          script,
-          contains('flutter test integration_test/app_smoke_test.dart -d'),
-        );
-        // #99/AK4: the recording check is part of that file
-        expect(
-          read('integration_test/app_smoke_test.dart'),
-          contains("testWidgets('#99/AK4, #4/AK6"),
-        );
-      });
+    test('#117 no native iOS app: no iOS build, no simulator run', () {
+      final mac = job(workflow, 'macos');
+      expect(workflow, isNot(contains('flutter build ios')));
+      expect(mac, isNot(contains('simulator')));
+      expect(makefile, isNot(contains('test-ios')));
+      expect(Directory('ios').existsSync(), isFalse);
+      expect(Directory('packages/wp_core/ios').existsSync(), isFalse);
+      expect(File('../tools/ios_sim_test.sh').existsSync(), isFalse);
+      final hook = read('../.claude/hooks/after-commit.sh');
+      expect(hook, isNot(contains('flutter build ios')));
+    });
 
-      test(
-        '#155/AK1 the script stops a hanging run before the CI step times out',
-        () {
-          final mac = job(workflow, 'macos');
-          final step = mac.substring(
-            mac.indexOf('- name: UI smoke test on the iOS simulator'),
-            mac.indexOf('run: make test-ios\n'),
-          );
-          final minutes = int.parse(
-            RegExp(r'timeout-minutes: (\d+)').firstMatch(step)!.group(1)!,
-          );
-          final script = read('../tools/ios_sim_test.sh');
-          final limit = int.parse(
-            RegExp(r'limit=\$\{WP_IOS_TEST_LIMIT:-(\d+)\}')
-                .firstMatch(script)!
-                .group(1)!,
-          );
-          // room for the diagnosis (bounded to 4 min) before the step's limit
-          expect(limit + 240, lessThanOrEqualTo(minutes * 60));
-        },
-      );
-
-      test('mutation tests on the diff run as a nightly job (#11)', () {
-        expect(workflow, contains('# - mutants-diff: mutation tests'));
-        expect(job(workflow, 'mutants-diff'), contains('needs: nightly-gate'));
-      });
-    },
-  );
+    test('mutation tests on the diff run as a nightly job (#11)', () {
+      expect(workflow, contains('# - mutants-diff: mutation tests'));
+      expect(job(workflow, 'mutants-diff'), contains('needs: nightly-gate'));
+    });
+  });
 
   group('#77 contract native and WASM', () {
     /// The recipe of one make target, up to the next blank line.

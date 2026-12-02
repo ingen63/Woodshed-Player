@@ -138,7 +138,7 @@ zugeordnet.
 
 | Regel / Fall | Abgleich | Issue |
 |---|---|---|
-| Start, Stopp, Fehler des Kerns statt Aufnahme, Titel nach Gebietsschema, nie auf iPhone/iPad und im Browser | vorhanden: `recording_test.dart` (#4) | – |
+| Start, Stopp, Fehler des Kerns statt Aufnahme, Titel nach Gebietsschema, ohne Recorder kein Knopf (Web-App: #157) | vorhanden: `recording_test.dart` (#4) | – |
 | Fehlermeldungen und Berechtigungsdialog mehrsprachig | vorhanden: `recording_messages_test.dart` (#44), `permission_texts_test.dart` (#49) | – |
 | Ringpuffer, Schreib-Thread, WAV-Kopf (Stereo, float32, Abtastrate des Geräts), Pegel und Stille, Übernahme der Tap-Daten (interleaved, je Kanal ein Puffer, Mono, Geräteeingänge vor dem Tap) | vorhanden: `recorder_tests.cpp` (#68, `recorder_core.cpp` ohne Audiogerät) | – |
 | Systemton als FLAC (#118): 10 s über den Tap-Weg als gültiges FLAC (Stereo, 24 bit, alle Frames), höchstens eine 24-bit-Stufe vom Signal, vom Kern geladen; 60 s FLAC höchstens halb so gross wie WAV (float32); ältere WAV-Aufnahmen laden weiter | vorhanden: `recorder_tests.cpp` (`systemAudioTenSecondsAsFlac`, `systemAudioFlacIsAtMostHalfOfWav`, `olderWavRecordingStillLoads`), `recording_test.dart` (#118/AK1, AK5); Process Tap mit echtem Systemton siehe nächste Zeile | #118 |
@@ -201,13 +201,12 @@ zugeordnet.
 
 | Regel / Fall | Abgleich | Issue |
 |---|---|---|
-| macOS- und iOS-Build bei jeder Änderung an Kern oder Plugin | vorhanden: Hook nach dem Commit (`.claude/hooks/after-commit.sh`), geprüft in `app/tool/after_commit_hook_test.dart` | – |
+| macOS-Build bei jeder Änderung an Kern oder Plugin (kein iOS-Build mehr, #117) | vorhanden: Hook nach dem Commit (`.claude/hooks/after-commit.sh`), geprüft in `app/tool/after_commit_hook_test.dart` | – |
 | Swift-Altprojekt: Tests und iOS-Build | vorhanden: `WoodshedPlayerTests/` über den Hook (`xcodebuild`) | – |
 | Workflow `test-quality.yml`: Sanitizer-Läufe des Kerns auf Linux | vorhanden: `test-quality.yml` (Jobs `sanitize`, `sanitize-thread`), `test_quality_workflow_test.dart` (#57) | – |
 | Workflow `test-quality.yml`: Fuzzing und Zufallstests nächtlich | vorhanden: Jobs `fuzz` (mit `make fuzz-wasm`, #67, nach einem Fund `make fuzz-wasm-findings`, #88) und `property`, `test_quality_workflow_test.dart` (#10); beobachtbar erst nach dem Push | – |
-| Workflow `test-quality.yml`: Format, Lint, Tests, Abdeckung auf Linux je Push; macOS/iOS-Build, Oberflächentests und Rauchtest der gebauten App nächtlich | vorhanden: Jobs `checks`, `web`, `macos`, `test_quality_workflow_test.dart`, `smoke_test.dart` (#13); beobachtbar erst nach dem Push | – |
-| Rauchtest mit echtem Kern auf dem iOS-Simulator: Start, FFI, Import, Play/Pause, Loop, Tempo, alle Grössen; keine Aufnahme auf iPhone/iPad (#4/AK6) | vorhanden: `app_smoke_test.dart` über `make test-ios` (`tools/ios_sim_test.sh`), nächtlich im Job `macos`, `test_quality_workflow_test.dart` (#99); im Workflow beobachtbar erst nach dem Push | – |
-| iPhone/iPad, nur am Gerät: Stummschalter, Anruf und andere Unterbrechungen, Rückkehr aus dem Hintergrund, Bildschirm bleibt an, Kopfhörer ab/an, Lautsprecher des Geräts | von Hand am Gerät (#3/AK21, #3/AK22); der Simulator hat keinen Stummschalter, keine Anrufe und nimmt den Ton des Macs | – |
+| Workflow `test-quality.yml`: Format, Lint, Tests, Abdeckung auf Linux je Push; macOS-Build, Oberflächentests und Rauchtest der gebauten App nächtlich | vorhanden: Jobs `checks`, `web`, `macos`, `test_quality_workflow_test.dart`, `smoke_test.dart` (#13); beobachtbar erst nach dem Push | – |
+| iPhone/iPad (Web-App), nur am Gerät: Stummschalter, Anruf und andere Unterbrechungen, Rückkehr aus dem Hintergrund, Bildschirm bleibt an, Kopfhörer ab/an, Lautsprecher des Geräts | von Hand am Gerät (#3/AK21, #3/AK22) | – |
 | Rauchtest der gebauten App auf Windows und Linux (Linux in `xvfb`): Start, erzeugte Testdatei offline abspielen, Ende mit Code 0; Kommandozeile `play` und `record` («not supported»); Google-Anmeldung mit nachgebildetem Server und dem Token-Speicher des Systems (`smoke_app.sh … google`, #161); Hineinziehen mit nachgebildetem Ablegen durch den Code des Runners auf eine Playlist (`smoke_app.sh … drop`, #163: Windows `CF_HDROP` mit Laufwerk, UNC und Umlauten, Linux `text/uri-list` mit Leerzeichen, `#`, `%` und Umlauten, andere Dateien bleiben draussen; Ablauf `drop_smoke.dart`, geprüft in `drop_smoke_test.dart`) | vorhanden: `tools/smoke_app.sh` und `tools/smoke_cli.sh`, nächtlich in den Jobs `windows` und `linux` (von Hand mit `desktop=true`), `test_quality_workflow_test.dart` (#60); beobachtbar erst nach dem Push | – |
 | Windows und Linux: Build, Kern- und Dart-Tests unter Windows, Release-Pakete | vorhanden: Jobs `windows` (MSVC, `ctest`, `flutter test`, `flutter build windows`) und `linux` (`flutter build linux`), Paketprobe mit `tools/package.sh`; `release_test.dart` (#60, #139) | – |
 | Windows-Pfade (Laufwerk, Backslash, UNC, Umlaute) in Bibliothek und Import | vorhanden: `windows_paths_test.dart` (als Zeichenketten überall, mit echten Dateien und `\\localhost\C$` unter Windows, `WP_WINDOWS_REQUIRED`), Kern `capi_tests.cpp` («unicodePath», UTF-16 unter Windows) (#60/AK4) | – |
@@ -251,7 +250,6 @@ make format         # dart format (app/) und clang-format (core/, ohne third_par
 make format-check   # schlägt fehl, wenn eine Datei nicht formatiert ist
 make lint           # flutter analyze (streng), C++ mit -Werror, clang-tidy
 make test-ui        # Oberflächentests mit echtem Kern auf macOS; ohne Audiogerät WP_AUDIO_BACKEND=null
-make test-ios       # Rauchtest mit echtem Kern auf einem iOS-Simulator (WP_IOS_DEVICE, startet ihn bei Bedarf, #99)
 make test-web       # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten), danach test-web-start
 make test-web-start # gebaute Web-App startet in Chrome ohne gescheiterte Anfrage und Konsolenfehler, auch mit CJK- und Emoji-Titeln (#72, #82)
 make smoke-app      # macOS-App bauen (Release) und ihren Rauchtest ausführen
@@ -785,7 +783,7 @@ Workflow lässt sich erst nach dem Push beobachten.
 
 | Datei | Prüft |
 |---|---|
-| `app_smoke_test.dart` | Start, Import einer erzeugten Audiodatei (wie Ziehen ins Fenster, Kanal `woodshed/files`), Play/Pause, Loop mit den Knöpfen «hier», Tempo (Schalter und 0,75×); danach Play/Pause je Grösse (#13/AK1, #17/AK7, #30/AK13); Aufnahme-Knopf nur auf macOS (#99/AK4, #4/AK6). Läuft auch auf dem iOS-Simulator (#99) |
+| `app_smoke_test.dart` | Start, Import einer erzeugten Audiodatei (wie Ziehen ins Fenster, Kanal `woodshed/files`), Play/Pause, Loop mit den Knöpfen «hier», Tempo (Schalter und 0,75×); danach Play/Pause je Grösse (#13/AK1, #17/AK7, #30/AK13); Aufnahme-Knopf auf macOS (#99/AK4). Der Lauf auf dem iOS-Simulator (#99) entfiel mit der iOS-App (#117) |
 | `shortcuts_test.dart` | Leertaste, S, E, ←/→, M, T, ↑/↓ (mit Shift ±10) gegen den Zustand von Player und Metronom (#13/AK1) |
 | `pseudo_locale_test.dart` | Pseudo-Sprache in allen drei Grössen: kein Überlauf, kein abgeschnittener Text (#13/AK7) |
 
@@ -806,18 +804,9 @@ Regeln (#13/AK2, aus VivaPlan), geprüft in `app/test/ui_test_rules_test.dart`:
   auch so (`capi_null_backend_tests`), dort wird nichts übersprungen; `device_tests` prüft den Takt. Lokal nehmen
   die Tests das echte Gerät.
 
-**Auf dem iOS-Simulator** (#99, `make test-ios`, `tools/ios_sim_test.sh`): `app_smoke_test.dart` läuft unverändert auf
-einem Simulator, mit dem Kern über FFI wie auf dem Gerät. `WP_IOS_DEVICE` wählt ihn (Name oder UDID); ohne Angabe ein
-laufendes oder das erste verfügbare iPhone. Einen Simulator, den das Skript gestartet hat, fährt es danach wieder
-herunter. `WP_AUDIO_BACKEND` gelangt als `SIMCTL_CHILD_WP_AUDIO_BACKEND` in die App (simctl gibt solche Variablen
-ohne Vorsatz weiter). `setSize` setzt die Sicherheitsabstände des Geräts (Notch) auf null, sonst schnitten sie bei
-Pixelverhältnis 1 das Layout ab. Nicht auf dem Simulator prüfbar und deshalb Gerätetests von Hand: Stummschalter,
-Anrufe und andere Unterbrechungen, Rückkehr aus dem Hintergrund (#3/AK21, #3/AK22), Kopfhörerwechsel und der
-Lautsprecher des Geräts; der Simulator spielt über das Audiogerät des Macs.
-Ein Lauf, der hängt, endet nach `WP_IOS_TEST_LIMIT` Sekunden (Standard 600, ab Start des Skripts, unter den 15 Minuten
-des CI-Schritts) mit Exit-Code 124 (#155). Vorher gibt das Skript den Zustand des Simulators aus (App installiert,
-App läuft), die Prozesse des hängenden `flutter test` und das Systemlog des App-Prozesses. In CI (`CI=true`) läuft
-`flutter test` mit `-v`. Geprüft mit falschen `xcrun` und `flutter` in `app/tool/ios_sim_test_test.dart` (`make test-tools`).
+**iPhone und iPad** nutzen seit #117 die Web-App; den Rauchtest auf dem iOS-Simulator (#99, #155) gibt es nicht mehr.
+Gerätetests von Hand bleiben: Stummschalter, Anrufe und andere Unterbrechungen, Rückkehr aus dem Hintergrund
+(#3/AK21, #3/AK22), Kopfhörerwechsel und der Lautsprecher des Geräts, jetzt in der Web-App.
 
 **Pseudo-Sprache** (#13/AK7): `app/integration_test/pseudo.dart` setzt jeden Text zwischen `⟦ ⟧`, ersetzt Buchstaben
 durch Akzentbuchstaben und verlängert um 40 %. Die Test-Lokalisierung `pseudo_localizations.dart` erzeugt
@@ -848,7 +837,7 @@ in `smoke_test.dart`. Windows und Linux folgen mit #60.
 | `sanitize` | Linux, Push mit Änderung am Kern, von Hand | ASan/UBSan (#57) |
 | `contract` | Linux, Push mit Änderung am Kern, von Hand | Vertrag nativ ↔ WASM (#77, #9/AK7): zuerst `make reference-native` (native Referenzfälle schreiben ihre Samples), danach `make test-wasm-compare` (WASM-Kern unter Node.js vergleicht, Toleranz 1e-6, gestreckte Tempo-Fälle 5e-2, jede Funktion der C-API) |
 | `network-free` | Linux, jeder Push, von Hand | Netzwerkfreiheit (#58) |
-| `macos` | macOS, nächtlich nach neuem Commit, von Hand mit `nightly=true` | macOS- und iOS-Build, Oberflächentests, Rauchtest auf dem iOS-Simulator (`make test-ios`, #99), Rauchtest der gebauten App |
+| `macos` | macOS, nächtlich nach neuem Commit, von Hand mit `nightly=true` | macOS-Build, Oberflächentests, Rauchtest der gebauten App (ohne iOS seit #117) |
 | `sanitize-thread`, `fuzz`, `property` | Linux, nächtlich nach neuem Commit, von Hand mit `nightly=true` | TSan (#57), Fuzzing und Zufallstests (#10) |
 
 - **Nächtlich** (02:17 UTC) entscheidet `nightly-gate`: Läufe nur, wenn `main` seit dem letzten erfolgreichen
@@ -895,6 +884,8 @@ Läufen steht noch aus (#74/AK1).
 | `bench` (#59, in der ersten Schätzung nicht enthalten) | – | 1,6 (1,5–1,7; 3 nächtlich) → 2 | 22 | ≈ 45 Linux |
 | `nightly-gate` | – | 0,1 → 1 | 22 | ≈ 20 Linux |
 | `mutants` (#11, in der ersten Schätzung nicht enthalten) | – | 12,5 (erfolgreich), 11,6 (von Hand), 37,6 und 101,5 (gescheitert, wohl Zeitüberschreitung oder viele Mutanten) → 13 | 22 | ≈ 290 Linux, bei 100 min bis ≈ 2200 |
+
+Seit #117 fallen im Job `macos` der iOS-Build und der Rauchtest auf dem Simulator weg (laut `docs/VORSCHLAG-OHNE-IOS-APP.md` rund 10 von 24 geschätzten Minuten je Lauf); die Messung oben ist danach neu zu nehmen.
 
 Das sind rund **380 macOS-Minuten** und rund **2500 Linux-Minuten** im Monat (420 + 60 + 140 + 60 + 80 + 1230 + 90 +
 45 + 45 + 20 + 290 = 2480, ohne langsame Mutationsläufe). Gegenüber der Schätzung vom 20.11.2026 (530 macOS, 3200 Linux)

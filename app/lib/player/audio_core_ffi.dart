@@ -1,4 +1,4 @@
-// AudioCore über FFI (#15): der C++-Kern mit eigenem Audiogerät (macOS, iOS).
+// AudioCore über FFI (#15): der C++-Kern mit eigenem Audiogerät (macOS, Windows, Linux).
 import 'package:wp_core/wp_core.dart';
 
 import 'audio_core.dart';

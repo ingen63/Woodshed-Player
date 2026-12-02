@@ -546,7 +546,7 @@ void main() {
     expect(WpRecSource.system.extension, 'flac'); // #118/AK1
   });
 
-  test('#113/AK6: no microphone recording on iPhone/iPad (#157: the browser records)', () async {
+  test('#113/AK6: the stub core has no microphone recording (#157: the browser records)', () async {
     final stub = File('../core/src/recorder_stub.cpp').readAsStringSync();
     expect(stub, contains('int wp_rec_source_available(int) { return 0; }'));
     expect(
@@ -555,9 +555,6 @@ void main() {
         'int wp_rec_start_source(const char *, int) { return WP_REC_ERR_UNSUPPORTED; }',
       ),
     );
-    final ios = File('packages/wp_core/ios/Classes/wp_recorder.cpp')
-        .readAsStringSync();
-    expect(ios, contains('recorder_stub.cpp'));
     // #157: the browser asks the recorder of the web core
     final web = File('lib/app/file_platform_web.dart').readAsStringSync();
     expect(
@@ -566,14 +563,9 @@ void main() {
         'Future<bool> microphoneAccess() async => await microphone?.call() ?? false;',
       ),
     );
-    final iosPlist = File('ios/Runner/Info.plist').readAsStringSync();
-    expect(iosPlist, isNot(contains('NSMicrophoneUsageDescription')));
   });
 
-  test('#4/AK6: no recording on iPhone/iPad (#157: in the browser where it can)', () {
-    final ios = File('packages/wp_core/ios/Classes/wp_recorder.cpp')
-        .readAsStringSync();
-    expect(ios, contains('recorder_stub.cpp'));
+  test('#4/AK6: no recording without a recorder (#157: in the browser where it can)', () {
     final stub = File('../core/src/recorder_stub.cpp').readAsStringSync();
     expect(stub, contains('int wp_rec_available(void) { return 0; }'));
     final native = File('lib/app/platform_native.dart').readAsStringSync();

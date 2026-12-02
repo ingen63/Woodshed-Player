@@ -17,7 +17,7 @@ Teststrategie, Schichten und Testmatrix stehen in `docs/TESTS.md`; neue Fälle f
   Du schreibst nur die fehlenden Tests für die geänderte Logik des Commits und lässt **nur diese** laufen. Builds nicht wiederholen.
   Ziel unter 3 Minuten, Bericht in wenigen Sätzen.
 - **Vollmodus (auf Anweisung, z. B. vor dem Push oder einem Release):** `make test`, `make test-wasm`, `make format-check`,
-  `make lint`, dazu `flutter build macos --debug` und `flutter build ios --simulator --debug` (Befehle in `CLAUDE.md`).
+  `make lint`, dazu `flutter build macos --debug` (Befehle in `CLAUDE.md`).
   Abdeckung folgt mit #8 (`make coverage`). Das Swift-Altprojekt nur, wenn es geändert wurde (`xcodebuild … -quiet test`).
   Zum Schluss **`make mutants-diff`** (#11, Mutationstests der seit `origin/main` geänderten Zeilen, Kern mit Mull,
   Dart-Logik mit eigenem Werkzeug; im Hintergrund starten, Dauer je nach Änderung Minuten bis eine Stunde).

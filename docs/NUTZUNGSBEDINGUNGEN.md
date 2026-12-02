@@ -4,7 +4,7 @@ Stand: 19.11.2026
 
 ## 1. Geltungsbereich
 
-Diese Nutzungsbedingungen gelten für Woodshed Player (App für macOS, iPhone, iPad, Android, Windows, Linux und den Browser) und für die Web-Version unter <https://ingen63.github.io/Woodshed-Player/>.
+Diese Nutzungsbedingungen gelten für Woodshed Player (App für macOS, Windows und Linux, Web-App für iPhone, iPad, Android und den Browser) und für die Web-Version unter <https://ingen63.github.io/Woodshed-Player/>.
 
 ## 2. Die App
 

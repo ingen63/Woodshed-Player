@@ -153,7 +153,7 @@ void main() {
       },
     );
 
-    test('C++ change with test: core build, ctest, Dart checks and both app builds', () async {
+    test('C++ change with test: core build, ctest, Dart checks and the macOS build', () async {
       r.change(['core/src/engine.cpp', 'core/tests/engine_tests.cpp']);
       r.commit('Core change (#7)');
       final res = await r.runHook();
@@ -164,10 +164,9 @@ void main() {
         'flutter analyze',
         'flutter test',
         'flutter build',
-        'flutter build',
       ]);
       expect(res.calls, contains('flutter build macos --debug'));
-      expect(res.calls, contains('flutter build ios --simulator --debug'));
+      expect(res.calls.where((c) => c.contains(' ios')), isEmpty); // #117
       expect(res.blocked, isFalse);
       expect(res.context, contains('grün'));
     });

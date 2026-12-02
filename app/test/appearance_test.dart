@@ -309,7 +309,6 @@ void main() {
   group('#149/AK5 no light state at the start', () {
     final bg = WsTheme.dark.bg.toARGB32() & 0xFFFFFF;
     final hex = '#${bg.toRadixString(16).padLeft(6, '0').toUpperCase()}';
-    final (r, g, b) = (bg >> 16, (bg >> 8) & 0xFF, bg & 0xFF);
 
     test('web: page background and manifest', () {
       final index = File('web/index.html').readAsStringSync();
@@ -318,23 +317,6 @@ void main() {
       final m = jsonDecode(File('web/manifest.json').readAsStringSync()) as Map;
       expect(m['background_color'], hex);
       expect(m['theme_color'], hex);
-    });
-
-    /// The sRGB components of a storyboard colour as 0…255.
-    (int, int, int) storyboardColor(String xml) {
-      final c = RegExp(
-        r'<color key="backgroundColor" red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)"',
-      ).firstMatch(xml)!;
-      int v(int i) => (double.parse(c.group(i)!) * 255).round();
-      return (v(1), v(2), v(3));
-    }
-
-    test('iPhone/iPad: launch screen and the view of Flutter', () {
-      for (final f in ['LaunchScreen', 'Main']) {
-        final xml = File('ios/Runner/Base.lproj/$f.storyboard')
-            .readAsStringSync();
-        expect(storyboardColor(xml), (r, g, b), reason: f);
-      }
     });
 
     test('macOS: the window and the Flutter view (MainFlutterWindow)', () {

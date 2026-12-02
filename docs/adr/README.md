@@ -11,7 +11,7 @@ Kurze Entscheide mit Kontext, Folgen und **Prüfung**. Ein Entscheid ohne maschi
 | [0001](0001-cpp-audio-kern.md) | Audio-Kern in C++ mit C-API, im Web als WASM | Vorgeschlagen | `make test-wasm`, ctest |
 | [0002](0002-tauri-svelte.md) | Oberfläche in TypeScript mit Svelte 5, Hüllen Tauri 2 und Browser | Angenommen | ab M2: R-A1–R-A5 |
 | [0003](0003-umbau-auf-main.md) | Umbau auf main neben der Flutter-App | Angenommen | `make test` |
-| [0004](0004-iphone-nur-pwa.md) | iPhone und iPad nur als Web-App | Angenommen | mit #117 |
+| [0004](0004-iphone-nur-pwa.md) | iPhone und iPad nur als Web-App | Angenommen | Test «#117 no native iOS app» |
 | [0005](0005-lizenzen.md) | Nur MIT-verträgliche Lizenzen; LAME dynamisch | Vorgeschlagen | teilweise (#119) |
 | [0006](0006-kein-netzwerk.md) | Kein Netzwerk ausser Sync und Laden der Web-App | Vorgeschlagen | `network_free.dart` |
 | [0007](0007-bibliothek-kompatibel.md) | Format der Bibliothek bleibt kompatibel | Vorgeschlagen | Golden `library_*.json` |

@@ -284,7 +284,7 @@ Future<bool> _simulateDrop(List<String> paths, Offset at) async =>
         .invokeMethod<bool>('drop', {'paths': paths, 'x': at.dx, 'y': at.dy}) ??
     false;
 
-/// The page language exists only in the browser (#144/AK3); macOS and iOS take the system language.
+/// The page language exists only in the browser (#144/AK3); the desktop apps take the system language.
 void showDocumentLanguage(Locale locale) {}
 
 /// The hint «Add to Home Screen» is for the browser only (#39/AK6).

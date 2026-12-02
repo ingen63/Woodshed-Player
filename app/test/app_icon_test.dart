@@ -8,7 +8,6 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 
 const _macIcons = 'macos/Runner/Assets.xcassets/AppIcon.appiconset';
-const _iosIcons = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
 
 /// Reads width, height and colour type from the PNG IHDR chunk.
 ({int width, int height, int colorType}) _pngHeader(File file) {
@@ -59,7 +58,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('#6/AK2 every size requested by Contents.json exists', () {
-    for (final dir in [_macIcons, _iosIcons]) {
+    for (final dir in [_macIcons]) {
       test(dir, () {
         final expected = _expectedIcons(dir);
         expect(expected, isNotEmpty);
@@ -72,14 +71,6 @@ void main() {
         }
       });
     }
-
-    test('iOS icons have no alpha channel (App Store requirement)', () {
-      for (final icon in _expectedIcons(_iosIcons)) {
-        // Colour type 2 = RGB, 0 = grey; 4 and 6 carry alpha.
-        final type = _pngHeader(File('$_iosIcons/${icon.file}')).colorType;
-        expect(type, isNot(anyOf(4, 6)), reason: icon.file);
-      }
-    });
   });
 
   testWidgets(
@@ -96,10 +87,7 @@ void main() {
       }
 
       await tester.runAsync(() async {
-        for (final path in [
-          '$_macIcons/app_icon_1024.png',
-          '$_iosIcons/Icon-App-1024x1024@1x.png',
-        ]) {
+        for (final path in ['$_macIcons/app_icon_1024.png']) {
           // Centre: amber middle third of the waveform (#FF9F0A).
           expect(await pixel(path, 512, 512), [0xFF, 0x9F, 0x0A], reason: path);
           // Left of the loop bracket: studio background (#121214).
@@ -131,16 +119,6 @@ void main() {
       expect(
         _xcconfig(config, 'PRODUCT_BUNDLE_IDENTIFIER'),
         'ch.woodshed-player-app.desktop',
-      );
-    });
-
-    test('iOS', () {
-      const plist = 'ios/Runner/Info.plist';
-      expect(_plistString(plist, 'CFBundleDisplayName'), 'Woodshed Player');
-      expect(_plistString(plist, 'CFBundleName'), 'Woodshed Player');
-      expect(
-        File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync(),
-        contains('PRODUCT_BUNDLE_IDENTIFIER = ch.woodshed-player-app.ios;'),
       );
     });
 

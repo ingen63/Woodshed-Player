@@ -2,11 +2,9 @@
 // generated audio file (dropped onto the window), play/pause, set a loop, change the tempo; then
 // play/pause in every size (desktop, tablet, phone). Rules in ui_helpers.dart (#13/AK2): waits for
 // states, no fixed waiting time.
-// #99: the same file also runs on an iOS simulator (FFI, start, controls), plus the check that the
-// recording button is missing there (#4/AK6).
-// Run: cd app && flutter test integration_test -d macos; iOS simulator: make test-ios
+// #99/AK4: the recording button is there on macOS (iPhone and iPad use the web app, #117).
+// Run: cd app && flutter test integration_test -d macos
 // Without an audio device (CI): WP_AUDIO_BACKEND=null (core plays to its null device).
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -151,9 +149,8 @@ void main() {
       t.dir,
       recordingButton: recordingButtonFor,
     );
-    // iPhone/iPad: the core has no recorder (recorder_stub.cpp) and the app shows no button;
-    // macOS: both are there (desktop and tablet layout carry the button).
-    expect(WpRecorder.available, !Platform.isIOS);
+    // macOS: the core records and the desktop and tablet layouts carry the button.
+    expect(WpRecorder.available, isTrue);
     expect(c.player.hasTrack, isFalse);
     for (final (name, size) in [
       ('desktop', desktopSize),
@@ -164,7 +161,7 @@ void main() {
       expect(find.byKey(Key('layout:$name')), findsOneWidget, reason: name);
       expect(
         find.byKey(const Key('recordingButton')),
-        Platform.isIOS ? findsNothing : findsOneWidget,
+        findsOneWidget,
         reason: name,
       );
     }

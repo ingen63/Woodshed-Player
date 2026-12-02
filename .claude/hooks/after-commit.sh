@@ -56,9 +56,8 @@ if [ -n "$non_test" ] || [ -n "$code" ]; then
     steps+=("flutter analyze|cd app && flutter analyze --no-pub")
     steps+=("flutter test|cd app && flutter test --reporter failures-only")
   fi
-  if has '^(core/(src|include)/|core/CMakeLists\.txt|app/(packages|macos|ios)/|app/pubspec\.yaml)'; then
+  if has '^(core/(src|include)/|core/CMakeLists\.txt|app/(packages|macos)/|app/pubspec\.yaml)'; then
     steps+=("Flutter-Build macOS|cd app && flutter build macos --debug")
-    steps+=("Flutter-Build iOS-Simulator|cd app && flutter build ios --simulator --debug")
   fi
   if has '^(WoodshedPlayer|WoodshedPlayerTests|WoodshedPlayer\.xcodeproj)/'; then
     steps+=("Swift-Tests macOS|xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'platform=macOS' -quiet test")

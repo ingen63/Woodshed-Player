@@ -62,15 +62,11 @@ void main() {
     }
   });
 
-  test('#119/AK2 the core libraries are built on macOS, iOS and web', () {
+  test('#119/AK2 the core libraries are built on macOS and web', () {
     final builds = {
       'macOS': [
         '../app/packages/wp_core/macos/wp_core.podspec',
         '../app/packages/wp_core/macos/Classes',
-      ],
-      'iOS': [
-        '../app/packages/wp_core/ios/wp_core.podspec',
-        '../app/packages/wp_core/ios/Classes',
       ],
       'web': ['../core/web/web.cmake', '../core/CMakeLists.txt'],
     };

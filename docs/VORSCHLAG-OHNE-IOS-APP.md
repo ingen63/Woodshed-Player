@@ -1,6 +1,6 @@
 # Vorschlag: iPhone und iPad nur noch als Web-App
 
-Stand: 22.11.2026 · Status: Vorschlag, nicht entschieden
+Stand: 22.11.2026 · Status: **entschieden** (E3 in `UMBAUPLAN-TAURI.md`, 02.12.2026), umgesetzt mit #117
 
 ## Kurz
 

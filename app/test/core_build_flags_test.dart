@@ -17,7 +17,7 @@ void main() {
       );
     });
 
-    for (final platform in ['macos', 'ios']) {
+    for (final platform in ['macos']) {
       test('Flutter plugin on $platform builds with -ffp-contract=off', () {
         final podspec = read('packages/wp_core/$platform/wp_core.podspec');
         expect(

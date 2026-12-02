@@ -11,8 +11,8 @@
 #   fuzz regressions and start corpus (#67); when core/ changes.
 # - network-free: the network check (make network-free, #58); every push, whatever it changes.
 # Nightly (02:17 UTC), only if main has a new commit since the last successful nightly run:
-# - macos: macOS and iOS build, UI tests (integration_test) on macOS and the iOS simulator (#99) and
-#   smoke test of the built app (#13).
+# - macos: macOS build, UI tests (integration_test) on macOS and smoke test of the built app (#13).
+#   iPhone and iPad use the web app; there is no native iOS app (#117).
 # - sanitize-thread: ThreadSanitizer (#57). fuzz: libFuzzer on decoder and C API (#10), then every
 #   input of the night (regressions, start corpus, grown corpus) against the WASM core (#67).
 # - property: Dart random tests with many cases and a new seed (#10).
@@ -41,7 +41,7 @@ on:
   workflow_dispatch:
     inputs:
       nightly:
-        description: 'Also run every nightly job (macOS/iOS, Windows, Linux, UI tests, app smoke tests, TSan, fuzzing, random tests, mutation tests)'
+        description: 'Also run every nightly job (macOS, Windows, Linux, UI tests, app smoke tests, TSan, fuzzing, random tests, mutation tests)'
         type: boolean
         default: false
       desktop:
@@ -360,7 +360,7 @@ jobs:
           fi
 
   macos:
-    name: macOS and iOS build, UI tests, app smoke test (#13, #99)
+    name: macOS build, UI tests, app smoke test (#13)
     needs: nightly-gate
     # nightly after the gate, and by hand with nightly=true (then the gate is skipped)
     if: >-
@@ -370,7 +370,7 @@ jobs:
     timeout-minutes: 75
     env:
       # GitHub's macOS runners have no audio device: the core plays to its silent null device at
-      # real-time pace (core/src/player.cpp), on macOS and in the iOS simulator. Locally the tests use
+      # real-time pace (core/src/player.cpp). Locally the tests use
       # the real device.
       WP_AUDIO_BACKEND: 'null'
     steps:
@@ -398,21 +398,10 @@ jobs:
       - name: macOS build (debug)
         working-directory: app
         run: flutter build macos --debug
-      - name: iOS build (simulator, debug)
-        working-directory: app
-        run: flutter build ios --simulator --debug
       - name: UI tests (#13/AK1, AK2, AK7)
         working-directory: app
         run: flutter test integration_test -d macos --reporter expanded
-      - name: UI smoke test on the iOS simulator (#99/AK1, AK3, AK4)
-        # the real core on an iOS simulator (booted by the script, null device as above), including the
-        # check that recording is missing on iPhone/iPad (#4/AK6). Usually 3 min; a simulator that hangs
-        # after the build fails this step instead of cancelling the whole job (#153); the script stops it
-        # itself after 10 min with the state of the simulator and the app in the log (#155).
-        timeout-minutes: 15
-        run: make test-ios
       - name: Smoke test of the built app (#13/AK5)
-        # also after a failed iOS step: the macOS app does not depend on it (#153)
         if: ${{ !cancelled() }}
         run: |
           (cd app && flutter build macos --release)

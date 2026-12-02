@@ -23,7 +23,7 @@ set wpCoreLibraryPath(String path) => _libraryPath = path;
 
 final DynamicLibrary _lib = () {
   if (_libraryPath != null) return DynamicLibrary.open(_libraryPath!);
-  if (Platform.isMacOS || Platform.isIOS) {
+  if (Platform.isMacOS) {
     return DynamicLibrary.open('wp_core.framework/wp_core');
   }
   if (Platform.isAndroid || Platform.isLinux) {
