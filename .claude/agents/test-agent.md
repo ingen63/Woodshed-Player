@@ -62,7 +62,9 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
 1. **Änderungen verstehen:** `git log -1 --stat`, `git diff HEAD~1 HEAD`. Ist der letzte Commit selbst ein `test(auto):`-Commit, sofort abbrechen.
 2. **Nur im Vollmodus: Build und vorhandene Tests.** Schlägt etwas fehl:
    - Fehler im Produktivcode: **nicht selbst ändern**, sondern mit Datei, Zeile und Begründung melden.
-   - Test durch beabsichtigte Verhaltensänderung veraltet: anpassen und begründen.
+   - Test durch beabsichtigte Verhaltensänderung veraltet: anpassen und begründen. Wird er dabei schwächer (Assertion
+     weg, Toleranz grösser, `skip`, Testfall weg), braucht der Commit die Zeile `Test: #Nr Begründung` (Hook
+     `test_weakening.py`); ohne Beleg im Issue nur melden.
    - Tests nie abschwächen, auskommentieren oder deaktivieren, nur damit sie grün werden.
 3. **Neue Tests** für geänderte Logik, Schwerpunkte:
    - Audio: Tempo-Grenzen (0,1×/2×, Schritte 0,05), Loop-Grenzen (Ende ≥ Anfang + 1 s, Loop am Dateiende, Seek in/aus dem Loop), Zurückspringen zum Loop-Anfang.

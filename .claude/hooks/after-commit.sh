@@ -67,7 +67,7 @@ if [ -n "$non_test" ] || [ -n "$code" ]; then
 fi
 
 # The hook, the QA tools or the git hooks changed (#7/AK7, #69/AK1): run the tool tests.
-if has '^(\.claude/hooks/after-commit\.sh$|app/tool/|tools/git-hooks/)'; then
+if has '^(\.claude/hooks/|app/tool/|tools/git-hooks/|tools/test_test_weakening\.py$)'; then
   steps+=("Werkzeugtests|make test-tools")
 fi
 

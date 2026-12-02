@@ -80,6 +80,7 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
 - Flutter-App und Kern werden mit `flutter test` und `ctest` geprüft; `xcodebuild` nur noch für das Swift-Altprojekt.
 - Neuer Code ist formatiert (`make format`) und ohne Warnungen (`make lint`); Ausnahmen nur mit Begründung (`core/.clang-tidy`, `NOLINT(<Prüfung>)`).
 - Tests zu Abnahmekriterien nennen Issue und Kriterium (`#22/AK2`). Audio-Logik (Tempo, Loop-Grenzen, Seek, `mm:ss`) und Bibliothek (`library.json`, Sortierung, Ordner) brauchen Unit-Tests, Oberfläche nur, wo sinnvoll. Tests berühren nie die echte Bibliothek.
+- **Tests nie still abschwächen.** Neue Tests sind frei. Bestehende nicht: keine Assertion löschen oder auskommentieren, keine Toleranz vergrössern, kein neues `skip`/`only`/`DISABLED_`, keinen Testfall und keine Golden-Datei löschen oder ändern. Ist das fachlich richtig (Funktion entfällt, Kriterium geändert), braucht der Commit die Zeile `Test: #Nr Begründung`; der Hook `.claude/hooks/test_weakening.py` prüft das nach jedem Commit. Scheint ein Test falsch: anhalten und als Haltepunkt ins Issue schreiben, nicht den Code um den Test biegen.
 
 ## Regeln
 

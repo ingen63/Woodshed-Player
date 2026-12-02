@@ -1,0 +1,18 @@
+{
+  "tests": [
+    "(^|/)(tests?|integration_test|e2e)/",
+    "_test\\.(dart|mjs|js|ts|cpp|html)$",
+    "\\.(test|spec)\\.(ts|tsx|js|mjs|svelte)$",
+    "^WoodshedPlayerTests/",
+    "(^|/)test_[^/]*\\.py$"
+  ],
+  "golden": [
+    "(^|/)golden/.*\\.(json|txt|wav|png)$"
+  ],
+  "exclude": [
+    "(^|/)fuzz/(corpus|regressions)/",
+    "(^|/)testdata/",
+    "^core/tests/audio/",
+    "\\.(wav|mp3|m4a|flac|aac|ogg|bin|png|json)$"
+  ]
+}
