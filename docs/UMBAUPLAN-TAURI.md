@@ -308,7 +308,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | M2 Gerüst | #169 | erledigt | 02.12.2026 |
 | M3 audio-web | #170 | erledigt | 02.12.2026 |
 | M4 tauri-audio | #171 | erledigt | 02.12.2026 |
-| M5 platform | #172 | offen |  |
+| M5 platform | #172 | erledigt | 02.12.2026 |
 | M6 Fachlogik | #173 | offen |  |
 | M7 i18n | #174 | offen |  |
 | M8 Oberfläche | #175 | offen |  |
