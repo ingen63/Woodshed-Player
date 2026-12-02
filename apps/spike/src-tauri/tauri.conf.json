@@ -17,5 +17,5 @@
       "assetProtocol": { "enable": false }
     }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.png"] }
+  "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.ico"] }
 }
