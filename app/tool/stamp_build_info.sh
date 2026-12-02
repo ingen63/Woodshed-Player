@@ -9,7 +9,11 @@ plist="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
 tag=$(git -C "${SRCROOT}" describe --tags --abbrev=0 2>/dev/null || true)
 date=$(date -u +%Y-%m-%d)
 commit=$(git -C "${SRCROOT}" rev-parse --short HEAD 2>/dev/null || true)
-if [ -n "$commit" ] && ! git -C "${SRCROOT}" diff --quiet HEAD -- 2>/dev/null; then commit="$commit+"; fi
+# Podfile.lock is left out: CocoaPods rewrites it in every build, its podspec checksum depends on the
+# folder of the checkout (absolute path in wp_core.podspec).
+if [ -n "$commit" ] && ! git -C "${SRCROOT}" diff --quiet HEAD -- ':(top)' ':(top,exclude)app/macos/Podfile.lock' 2>/dev/null; then
+  commit="$commit+"
+fi
 for entry in "WPGitTag:$tag" "WPBuildDate:$date" "WPGitCommit:$commit"; do
   key=${entry%%:*}
   value=${entry#*:}

@@ -130,6 +130,7 @@ void main() {
         final s = read('tool/stamp_build_info.sh');
         expect(s, contains('rev-parse --short HEAD'));
         expect(s, contains('diff --quiet HEAD'));
+        expect(s, contains("':(top,exclude)app/macos/Podfile.lock'"));
         expect(s, contains('"WPGitCommit:\$commit"'));
         expect(
           read('macos/Runner/MainFlutterWindow.swift'),
