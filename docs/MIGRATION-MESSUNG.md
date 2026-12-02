@@ -62,11 +62,13 @@ Offen bis zum nächsten Push mit Lauf des Workflows.
 
 Die spätere Web-App läuft wie heute als Seite mit dem WASM-Kern im AudioWorklet und der Bibliothek im OPFS; nur die Oberfläche wechselt von Flutter zu Svelte. Darum gilt die Probe mit der heutigen Web-App auf dem iPhone, installiert über *Teilen › Zum Home-Bildschirm*. Vorarbeit: #32 (Prototyp W0, `docs/PLAN-WEB-UND-SYNC.md`, «Ergebnis W0»).
 
+Geprüft von Dir, 02.12.2026: Web-App 1.0.1 (GitHub Pages), installiert vom Home-Bildschirm, über viele Durchgänge, alles ok.
+
 | Prüfpunkt | Erwartung | Ergebnis |
 |---|---|---|
-| Ton bei Sperrbildschirm und im Hintergrund | spielt weiter, Sperrbildschirm zeigt Titel und Tasten | W0 (#32): ok. Mit der heutigen App: offen |
-| Speicher bleibt erhalten | Bibliothek nach einigen Tagen ohne Öffnen noch da, `persist()` gewährt | offen |
-| Datei-Import | Audiodatei aus «Dateien» importieren, spielt | offen |
+| Ton bei Sperrbildschirm und im Hintergrund | spielt weiter, Sperrbildschirm zeigt Titel und Tasten | ok (W0 #32 und Web-App 1.0.1) |
+| Speicher bleibt erhalten | Bibliothek nach einigen Tagen ohne Öffnen noch da, `persist()` gewährt | ok |
+| Datei-Import | Audiodatei aus «Dateien» importieren, spielt | ok |
 
 ## Entscheid
 
