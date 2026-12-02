@@ -138,6 +138,7 @@ def main():
     ready = None
     result = None
     samples = []  # (wall seconds, cpu seconds) after «ready»
+    tail = []  # last lines of the output, shown when there is no result
     stop = threading.Event()
 
     def sample():
@@ -153,6 +154,7 @@ def main():
     deadline = time.time() + seconds + 300
     for line in proc.stdout:
         line = line.rstrip()
+        tail = (tail + [line])[-30:]
         if kind == "web" and "BENCH result " in line:
             # Chrome logs console.log as «[…:CONSOLE(n)] "BENCH result {...}", source: … (n)»
             body = line[line.index("BENCH result ") + len("BENCH result "):]
@@ -176,7 +178,9 @@ def main():
     if server is not None:
         server.terminate()
     if ready is None or result is None:
-        print(f"spike_bench: no result from {kind} (exit {proc.returncode})", file=sys.stderr)
+        print(f"spike_bench: no result from {kind} (exit {proc.returncode}), last output:", file=sys.stderr)
+        for line in tail:
+            print(f"  {line}", file=sys.stderr)
         sys.exit(1)
     cpu = None
     if len(samples) >= 2:

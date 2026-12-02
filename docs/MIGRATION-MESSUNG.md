@@ -41,14 +41,18 @@ Workflow «Spike measurement» (`.github/workflows/spike-bench.yml`, nur von Han
 
 | | Start | Play→Ton | Aussetzer | Längste Lücke | Rückstand | CPU |
 |---|---|---|---|---|---|---|
-| Windows: Flutter | offen | | | | | |
-| Windows: Tauri | offen | | | | | |
-| Windows: Web | offen | | | | | |
-| Linux: Flutter | offen | | | | | |
-| Linux: Tauri | offen | | | | | |
-| Linux: Web | offen | | | | | |
+| Windows: Flutter | 554 ms | 8,0 ms | 0 | 25 ms | 1 ms | 3,4 % |
+| Windows: Tauri | kein Ergebnis: Abbruch nach 0,2 s mit Rust-Panic (Exit 101), Meldung im Lauf nicht erfasst; offen | | | | | |
+| Windows: Web | 3000 ms (Seite) | 8,2 ms | 0 | 79 ms | 59 ms | 15,1 % |
+| Linux: Flutter | 50,8 s / 50,7 s | 8,9 / 9,0 ms | 1 / 1 | 113 / 102 ms | 0 / −3 ms | 3,2 / 3,5 % |
+| Linux: Tauri | 31,8 s / 31,7 s | 8 / 8 ms | 0 / 0 | 29 / 30 ms | 2 / 0 ms | 37,2 / 40,9 % |
+| Linux: Web | 504 / 1658 ms (Seite) | 9,5 / 9,5 ms | 0 / 0 | 24 / 35 ms | 1 / 8 ms | 10,6 / 12,6 % |
 
-Offen bis zum nächsten Push mit Lauf des Workflows.
+Läufe vom 02.12.2026: [46904652770](https://github.com/ingen63/Woodshed-Player/actions/runs/46904652770) (Linux; Windows scheiterte am fehlenden `icon.ico`) und [46908056013](https://github.com/ingen63/Woodshed-Player/actions/runs/46908056013) (beide). Linux: erster / zweiter Lauf.
+
+- **Start unter Linux:** 30–50 s bei Tauri und Flutter, in beiden Läufen gleich, Web dagegen unter 2 s. Vermutlich sind es Zeitüberschreitungen von 25 s beim Anmelden an Systemdienste über D-Bus (Barrierefreiheit, Portale), die es unter xvfb auf dem Runner nicht gibt (nicht weiter untersucht). Kein Messwert für den Vergleich.
+- **Aussetzer Flutter unter Linux:** In beiden Läufen eine Lücke knapp über 100 ms (113 bzw. 102 ms), sonst ohne Rückstand. Die heutige App, nicht Tauri.
+- **CPU Tauri unter Linux** (37–41 %): wie auf macOS die Abfrage über `invoke` mit 50 Hz, hier mit WebKitGTK ohne Grafikbeschleunigung.
 
 ### Befunde
 

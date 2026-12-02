@@ -12,6 +12,11 @@ on:
         description: 'Length of the long run in seconds'
         type: number
         default: 600
+      os:
+        description: 'Runners to measure on'
+        type: choice
+        options: [both, windows-latest, ubuntu-latest]
+        default: both
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: ${{ fromJSON(inputs.os == 'both' && '["windows-latest", "ubuntu-latest"]' || format('["{0}"]', inputs.os)) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
