@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Spike (#168): only the app's own commands, no plugin rights.",
+  "windows": ["main"],
+  "permissions": []
+}

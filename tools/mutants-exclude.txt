@@ -873,3 +873,7 @@ core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r); | 3
 # und wp_rec_is_recording() sind dieselben, und der nächste Start oder wp_rec_stop() schliesst beides
 # ebenso; bis dahin bleibt nur das Gerät geöffnet.
 core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r); | 5
+
+# ---- app/lib/app/bench_smoke.dart ----
+# gleichwertig: Bei gap == longest setzt «>=» longest auf denselben Wert; das Ergebnis ist gleich.
+app/lib/app/bench_smoke.dart | dart_gt_to_ge | if (gap > longest) longest = gap;

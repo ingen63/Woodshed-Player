@@ -1,0 +1,19 @@
+{
+  "name": "wp-spike",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Throwaway prototype of M1 (#168): Tauri with the native core, browser with the WASM core",
+  "scripts": {
+    "web-core": "node copy-web-core.mjs",
+    "dev": "npm run web-core && vite --port 5174 --strictPort",
+    "build": "npm run web-core && tsc --noEmit && vite build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/cli": "^2",
+    "typescript": "^5",
+    "vite": "^7"
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Woodshed Spike</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 16px; }
+      button { margin: 4px 4px 4px 0; }
+      pre { background: #f3f3f3; padding: 8px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Woodshed Spike (#168)</h1>
+    <p id="backend"></p>
+    <button id="play">Play</button>
+    <button id="pause">Pause</button>
+    <button id="slow">0.5×</button>
+    <button id="normal">1.0×</button>
+    <button id="loop">Loop 5–15 s</button>
+    <button id="bench">Measure 60 s</button>
+    <p>Position: <span id="pos">–</span></p>
+    <pre id="log"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

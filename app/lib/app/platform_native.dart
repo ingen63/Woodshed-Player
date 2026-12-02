@@ -26,6 +26,7 @@ import '../ui/file_drop.dart';
 import '../ui/recording_button.dart';
 import 'app_controller.dart';
 import 'app_start.dart';
+import 'bench_smoke.dart';
 import 'command_channel.dart';
 import 'command_line.dart';
 import 'command_server.dart';
@@ -215,6 +216,35 @@ AppLocalizations systemTexts() {
 
 /// #162: the smoke test of the recording: the folder the platform names for recordings must exist;
 /// the takes go to the smoke test's own folder.
+/// #168: WP_SMOKE=bench. «BENCH ready» once the window is shown and the title loaded, then the
+/// measurements of bench_smoke.dart on the core; WP_BENCH_SECONDS sets the long run (default 600 s).
+Future<String?> _smokeBench(AppController c, String path) async {
+  await WidgetsBinding.instance.endOfFrame;
+  final imported = await c.importFiles([path]);
+  if (imported.imported.length != 1) return 'import failed';
+  final p = c.player;
+  await waitFor(
+    p,
+    () => p.error != null || (p.hasTrack && !p.isLoading),
+    guard: const Duration(seconds: 60),
+  );
+  if (p.error != null || !p.hasTrack) return 'track not loaded';
+  stdout.writeln(
+    'BENCH ready {"epochMs":${DateTime.now().millisecondsSinceEpoch}}',
+  );
+  final watch = Stopwatch()..start();
+  final seconds =
+      double.tryParse(Platform.environment['WP_BENCH_SECONDS'] ?? '') ?? 600;
+  final json = await benchResult(
+    p.core,
+    BenchTime(() => watch.elapsed, Future<void>.delayed),
+    Duration(milliseconds: (seconds * 1000).round()),
+    backend: 'Flutter, native core',
+  );
+  stdout.writeln('BENCH result $json');
+  return null;
+}
+
 Future<String?> _smokeRecording(AppController c, _SmokeFiles files) async {
   final platformDir = await files.platformRecordingsDir();
   if (platformDir == null || !Directory(platformDir).existsSync()) {
@@ -346,12 +376,14 @@ bool get swiftTestHost => isSwiftTestHost(Platform.environment);
 /// WP_SMOKE=google the smoke test of the Google sign-in with the token store of the system; #162:
 /// WP_SMOKE=record the smoke test of the recording with the core's artificial input
 /// (recording_smoke.dart); #163: WP_SMOKE=drop the smoke test of dropping files on Windows and Linux
-/// (drop_smoke.dart).
+/// (drop_smoke.dart); #168: WP_SMOKE=bench the measurements for the migration to Tauri
+/// (bench_smoke.dart, tools/spike_bench.sh).
 bool get smokeRequested => const {
   '1',
   'google',
   'record',
   'drop',
+  'bench',
 }.contains(Platform.environment['WP_SMOKE']);
 
 /// Runs the smoke test in a temporary folder with a generated sine file, shows the app built by [app]
@@ -360,8 +392,10 @@ Future<Never> runSmokeApp(Widget Function(AppController c) app) async {
   final dir = Directory.systemTemp.createTempSync('wp_smoke');
   var failure = 'not started';
   try {
-    final wav = File('${dir.path}/Smoke sine.wav')..writeAsBytesSync(sineWav());
     final mode = Platform.environment['WP_SMOKE'];
+    // #168: the long run needs the 30 s title of the Tauri spike
+    final wav = File('${dir.path}/Smoke sine.wav')
+      ..writeAsBytesSync(sineWav(seconds: mode == 'bench' ? 30 : 3));
     final ChannelFilePlatform? files = switch (mode) {
       'record' => _SmokeFiles(
         Directory('${dir.path}/Recordings')..createSync(),
@@ -394,6 +428,8 @@ Future<Never> runSmokeApp(Widget Function(AppController c) app) async {
             drop: _simulateDrop,
           ) ??
           '';
+    } else if (mode == 'bench') {
+      failure = await _smokeBench(c, wav.path) ?? '';
     } else {
       failure = await smokeRun(c, wav.path) ?? '';
     }

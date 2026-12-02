@@ -828,6 +828,12 @@ Netzwerk), bis die Position 0,5 s überschreitet, pausiert und endet mit Code 0 
 gescheiterten Schritt). Keine Bedienung nötig, nie die echte Bibliothek. Ablauf in `app/lib/app/smoke.dart`, geprüft
 in `smoke_test.dart`. Windows und Linux folgen mit #60.
 
+**Messmodus** (#168, `WP_SMOKE=bench`, `tools/spike_bench.py`): Die Release-App misst wie der Tauri-Spike
+(`apps/spike/`) Start, Play→Ton und einen Dauerlauf bei 0,5x im Loop (`WP_BENCH_SECONDS`, Standard 600 s) und gibt
+«BENCH ready» und «BENCH result» aus. Kein Test, sondern die Vergleichsmessung zum Umbau auf Tauri
+(`docs/MIGRATION-MESSUNG.md`); die Messlogik in `app/lib/app/bench_smoke.dart` prüft `bench_smoke_test.dart`. Windows
+und Linux misst der Workflow `spike-bench.yml` (nur von Hand).
+
 **Workflow** `.github/workflows/test-quality.yml`:
 
 | Job | Läuft | Inhalt |

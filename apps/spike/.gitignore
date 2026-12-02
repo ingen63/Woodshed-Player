@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/wp_core/
+src-tauri/target/
+src-tauri/gen/
