@@ -1,7 +1,9 @@
 # #169 (docs/UMBAUPLAN-TAURI.md, M2, BP9): one workspace for the TypeScript packages and the app; every shared
-# version lives in the catalog below. packages/audio-core is the C++ core (CMake, no package.json).
+# version lives in the catalog below. packages/audio-core is the C++ core (CMake); its package.json only keeps
+# its Node scripts CommonJS and is not a workspace package.
 packages:
   - packages/*
+  - '!packages/audio-core'
   - apps/*
   - '!apps/spike'
 

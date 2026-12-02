@@ -1,0 +1,5 @@
+{
+  "//": "#169: not a workspace package (pnpm-workspace.yaml leaves it out). The root package.json is an ES module; the core's Node scripts and the Emscripten test programs in build-wasm/ are CommonJS, as before the move.",
+  "private": true,
+  "type": "commonjs"
+}

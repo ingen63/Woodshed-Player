@@ -101,7 +101,11 @@ jobs:
           app-src/app/tool/build_web_core.sh
       - name: Test WASM core under Node.js (#41/AK1)
         if: steps.tag.outputs.tag != ''
-        run: node app-src/packages/audio-core/web/wp_core_web_test.mjs app-src/app/web/wp_core/wp_core_web.wasm app-src/packages/audio-core/tests/audio
+        # tags before #169 have the core in core/, later ones in packages/audio-core/
+        run: |
+          core=app-src/packages/audio-core
+          [ -d "$core" ] || core=app-src/core
+          node "$core/web/wp_core_web_test.mjs" app-src/app/web/wp_core/wp_core_web.wasm "$core/tests/audio"
       - name: Flutter tests (#41/AK1)
         if: steps.tag.outputs.tag != ''
         working-directory: app-src/app
@@ -117,7 +121,8 @@ jobs:
           BASE_HREF: /${{ github.event.repository.name }}/app/
         run: |
           flutter build web --release --no-wasm-dry-run --base-href "$BASE_HREF" \
-            --dart-define=WP_GIT_TAG="$TAG" --dart-define=WP_BUILD_DATE="$(date -u +%Y-%m-%d)"
+            --dart-define=WP_GIT_TAG="$TAG" --dart-define=WP_BUILD_DATE="$(date -u +%Y-%m-%d)" \
+            --dart-define=WP_GIT_COMMIT="$(git rev-parse --short HEAD)"
           # offline start: version and file list into sw.js (#39/AK1); tags before #39 have no such tool
           if [ -f tool/stamp_sw.dart ]; then dart run tool/stamp_sw.dart build/web; fi
 
