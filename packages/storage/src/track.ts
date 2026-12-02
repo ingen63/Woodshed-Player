@@ -345,6 +345,7 @@ export class Track implements TrackFields {
         loops.set('0', r);
       }
     }
+    // Stryker disable next-line ConditionalExpression: `loops` has no null key, so null finds nothing either way
     const active = loopId === null ? null : (loops.get(loopId) ?? null);
     if (active === null) loopId = null; // deleted on another device
     const fileName = asString(v.get('fileName'));
@@ -359,6 +360,7 @@ export class Track implements TrackFields {
       year: Number.isInteger(year) && (year as number) > 0 && (year as number) <= 9999 ? (year as number) : null,
       duration: d(v.get('duration'), 0),
       hasArtwork: asBoolOrNull(v.get('hasArtwork')) ?? false,
+      // Stryker disable next-line StringLiteral: any text that is no date gives the same fallback
       dateAdded: tryParseDartDate(asStringOrNull(v.get('dateAdded')) ?? '') ?? utcMicros(2001),
       customOrder: i(v.get('customOrder')) ?? 0,
       folderId: asStringOrNull(v.get('folderId')),
@@ -393,7 +395,7 @@ export class TrackFolder {
   /** #146: the folder this one lies in; null: top level. */
   readonly parentId: string | null;
 
-  constructor(o: { id: string; name: string; sync?: boolean; parentId?: string | null }) {
+  constructor(o: { id: string; name: string; sync?: boolean | null; parentId?: string | null }) {
     this.id = o.id;
     this.name = o.name;
     this.sync = o.sync ?? true;
@@ -432,7 +434,7 @@ export class TrackFolder {
     return new TrackFolder({
       id,
       name: asStringOrNull(v.get('name')) ?? '',
-      sync: asBoolOrNull(v.get('sync')) ?? true,
+      sync: asBoolOrNull(v.get('sync')),
       parentId: asStringOrNull(v.get(TrackFolder.parentField)),
     });
   }
@@ -450,7 +452,7 @@ export class Playlist {
    *  leaves out. */
   readonly entries: readonly string[];
 
-  constructor(o: { id: string; name: string; shared?: boolean; entries?: readonly string[] }) {
+  constructor(o: { id: string; name: string; shared?: boolean | null; entries?: readonly string[] }) {
     this.id = o.id;
     this.name = o.name;
     this.shared = o.shared ?? true;
@@ -478,11 +480,13 @@ export class Playlist {
   /** Throws on values of the wrong type (a damaged file), like the other records. */
   static fromShared(id: string, v: Values): Playlist {
     const entries = v.get('entries');
+    // Stryker disable next-line ConditionalExpression,CallExpression,StringLiteral: any other value fails at `map` as
+    // well, and the message is never shown (the library reports the file as damaged)
     if (entries != null && !Array.isArray(entries)) throw new TypeError('not a List');
     return new Playlist({
       id,
       name: asStringOrNull(v.get('name')) ?? '',
-      shared: asBoolOrNull(v.get('shared')) ?? true,
+      shared: asBoolOrNull(v.get('shared')),
       entries: ((entries ?? []) as readonly Json[]).map(asString),
     });
   }

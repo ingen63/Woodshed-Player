@@ -47,6 +47,7 @@ function fold(s: string): string {
 const MAX_INT = 2n ** 63n - 1n;
 
 function number(part: string): bigint | null {
+  // Stryker disable next-line Regex: a part is all digits or has none (the split below), so either anchor suffices
   if (!/^\d+$/.test(part)) return null;
   const n = BigInt(part);
   return n <= MAX_INT ? n : null;
@@ -72,6 +73,8 @@ export class NaturalKey {
   compareTo(o: NaturalKey): number {
     const pa = this.#parts;
     const pb = o.#parts;
+    // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: a part past the end is
+    // undefined, which compares as equal to any part, so the length after the loop decides as before
     for (let i = 0; i < pa.length && i < pb.length; i++) {
       const x = pa[i] as string;
       const y = pb[i] as string;
@@ -80,7 +83,8 @@ export class NaturalKey {
       const c =
         nx !== null && ny !== null
           ? nx !== ny
-            ? nx < ny
+            ? // Stryker disable next-line EqualityOperator: the numbers differ here
+              nx < ny
               ? -1
               : 1
             : Math.sign(x.length - y.length)

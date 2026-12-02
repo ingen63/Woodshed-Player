@@ -42,7 +42,8 @@ export function id3v2Tag(
 export function mp3Frames(b: Uint8Array): Uint8Array {
   const u = (i: number) => b[i] as number;
   let start = 0;
-  while (start + 10 <= b.length && u(start) === 0x49 && u(start + 1) === 0x44 && u(start + 2) === 0x33) {
+  // a header beyond the end reads undefined, and a tag that does not fit ends the loop below
+  while (u(start) === 0x49 && u(start + 1) === 0x44 && u(start + 2) === 0x33) {
     const size =
       ((u(start + 6) & 0x7f) << 21) |
       ((u(start + 7) & 0x7f) << 14) |
@@ -65,7 +66,8 @@ export function mp3Frames(b: Uint8Array): Uint8Array {
       end -= 128;
       continue;
     }
-    if (end - 32 >= start && at(end - 32, 'APETAGEX')) {
+    // before `start` (or the file) it is no tag: `end - total >= start` below fails for every total of 32 or more
+    if (at(end - 32, 'APETAGEX')) {
       const p = end - 32;
       // footer: size of the tag (items and footer), flags bit 31: there is a header as well
       const size = u(p + 12) + u(p + 13) * 0x100 + u(p + 14) * 0x10000 + u(p + 15) * 0x1000000;

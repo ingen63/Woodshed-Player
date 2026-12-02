@@ -85,7 +85,8 @@ export class PlaybackSettings implements PlaybackSettingsFields {
       rampEnabled: c.rampEnabled ?? this.rampEnabled,
       rampStart: PlaybackSettings.clampRampPercent(c.rampStart ?? this.rampStart),
       rampTarget: PlaybackSettings.clampRampPercent(c.rampTarget ?? this.rampTarget),
-      rampStep: step != null && PlaybackSettings.rampSteps.includes(step) ? step : this.rampStep,
+      // null and undefined are no step either
+      rampStep: PlaybackSettings.rampSteps.includes(step as number) ? (step as number) : this.rampStep,
       rampPasses: clamp(c.rampPasses ?? this.rampPasses, 1, PlaybackSettings.maxRampPasses),
     });
   }

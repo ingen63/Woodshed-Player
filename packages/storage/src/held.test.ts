@@ -1,6 +1,6 @@
 // Ported from the group «#107 held records in the library itself» of app/test/sync_test.dart: own records the purge
 // horizon of another device would kill are held back until the user keeps or removes them. Libraries in memory, never
-// the real library; the cases through the cloud follow with the sync engine (M7).
+// the real library; the cases through the cloud follow with the sync engine (M10).
 import { MemoryFileStore, type StorageInfo } from '@woodshed/platform';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DeviceSettings } from './device-settings.ts';
@@ -27,6 +27,15 @@ const open = (store: MemoryFileStore, saveDelay = 0) =>
 class NoStorageInfo extends MemoryFileStore {
   override storageInfo(): Promise<StorageInfo> {
     return Promise.reject(new Error('no info'));
+  }
+}
+
+/** A store whose writes of library.json fail once `fail` is set. */
+class FailingIndex extends MemoryFileStore {
+  fail = false;
+  override async write(name: string, b: Uint8Array): Promise<void> {
+    if (this.fail && name === Library.indexName) throw new Error('disk full');
+    return super.write(name, b);
   }
 }
 
@@ -58,6 +67,17 @@ describe('#107 held records in the library itself', () => {
     expect(lib.device.heldFolders).toEqual(new Set([g]));
     return [lib, s, y, t, g, horizon];
   }
+
+  it('#107 a failed write of «Keep» or «Remove» is reported', async () => {
+    for (const which of ['keep', 'remove'] as const) {
+      const store = new FailingIndex();
+      const [lib] = await held({ store });
+      store.fail = true;
+      await (which === 'keep' ? lib.keepHeld() : lib.removeHeld());
+      expect(lib.lastError, which).toEqual({ kind: 'saveFailed', detail: 'Error: disk full' });
+      expect(lib.device.heldTracks.size, which).toBe(0);
+    }
+  });
 
   it('#107 nothing held: «Keep» and «Remove» do nothing', async () => {
     const lib = open(new MemoryFileStore());

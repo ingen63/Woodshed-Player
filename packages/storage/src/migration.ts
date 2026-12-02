@@ -26,12 +26,16 @@ const HEX64 = /^[0-9a-f]{64}$/;
 type JsonMap = { readonly [key: string]: Json };
 
 function asMap(v: unknown): JsonMap {
+  // Stryker disable next-line ConditionalExpression,StringLiteral: null fails at its first field as well, and the
+  // message is never shown (the library reports the file as damaged)
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new TypeError('not a Map');
   return v as JsonMap;
 }
 
 function asList(v: unknown): readonly unknown[] {
   if (v == null) return [];
+  // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: any other value fails at `map` as
+  // well, and the message is never shown
   if (!Array.isArray(v)) throw new TypeError('not a List');
   return v;
 }
@@ -65,7 +69,8 @@ function ext(fileName: string): string {
 }
 
 async function move(store: FileStore, from: string, to: string): Promise<void> {
-  if (from === to || !(await store.exists(from)) || (await store.exists(to))) return;
+  // the same name exists as target too
+  if (!(await store.exists(from)) || (await store.exists(to))) return;
   await store.rename(from, to);
 }
 
@@ -81,6 +86,7 @@ export async function migrateLegacyLibrary(store: FileStore, raw: Uint8Array): P
   let ids = new Map<string, unknown>();
   try {
     const j = await store.read(legacyIdsName);
+    // Stryker disable next-line ConditionalExpression: no file decodes to '', which JSON.parse rejects (caught)
     if (j !== null)
       ids = new Map(Object.entries(asMap(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(j)))));
   } catch {

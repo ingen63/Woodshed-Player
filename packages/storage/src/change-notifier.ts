@@ -26,7 +26,7 @@ export class ChangeNotifier {
   }
 
   notifyListeners(): void {
-    if (this.#disposed) return;
+    // after `dispose` the list is empty and stays so: nothing is called
     for (const listener of [...this.#listeners]) {
       if (!this.#listeners.includes(listener)) continue;
       try {

@@ -228,3 +228,43 @@ describe('#173 device.json: every field round trip, damaged files', () => {
     expect(DeviceSettings.newDeviceId(new Random(3))).toBe(DeviceSettings.newDeviceId(new Random(3)));
   });
 });
+
+// #173: rules the cases above leave implicit (found by mutation testing of the port, make mutants-ts).
+describe('#173 device.json rules', () => {
+  it('the file name is that of the Flutter app', () => {
+    expect(DeviceSettings.fileName).toBe('device.json');
+  });
+
+  it('only 16 lower hex digits as text are a device ID', async () => {
+    for (const id of ['1234567890123456', `"${ID}0"`, `"x${ID}"`, 'null']) {
+      const store = new MemoryFileStore();
+      put(store, `{"deviceId":${id}}`);
+      const d = await DeviceSettings.load(store, new Random(2));
+      expect(d.deviceId, id).not.toBe(JSON.parse(id) as unknown);
+      expect(d.deviceId, id).toMatch(/^[0-9a-f]{16}$/);
+    }
+  });
+
+  it('bytes that are no UTF-8, a byte order mark or no map give a new device ID', async () => {
+    const enc = (t: string) => [...new TextEncoder().encode(t)];
+    for (const raw of [
+      [...enc(`{"deviceId":"${ID}","libraryId":"`), 0xff, ...enc('"}')],
+      [0xef, 0xbb, 0xbf, ...enc(`{"deviceId":"${ID}"}`)],
+      enc('null'),
+      enc('7'),
+    ]) {
+      const store = new MemoryFileStore();
+      store.files.set(DeviceSettings.fileName, new Uint8Array(raw));
+      expect((await DeviceSettings.load(store, new Random(2))).deviceId).not.toBe(ID);
+    }
+  });
+
+  it('only true is true; lastUsed null is empty', async () => {
+    const store = new MemoryFileStore();
+    put(store, `{"deviceId":"${ID}","synced":"yes","lastUsed":null}`);
+    const d = await DeviceSettings.load(store);
+    expect(d.deviceId).toBe(ID);
+    expect(d.synced).toBe(false);
+    expect(d.lastUsed.size).toBe(0);
+  });
+});

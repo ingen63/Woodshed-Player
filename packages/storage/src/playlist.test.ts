@@ -1,6 +1,6 @@
 // Ported from app/test/playlist_test.dart (#114): playlists next to folders, libraries in memory with generated audio
 // bytes; never the real library. The cases between devices through the cloud (CloudSync) follow with the sync engine
-// (M7, @woodshed/sync).
+// (M10, @woodshed/sync).
 import { MemoryFileStore } from '@woodshed/platform';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DeviceSettings } from './device-settings.ts';

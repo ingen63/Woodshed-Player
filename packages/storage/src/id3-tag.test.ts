@@ -84,3 +84,98 @@ describe('#141/AK9 mp3Frames', () => {
     expect(mp3Frames(bytes(id3v2Tag({ title: 'A' }), id3v1())).length).toBe(0);
   });
 });
+
+// #173: rules the cases above leave implicit (found by mutation testing of the port, make mutants-ts).
+describe('#173 ID3 rules', () => {
+  it('the bytes of a tag: UTF-16 LE with byte order mark, the year with four digits', () => {
+    expect([...id3v2Tag({ title: 'A', year: 7 })]).toEqual([
+      ...codeUnits('ID3'),
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      36,
+      ...codeUnits('TIT2'),
+      0,
+      0,
+      0,
+      5,
+      0,
+      0,
+      1,
+      0xff,
+      0xfe,
+      0x41,
+      0,
+      ...codeUnits('TYER'),
+      0,
+      0,
+      0,
+      11,
+      0,
+      0,
+      1,
+      0xff,
+      0xfe,
+      0x30,
+      0,
+      0x30,
+      0,
+      0x30,
+      0,
+      0x37,
+      0,
+    ]);
+    expect(id3v2Tag({ title: 'A' }).length).toBe(25);
+    expect(id3v2Tag({ title: 'A', year: null })).toEqual(id3v2Tag({ title: 'A' }));
+  });
+
+  it('only «ID3» starts a tag', () => {
+    for (const mark of ['XD3', 'IX3', 'IDX']) {
+      const b = bytes(codeUnits(mark), [3, 0, 0, 0, 0, 0, 0], frames);
+      expect(mp3Frames(b), mark).toEqual(b);
+    }
+  });
+
+  it('the size of an ID3v2 tag uses all four bytes', () => {
+    for (const size of [1 << 14, 1 << 21]) {
+      const b = new Uint8Array(10 + size + frames.length);
+      b.set([...codeUnits('ID3'), 3, 0, 0, (size >> 21) & 0x7f, (size >> 14) & 0x7f, (size >> 7) & 0x7f, size & 0x7f]);
+      b.set(frames, 10 + size);
+      expect(mp3Frames(b)).toEqual(frames);
+    }
+  });
+
+  it('a «TAG» or «APETAGEX» inside the ID3v2 tag is not taken off', () => {
+    const audio = frames.subarray(0, 16);
+    for (const [mark, back] of [
+      ['TAG', 128],
+      ['APETAGEX', 32],
+    ] as const) {
+      const inner = new Array<number>(200).fill(0);
+      const at = 200 + audio.length - back;
+      inner.splice(at, mark.length, ...codeUnits(mark));
+      inner[at + 12] = 32;
+      const b = bytes(codeUnits('ID3'), [3, 0, 0, 0, 0, 1, 0x48], inner, audio);
+      expect(b.length).toBe(226);
+      expect(mp3Frames(b), mark).toEqual(audio);
+    }
+  });
+
+  it('the last 32 bytes are an APE footer only with «APETAGEX»', () => {
+    const tail = new Array<number>(32).fill(0);
+    tail[12] = 32;
+    const b = bytes(frames, tail);
+    expect(mp3Frames(b)).toEqual(b);
+  });
+
+  it('the size of an APE tag uses all four bytes', () => {
+    const size = 0x01010140;
+    const b = new Uint8Array(frames.length + size);
+    b.set(frames);
+    b.set([...codeUnits('APETAGEX'), 0xd0, 0x07, 0, 0, 0x40, 0x01, 0x01, 0x01, 0, 0, 0, 0, 0, 0, 0, 0], b.length - 32);
+    expect(mp3Frames(b)).toEqual(frames);
+  });
+});

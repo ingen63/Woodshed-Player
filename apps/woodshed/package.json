@@ -1,7 +1,7 @@
 {
   "name": "@woodshed/app",
   "private": true,
-  "description": "Woodshed Player on Tauri 2 and Svelte 5 (docs/UMBAUPLAN-TAURI.md); empty until M5",
+  "description": "Woodshed Player on Tauri 2 and Svelte 5 (docs/UMBAUPLAN-TAURI.md)",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -12,11 +12,14 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@tauri-apps/api": "catalog:"
+    "@tauri-apps/api": "catalog:",
+    "@woodshed/audio-web": "workspace:*",
+    "@woodshed/storage": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@tauri-apps/cli": "catalog:",
+    "@woodshed/test-kit": "workspace:*",
     "svelte": "catalog:",
     "svelte-check": "catalog:",
     "typescript": "catalog:",

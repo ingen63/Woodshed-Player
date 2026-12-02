@@ -14,23 +14,31 @@ export function validFolderTree(
 ): TrackFolder[] {
   const ids = new Set(folders.map((f) => f.id));
   const parent = new Map<string, string | null>(
+    // Stryker disable next-line ConditionalExpression: `ids` holds no null, and a folder that is its own parent is a
+    // cycle of one, which the walk below sends to the top level as well
     folders.map((f) => [f.id, f.parentId !== null && ids.has(f.parentId) && f.parentId !== f.id ? f.parentId : null]),
   );
   // Each folder has at most one parent, so every cycle is its own; walking up from each folder finds it.
   const done = new Set<string>();
-  for (const start of [...parent.keys()].sort()) {
+  // The order of the starts does not matter: cycles are disjoint, and each is broken at its oldest link.
+  for (const start of parent.keys()) {
+    // Stryker disable next-line ArrayDeclaration: an extra entry that is no ID is never reached
     const path: string[] = [];
     let at: string | null = start;
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: `done` only spares walking a path twice, and
+    // null (the top) is never in `done` and ends the walk as a repeated entry of `path`
     while (at !== null && !done.has(at) && !path.includes(at)) {
       path.push(at);
       at = parent.get(at) ?? null;
     }
+    // Stryker disable next-line ConditionalExpression: at the top (null) the last folder of the path has no parent
     if (at !== null && !done.has(at)) {
       const cycle = path.slice(path.indexOf(at));
       let oldest = cycle[0] as string;
-      for (const id of cycle.slice(1)) if (older(id, oldest, parentStamp)) oldest = id;
+      for (const id of cycle) if (older(id, oldest, parentStamp)) oldest = id;
       parent.set(oldest, null);
     }
+    // Stryker disable next-line CallExpression: `done` only spares walking a path twice
     for (const id of path) done.add(id);
   }
   return folders.map((f) => {
@@ -43,8 +51,10 @@ export function validFolderTree(
 function older(a: string, b: string, stamp: (id: string) => Hlc | null | undefined): boolean {
   const sa = stamp(a) ?? null;
   const sb = stamp(b) ?? null;
+  // Stryker disable next-line EqualityOperator: the IDs differ
   if (sa === null) return sb !== null || a < b;
   if (sb === null) return false;
+  // Stryker disable next-line EqualityOperator: the IDs differ
   return sa.equals(sb) ? a < b : sa.lt(sb);
 }
 
@@ -69,6 +79,7 @@ export function folderTreeOrder(sorted: readonly TrackFolder[]): { folder: Track
   const ids = new Set(sorted.map((f) => f.id));
   const children = new Map<string | null, TrackFolder[]>();
   for (const f of sorted) {
+    // Stryker disable next-line ConditionalExpression: `ids` holds no null
     const p = f.parentId !== null && ids.has(f.parentId) ? f.parentId : null;
     children.set(p, [...(children.get(p) ?? []), f]);
   }

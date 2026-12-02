@@ -11,7 +11,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 - Status «entfällt (#117)»: 2
 - Status «entfällt (E3)»: 8
 - Status «entfällt (verworfen)»: 31
-- Status «offen»: 509
+- Status «neu geprüft»: 93
+- Status «offen»: 422
 - Status «ohne Test»: 331
 
 ## Status
@@ -45,9 +46,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #2/AK5 | Der test-agent verwendet das Testziel (Beschreibung in CLAUDE.md nachgeführt). |  |  |  | ohne Test |
 | #3/AK1 | Startwerte: 120 BPM, 4/4, Viertel, Lautstärke 70 %, Metronom gestoppt. | `app/test/metronome_test.dart`, `core/tests/metronome_tests.cpp` | audio-core (M2) |  | offen |
 | #3/AK2 | Tempo 20–300 BPM, ganzzahlig; Werte ausserhalb werden auf die Grenze gesetzt. | `app/test/metronome_test.dart`, `core/tests/metronome_tests.cpp` | audio-core (M2) |  | offen |
-| #3/AK3 | Tempo ±1 per Knopf; gedrückt halten wiederholt den Schritt (nach ca. 0,4 s, dann laufend). | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #3/AK4 | Tastatur: M startet/stoppt das Metronom, T ist Tap-Tempo, ↑/↓ ändern das Tempo um ±1, mit… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #3/AK5 | Tap-Tempo: ab 2 Taps wird das Tempo aus dem Mittel der Abstände der letzten bis zu 5 Taps… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #3/AK3 | Tempo ±1 per Knopf; gedrückt halten wiederholt den Schritt (nach ca. 0,4 s, dann laufend). | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/metronome.test.ts` | neu geprüft |
+| #3/AK4 | Tastatur: M startet/stoppt das Metronom, T ist Tap-Tempo, ↑/↓ ändern das Tempo um ±1, mit… | `app/test/metronome_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #3/AK5 | Tap-Tempo: ab 2 Taps wird das Tempo aus dem Mittel der Abstände der letzten bis zu 5 Taps… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/metronome.test.ts` | neu geprüft |
 | #3/AK6 | Taktarten 4/4, 3/4, 2/4, 6/8. | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK7 | Die 1 jedes Takts ist hörbar betont; bei 6/8 hat Schlag 4 einen schwächeren Nebenakzent. | `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK8 | Unterteilungen Viertel, Achtel, Triolen, Sechzehntel (1, 2, 3, 4 Klicks pro Schlag); Zwis… | `core/tests/metronome_tests.cpp`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
@@ -55,7 +56,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #3/AK10 | Wechsel von Taktart oder Unterteilung während des Spielens wirkt sofort; liegt der aktuel… | `core/tests/metronome_tests.cpp`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK11 | Start/Stop per Knopf und Taste M; Start beginnt immer mit Takt 1, Schlag 1. | `core/tests/metronome_tests.cpp`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK12 | Lautstärke 0–100 %, getrennt von der Titel-Lautstärke, Änderung ohne Knacken. | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
-| #3/AK13 | Einstellbar: Start-BPM und Ziel-BPM (je 20–300, Standard 100 → 150), Schritt +1/+2/+5/+10… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #3/AK13 | Einstellbar: Start-BPM und Ziel-BPM (je 20–300, Standard 100 → 150), Schritt +1/+2/+5/+10… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/metronome.test.ts` | neu geprüft |
 | #3/AK14 | Einschalten im gestoppten Zustand setzt das Tempo auf Start-BPM; jeder Start setzt es ern… | `app/test/metronome_test.dart`, `core/tests/metronome_tests.cpp` | audio-core (M2) |  | offen |
 | #3/AK15 | Das Tempo ändert sich nur an Taktgrenzen, alle N Takte um den Schritt, ohne über das Ziel… | `core/tests/metronome_tests.cpp`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK16 | Endlosschleife: Ist das Ziel erreicht, bleibt es N Takte, danach geht es zurück auf Start… | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
@@ -65,7 +66,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #3/AK20 | Das Metronom läuft ohne geladenen Titel; mit Titel laufen beide gleichzeitig, unabhängig… | `app/test/metronome_test.dart`, `app/test/pwa_test.dart`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | offen |
 | #3/AK21 | iPhone/iPad: Klicks sind auch bei eingeschaltetem Stummschalter hörbar; der Bildschirm bl… |  |  |  | entfällt (E3) |
 | #3/AK22 | Nach Rückkehr aus dem Hintergrund läuft das Metronom weiter, ohne aufgestaute Klicks nach… |  |  |  | ohne Test |
-| #3/AK23 | Tempo, Taktart, Unterteilung, Lautstärke und die Einstellungen der automatischen Steigeru… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #3/AK23 | Tempo, Taktart, Unterteilung, Lautstärke und die Einstellungen der automatischen Steigeru… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/metronome.test.ts` | neu geprüft |
 | #4/AK1 | Aufnahme starten/stoppen per Knopf; während der Aufnahme sind Dauer und Pegel sichtbar. | `app/test/recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #4/AK2 | Aufgenommen wird der Systemton (Core Audio Process Tap, ab macOS 14.2), nicht das Mikrofo… |  |  |  | ohne Test |
 | #4/AK3 | Beim ersten Mal fragt macOS nach der Berechtigung; wird sie verweigert, erklärt die App,… | `app/test/recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
@@ -100,14 +101,14 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #9/AK5 | Metronom: Bei 120 BPM und 44,1 kHz liegen die Klicks genau 22 050 Samples auseinander, oh… | `core/tests/golden/metronome_positions.txt`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #9/AK6 | Die Fälle nennen ihr Issue und Kriterium (#3/AKn beim Metronom, sonst #9/AKn). |  |  |  | ohne Test |
 | #9/AK7 | Vertrag nativ ↔ Web: Dieselben Referenzfälle laufen auch gegen den WASM-Kern (#33/#34) un… | `app/test/core_build_flags_test.dart`, `core/tests/reference.cmake`, `core/tests/reference_api_coverage.cmake` +1 | audio-core (M2) |  | offen |
-| #10/AK1 | Zufallstests mit festem, ausgegebenem Startwert (wiederholbar), Fallzahl einstellbar (sch… | `app/test/property/library_property_test.dart`, `app/test/property/player_property_test.dart`, `app/test/property/property.dart` +1 | storage (M6) |  | offen |
+| #10/AK1 | Zufallstests mit festem, ausgegebenem Startwert (wiederholbar), Fallzahl einstellbar (sch… | `app/test/property/library_property_test.dart`, `app/test/property/player_property_test.dart`, `app/test/property/property.dart` +1 | storage (M6) | `apps/woodshed/src/lib/domain/player-property.test.ts`, `packages/storage/src/library-property.test.ts` | neu geprüft |
 | #10/AK2 | Ein gefundener Fehlfall wird als fester Regressionsfall eingecheckt und läuft danach bei… | `app/test/property/library_property_test.dart`, `core/tests/fuzz/replay_main.cpp` | audio-core (M2) |  | offen |
 | #10/AK3 | Robustheit: verfälschte library.json (Typwechsel, fehlende Felder, falsche Verweise, abge… | `app/test/property/corrupt.dart`, `app/test/property/library_files_property_test.dart`, `core/tests/player_tests.cpp` | audio-core (M2) |  | offen |
 | #10/AK4 | Fuzzing (libFuzzer) für den C++-Kern: Decoder auf rohe Bytes und eine Befehlsfolge über d… | `app/test/test_quality_workflow_test.dart`, `core/tests/engine_tests.cpp`, `core/tests/fuzz/fuzz.cmake` +4 | audio-core (M2) |  | offen |
-| #10/AK5 | Golden-Dateien: Musterdateien jeder Version von library.json (einschliesslich der Swift-A… | `app/test/golden/make_golden_v2.dart`, `app/test/golden_files_test.dart`, `app/test/migration_fixtures_test.dart` | storage (M6) |  | offen |
+| #10/AK5 | Golden-Dateien: Musterdateien jeder Version von library.json (einschliesslich der Swift-A… | `app/test/golden/make_golden_v2.dart`, `app/test/golden_files_test.dart`, `app/test/migration_fixtures_test.dart` | storage (M6) | `packages/storage/src/golden-files.test.ts` | neu geprüft |
 | #10/AK6 | Abgleich (#37): Zufallstests mit ausgegebenem Startwert und einstellbarer Fallzahl erzeug… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
-| #10/AK7 | Robustheit Abgleich: verfälschte oder abgeschnittene Sync-Dateien aus der Cloud (fremde V… | `app/test/cloud_state_message_test.dart`, `app/test/property/sync_property_test.dart`, `app/test/sync_rules_test.dart` | storage (M6) |  | offen |
-| #10/AK8 | Migration idempotent: Ein zweites Nachführen einer bereits nachgeführten library.json änd… | `app/test/property/library_files_property_test.dart` | storage (M6) |  | offen |
+| #10/AK7 | Robustheit Abgleich: verfälschte oder abgeschnittene Sync-Dateien aus der Cloud (fremde V… | `app/test/cloud_state_message_test.dart`, `app/test/property/sync_property_test.dart`, `app/test/sync_rules_test.dart` | sync (M10) |  | offen |
+| #10/AK8 | Migration idempotent: Ein zweites Nachführen einer bereits nachgeführten library.json änd… | `app/test/property/library_files_property_test.dart` | storage (M6) | `packages/storage/src/library-files-property.test.ts` | neu geprüft |
 | #10/AK9 | Das Fuzzing des Kerns läuft mit ASan und UBSan (#57). |  |  |  | ohne Test |
 | #11/AK1 | Mutationstests für den C++-Kern (z. B. Mull) und die Dart-Logik; make mutants (voll) und… | `app/test/test_quality_workflow_test.dart`, `app/tool/mutants_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #11/AK2 | Jeder nicht erkannte Mutant wird mit einem Test getötet oder mit Begründung ausgeschlosse… | `app/tool/mutants_test.dart` | Werkzeuge und CI (M2) |  | offen |
@@ -136,16 +137,16 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #14/AK4 | Verhalten bei Gerätewechsel (z. B. Kopfhörer ab) ist festgelegt und getestet: Wiedergabe… | `core/tests/device_tests.cpp`, `core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #14/AK5 | Tests für Laden (WAV/FLAC/MP3 aus erzeugtem Testaudio), Dateiende, Seek, Loop-Grenzen und… | `core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #14/AK6 | Builds für macOS und iOS; CMake-Konfiguration für Windows, Linux und Android vorhanden (B… |  |  |  | ohne Test |
-| #15/AK1 | Ein PlayerService hält den Zustand (Titel, Position, Dauer, spielt/pausiert, Tempo, Loop,… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #15/AK2 | Die Position wird etwa 30-mal pro Sekunde aktualisiert, nur solange etwas läuft. | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #15/AK3 | Die FFI-Bindungen decken die ganze C-API ab; Fehlercodes werden zu verständlichen deutsch… | `app/test/ffi_coverage_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #15/AK1 | Ein PlayerService hält den Zustand (Titel, Position, Dauer, spielt/pausiert, Tempo, Loop,… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
+| #15/AK2 | Die Position wird etwa 30-mal pro Sekunde aktualisiert, nur solange etwas läuft. | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
+| #15/AK3 | Die FFI-Bindungen decken die ganze C-API ab; Fehlercodes werden zu verständlichen deutsch… | `app/test/ffi_coverage_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
 | #15/AK4 | Der PlayerService lässt sich in Dart-Tests ohne Audiogerät prüfen (austauschbare Kern-Sch… |  |  |  | ohne Test |
-| #16/AK1 | Track, Folder und PlaybackSettings (Tempo, Loop, an/aus) pro Datei wie in der Swift-App. | `app/test/library_rules_test.dart`, `app/test/library_test.dart` | storage (M6) |  | offen |
-| #16/AK2 | library.json im gleichen Format {folders, tracks}; das alte Format [Track] wird gelesen. | `app/test/library_test.dart` | storage (M6) |  | offen |
+| #16/AK1 | Track, Folder und PlaybackSettings (Tempo, Loop, an/aus) pro Datei wie in der Swift-App. | `app/test/library_rules_test.dart`, `app/test/library_test.dart` | storage (M6) | `packages/storage/src/library-rules.test.ts`, `packages/storage/src/library.test.ts` | neu geprüft |
+| #16/AK2 | library.json im gleichen Format {folders, tracks}; das alte Format [Track] wird gelesen. | `app/test/library_test.dart` | storage (M6) | `packages/storage/src/library.test.ts` | neu geprüft |
 | #16/AK3 | Die bestehende Bibliothek der Swift-App lässt sich einmalig übernehmen (Dateien und Einst… |  |  |  | ohne Test |
 | #16/AK4 | Import kopiert Dateien in den App-Ordner und liest Titel, Künstler, Album und Cover. | `app/test/library_rules_test.dart`, `app/test/library_test.dart`, `app/test/metadata_test.dart` +1 | audio-core (M2) |  | offen |
-| #16/AK5 | Sortierung alphabetisch, nach Hinzufügedatum und eigene Reihenfolge; Ordner anlegen, umbe… | `app/test/library_rules_test.dart`, `app/test/library_test.dart`, `app/test/support_rules_test.dart` | storage (M6) |  | offen |
-| #16/AK6 | Unit-Tests für Lesen/Schreiben, altes Format, fehlende Dateien, Sortierung und Ordner; Go… | `app/test/library_rules_test.dart` | storage (M6) |  | offen |
+| #16/AK5 | Sortierung alphabetisch, nach Hinzufügedatum und eigene Reihenfolge; Ordner anlegen, umbe… | `app/test/library_rules_test.dart`, `app/test/library_test.dart`, `app/test/support_rules_test.dart` | storage (M6) | `packages/storage/src/library-rules.test.ts`, `packages/storage/src/library.test.ts` | neu geprüft |
+| #16/AK6 | Unit-Tests für Lesen/Schreiben, altes Format, fehlende Dateien, Sortierung und Ordner; Go… | `app/test/library_rules_test.dart` | storage (M6) | `packages/storage/src/library-rules.test.ts` | neu geprüft |
 | #17/AK1 | Liste mit Ordnern, Drag & Drop zum Sortieren und zum Verschieben in Ordner, Kontextmenüs. | `app/test/home_page_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #17/AK2 | Player: Cover, Titel, Play/Pause, ±15 s, Fortschrittsbalken, Lautstärke. | `app/test/home_page_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #17/AK3 | Tempo: Schalter, Regler in 0,05er-Schritten, Schnellwahl 0,5/0,7/0,8/0,9/1,0/1,1. | `app/test/home_page_test.dart` | apps/woodshed (UI) (M8) |  | offen |
@@ -181,27 +182,27 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #21/AK1 | Auf macOS gibt es keinen Menüpunkt und keinen Knopf «Swift-Bibliothek übernehmen» (oder ä… |  |  |  | ohne Test |
 | #21/AK2 | Der Code dafür ist entfernt (Dart: importLegacyLibrary, importSwiftLibrary, pickLegacyLib… |  |  |  | ohne Test |
 | #21/AK3 | README und Hilfe erwähnen die Übernahme nicht mehr. |  |  |  | ohne Test |
-| #21/AK4 | Bestehende library.json der Flutter-App wird weiterhin unverändert gelesen. | `app/test/library_test.dart` | storage (M6) |  | offen |
+| #21/AK4 | Bestehende library.json der Flutter-App wird weiterhin unverändert gelesen. | `app/test/library_test.dart` | storage (M6) | `packages/storage/src/library.test.ts` | neu geprüft |
 | #21/AK5 | App baut auf macOS und iOS, flutter analyze ohne Befund, alle Tests grün. |  |  |  | ohne Test |
 | #22/AK1 | Eine oder mehrere Audiodateien aus dem Finder auf das Fenster ziehen fügt sie der Bibliot… |  |  |  | ohne Test |
 | #22/AK2 | Nicht unterstützte Dateien werden übergangen, ohne Absturz. |  |  |  | ohne Test |
-| #22/AK3 | Ein Test deckt die Übergabe der Pfade vom nativen Teil an den Import ab (Regressionstest). | `app/test/app_controller_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #22/AK3 | Ein Test deckt die Übergabe der Pfade vom nativen Teil an den Import ab (Regressionstest). | `app/test/app_controller_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #23/AK1 | Neben dem Ein/Aus-Schalter der Auto-Steigerung gibt es einen Umschalter «Takte» / «Zeit».… | `app/test/metronome_test.dart`, `core/tests/metronome_tests.cpp` | audio-core (M2) |  | offen |
 | #23/AK2 | «Takte» verhält sich genau wie bisher (bestehende Tests bleiben grün). | `app/test/metronome_test.dart`, `core/tests/metronome_tests.cpp` | audio-core (M2) |  | offen |
-| #23/AK3 | Bei «Zeit» zeigt die Leiste nur Start, Ziel und Dauer. | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #23/AK4 | Die Dauer ist in ganzen Minuten von 1 bis 60 einstellbar, Standard 4. | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #23/AK3 | Bei «Zeit» zeigt die Leiste nur Start, Ziel und Dauer. | `app/test/metronome_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #23/AK4 | Die Dauer ist in ganzen Minuten von 1 bis 60 einstellbar, Standard 4. | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/metronome.test.ts` | neu geprüft |
 | #23/AK5 | Das Tempo ändert sich in Schritten von 1 BPM, gleichmässig über die Dauer verteilt: bei S… | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #23/AK6 | Das Tempo wechselt nur am Taktanfang. Jede Stufe weicht höchstens einen Takt von ihrem Id… | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #23/AK7 | Nach Ablauf der Dauer springt das Tempo auf Start zurück, und die Steigerung läuft erneut. | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #23/AK8 | Absteigend geht ebenfalls: Start 120, Ziel 100 senkt das Tempo in 1-BPM-Schritten. | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #23/AK9 | Sonderfall Start = Ziel: Das Tempo bleibt konstant, kein Fehler. | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
-| #23/AK10 | Modus und Dauer bleiben nach einem Neustart erhalten wie die übrigen Metronom-Einstellung… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #24/AK1 | Für importierte und aufgenommene Stücke gibt es eine Bearbeiten-Aktion (z. B. Kontextmenü… | `app/test/track_edit_test.dart` | storage (M6) |  | offen |
-| #24/AK2 | Nach Bestätigen zeigen Bibliothek und Player den neuen Titel/Artist; Abbrechen ändert nic… | `app/test/track_edit_test.dart` | storage (M6) |  | offen |
-| #24/AK3 | Die Änderung steht in library.json und bleibt nach Neustart erhalten | `app/test/track_edit_test.dart` | storage (M6) |  | offen |
-| #24/AK4 | Die Audiodatei und ihre eingebetteten Tags werden nicht verändert | `app/test/track_edit_test.dart` | storage (M6) |  | offen |
-| #24/AK5 | Leerer Titel ist nicht erlaubt (Bestätigen gesperrt oder Dateiname als Rückfall); Artist… | `app/test/track_edit_test.dart` | storage (M6) |  | offen |
-| #24/AK6 | Die Sortierung der Bibliothek nach Titel/Artist berücksichtigt die neuen Werte | `app/test/track_edit_test.dart` | storage (M6) |  | offen |
+| #23/AK10 | Modus und Dauer bleiben nach einem Neustart erhalten wie die übrigen Metronom-Einstellung… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/metronome.test.ts` | neu geprüft |
+| #24/AK1 | Für importierte und aufgenommene Stücke gibt es eine Bearbeiten-Aktion (z. B. Kontextmenü… | `app/test/track_edit_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #24/AK2 | Nach Bestätigen zeigen Bibliothek und Player den neuen Titel/Artist; Abbrechen ändert nic… | `app/test/track_edit_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #24/AK3 | Die Änderung steht in library.json und bleibt nach Neustart erhalten | `app/test/track_edit_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #24/AK4 | Die Audiodatei und ihre eingebetteten Tags werden nicht verändert | `app/test/track_edit_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #24/AK5 | Leerer Titel ist nicht erlaubt (Bestätigen gesperrt oder Dateiname als Rückfall); Artist… | `app/test/track_edit_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #24/AK6 | Die Sortierung der Bibliothek nach Titel/Artist berücksichtigt die neuen Werte | `app/test/track_edit_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
 | #24/AK7 | Unit-Test für Ändern, Speichern und Neuladen (ohne echte Bibliothek) |  |  |  | ohne Test |
 | #25/AK1 | flutter build apk --debug baut ohne Fehler; der C++-Kern (wp_core) ist als FFI-Plugin für… |  |  |  | entfällt (verworfen) |
 | #25/AK2 | Wiedergabe läuft weiter, wenn die App in den Hintergrund geht oder der Bildschirm gesperr… |  |  |  | entfällt (verworfen) |
@@ -234,9 +235,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #29/AK2 | Ein Durchgang zählt, wenn die Wiedergabe das Loop-Ende erreicht und zum Loop-Start spring… | `core/tests/engine_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #29/AK3 | Nach der eingestellten Zahl Durchgänge steigt die Geschwindigkeit um eine Stufe, der Zähl… | `app/test/loop_ramp_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #29/AK4 | Bei Erreichen der Zielstufe bleibt die Geschwindigkeit dort, der Zähler läuft weiter | `app/test/loop_ramp_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #29/AK5 | Ändern der Loop-Grenzen oder der Geschwindigkeit von Hand setzt den Zähler auf 0 zurück,… | `app/test/loop_ramp_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #29/AK5 | Ändern der Loop-Grenzen oder der Geschwindigkeit von Hand setzt den Zähler auf 0 zurück,… | `app/test/loop_ramp_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/loop-ramp.test.ts`, `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
 | #29/AK6 | Ausgeschaltet verhält sich die Wiedergabe wie bisher |  |  |  | ohne Test |
-| #29/AK7 | Einstellungen werden pro Titel gespeichert und beim nächsten Öffnen wiederhergestellt (li… | `app/test/library_test.dart`, `app/test/loop_ramp_test.dart` | storage (M6) |  | offen |
+| #29/AK7 | Einstellungen werden pro Titel gespeichert und beim nächsten Öffnen wiederhergestellt (li… | `app/test/library_test.dart`, `app/test/loop_ramp_test.dart` | storage (M6) | `apps/woodshed/src/lib/domain/loop-ramp.test.ts`, `packages/storage/src/library.test.ts` | neu geprüft |
 | #29/AK8 | Stufe und Durchgänge (z. B. «75 % · 7 von 10») sind in der Oberfläche sichtbar | `app/test/loop_ramp_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #29/AK9 | Unit-Tests für Zählen, Stufenwechsel, Zielstufe und Zurücksetzen |  |  |  | ohne Test |
 | #30/AK1 | Farben, Schriftgrössen und Abstände sind an einer Stelle definiert (Theme), keine Farbwer… | `app/test/studio_design_test.dart` | apps/woodshed (UI) (M8) |  | offen |
@@ -254,13 +255,13 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #30/AK13 | Bestehende Oberflächentests laufen weiter; neuer Rauchtest je Grösse (Desktop, Tablet, Ph… | `app/integration_test/app_smoke_test.dart`, `app/test/studio_design_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #30/AK14 | README (Funktionstabelle, Screenshots ohne private Daten) nachgeführt |  |  |  | ohne Test |
 | #30/AK15 | Baut auf macOS und iOS |  |  |  | ohne Test |
-| #31/AK1 | In der Oberfläche gibt es eine Auswahl mit drei Werten: System, Hell, Dunkel. | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #31/AK2 | «Hell» zeigt die App hell, «Dunkel» dunkel, unabhängig von der Systemeinstellung; der Wec… | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #31/AK3 | «System» folgt der Systemeinstellung, auch wenn sie bei laufender App wechselt. | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #31/AK4 | Die Auswahl bleibt nach einem Neustart erhalten. | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #31/AK5 | Ohne gespeicherte Auswahl (Erststart) und bei unlesbarem oder unbekanntem gespeichertem W… | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #31/AK6 | Die Speicherung berührt in Tests nie die echten Einstellungen oder die Bibliothek. | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #31/AK7 | Unit-Test für Speichern, Laden und Standardwert der Auswahl. | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #31/AK1 | In der Oberfläche gibt es eine Auswahl mit drei Werten: System, Hell, Dunkel. | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #31/AK2 | «Hell» zeigt die App hell, «Dunkel» dunkel, unabhängig von der Systemeinstellung; der Wec… | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #31/AK3 | «System» folgt der Systemeinstellung, auch wenn sie bei laufender App wechselt. | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #31/AK4 | Die Auswahl bleibt nach einem Neustart erhalten. | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #31/AK5 | Ohne gespeicherte Auswahl (Erststart) und bei unlesbarem oder unbekanntem gespeichertem W… | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #31/AK6 | Die Speicherung berührt in Tests nie die echten Einstellungen oder die Bibliothek. | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #31/AK7 | Unit-Test für Speichern, Laden und Standardwert der Auswahl. | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #31/AK8 | README (Funktionstabelle) ist nachgeführt. |  |  |  | ohne Test |
 | #32/AK1 | Audio spielt bei gesperrtem Bildschirm weiter (iPhone und Android). |  |  |  | ohne Test |
 | #32/AK2 | Audio spielt bei aktivem Stummschalter des iPhones. |  |  |  | ohne Test |
@@ -273,27 +274,27 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #33/AK3 | MP3, WAV und FLAC werden dekodiert. | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #33/AK4 | AAC/M4A wird über die Browser-Dekodierung zu PCM gewandelt und abgespielt. | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #33/AK5 | Der native Build und seine Tests bleiben unverändert grün. |  |  |  | ohne Test |
-| #34/AK1 | AudioCore hat zwei Implementierungen (FFI und Web) per bedingtem Import. | `app/test/web_binding_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #34/AK1 | AudioCore hat zwei Implementierungen (FFI und Web) per bedingtem Import. | `app/test/web_binding_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #34/AK2 | flutter build web baut ohne Fehler. |  |  |  | ohne Test |
-| #34/AK3 | Wiedergabe, Tempo, Loop, Seek, Metronom, Wellenform und Pegel funktionieren im Browser. | `app/test/web_binding_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #34/AK3 | Wiedergabe, Tempo, Loop, Seek, Metronom, Wellenform und Pegel funktionieren im Browser. | `app/test/web_binding_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #34/AK4 | Die Desktop-Builds und ihre Tests bleiben unverändert grün. |  |  |  | ohne Test |
 | #35/AK1 | FileStore gibt es für Dateisystem (Desktop) und OPFS (Web). | `app/test/file_store_test.dart` | platform (M5) | `packages/platform/src/testing/file-store-suite.ts` (OPFS, Tauri, Speicher), `apps/woodshed/src-tauri/src/files.rs` | neu geprüft |
-| #35/AK2 | Ein Titel wird über den SHA-256 seines Inhalts identifiziert; dieselbe Datei wird nur ein… | `app/test/file_store_test.dart` | storage (M6) |  | offen |
-| #35/AK3 | Im Web fügt die Dateiauswahl Titel zur Bibliothek hinzu. | `app/test/file_store_test.dart` | storage (M6) |  | offen |
-| #35/AK4 | Auf dem Desktop bleibt der Pfad als gerätelokale Zusatzinfo; bestehende Bibliotheken öffn… | `app/test/file_store_test.dart` | storage (M6) |  | offen |
+| #35/AK2 | Ein Titel wird über den SHA-256 seines Inhalts identifiziert; dieselbe Datei wird nur ein… | `app/test/file_store_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #35/AK3 | Im Web fügt die Dateiauswahl Titel zur Bibliothek hinzu. | `app/test/file_store_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #35/AK4 | Auf dem Desktop bleibt der Pfad als gerätelokale Zusatzinfo; bestehende Bibliotheken öffn… | `app/test/file_store_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
 | #35/AK5 | navigator.storage.persist() wird angefragt, der Speicherverbrauch wird angezeigt. | `app/test/file_store_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #36/AK1 | Jedes geteilte Feld trägt einen Stempel aus Zeit, Zähler und Gerät-ID; je Feld gewinnt de… | `app/test/data_model_test.dart`, `app/test/library_rules_test.dart`, `app/test/stamps_test.dart` +1 | storage (M6) |  | offen |
-| #36/AK2 | Gelöschte Titel und Ordner bleiben 90 Tage als Grabstein; eine jüngere Änderung belebt si… | `app/test/data_model_test.dart`, `app/test/stamps_test.dart` | storage (M6) |  | offen |
-| #36/AK3 | Ein bestehendes library.json wird verlustfrei ins neue Format überführt, mit Sicherungsko… | `app/test/data_model_test.dart`, `app/test/file_store_test.dart`, `app/test/migration_rules_test.dart` +1 | storage (M6) |  | offen |
-| #36/AK4 | Das Format hat eine Versionsnummer; eine neuere Version wird von einer älteren App nicht… | `app/test/data_model_test.dart` | storage (M6) |  | offen |
-| #36/AK5 | Geteilte und gerätelokale Einstellungen sind getrennt. | `app/test/appearance_test.dart`, `app/test/data_model_test.dart`, `app/test/support_rules_test.dart` | storage (M6) |  | offen |
+| #36/AK1 | Jedes geteilte Feld trägt einen Stempel aus Zeit, Zähler und Gerät-ID; je Feld gewinnt de… | `app/test/data_model_test.dart`, `app/test/library_rules_test.dart`, `app/test/stamps_test.dart` +1 | storage (M6) | `packages/storage/src/data-model.test.ts`, `packages/storage/src/library-rules.test.ts`, `packages/storage/src/stamps.test.ts`, `packages/storage/src/track.test.ts` | neu geprüft |
+| #36/AK2 | Gelöschte Titel und Ordner bleiben 90 Tage als Grabstein; eine jüngere Änderung belebt si… | `app/test/data_model_test.dart`, `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/data-model.test.ts`, `packages/storage/src/stamps.test.ts` | neu geprüft |
+| #36/AK3 | Ein bestehendes library.json wird verlustfrei ins neue Format überführt, mit Sicherungsko… | `app/test/data_model_test.dart`, `app/test/file_store_test.dart`, `app/test/migration_rules_test.dart` +1 | storage (M6) | `packages/storage/src/data-model.test.ts`, `packages/storage/src/migration.test.ts`, `packages/storage/src/track.test.ts` | neu geprüft |
+| #36/AK4 | Das Format hat eine Versionsnummer; eine neuere Version wird von einer älteren App nicht… | `app/test/data_model_test.dart` | storage (M6) | `packages/storage/src/data-model.test.ts`, `packages/storage/src/trim.test.ts` | neu geprüft |
+| #36/AK5 | Geteilte und gerätelokale Einstellungen sind getrennt. | `app/test/appearance_test.dart`, `app/test/data_model_test.dart`, `app/test/support_rules_test.dart` | storage (M6) | `packages/storage/src/data-model.test.ts` | neu geprüft |
 | #37/AK1 | Zusammenführen ist unabhängig von der Eingabereihenfolge und idempotent (auch mit zufälli… | `app/test/sync_test.dart` | sync (M10) |  | offen |
 | #37/AK2 | Ohne Konto gibt es keine Netzanfrage (NoSync). | `app/test/sync_app_test.dart`, `app/test/sync_test.dart`, `app/test/test_quality_workflow_test.dart` | sync (M10) |  | offen |
 | #37/AK3 | Offline-Änderungen werden in eine Warteschlange gelegt und nach einem Abbruch wiederholt. | `app/test/sync_rules_test.dart`, `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #37/AK4 | Loops werden elementweise zusammengeführt, nicht als Ganzes. | `app/test/sync_test.dart`, `app/test/track_rules_test.dart` | storage (M6) |  | offen |
-| #37/AK5 | Der Schalter «nicht hochladen» pro Titel und «synchronisieren» pro Ordner wirken; Metadat… | `app/test/app_controller_rules_test.dart`, `app/test/library_rules_test.dart`, `app/test/sync_app_test.dart` +2 | storage (M6) |  | offen |
+| #37/AK4 | Loops werden elementweise zusammengeführt, nicht als Ganzes. | `app/test/sync_test.dart`, `app/test/track_rules_test.dart` | storage (M6) | `packages/storage/src/track.test.ts` | neu geprüft |
+| #37/AK5 | Der Schalter «nicht hochladen» pro Titel und «synchronisieren» pro Ordner wirken; Metadat… | `app/test/app_controller_rules_test.dart`, `app/test/library_rules_test.dart`, `app/test/sync_app_test.dart` +2 | storage (M6) | `packages/storage/src/library-rules.test.ts` | neu geprüft |
 | #37/AK6 | Vor jedem Schreiben von state.json bleiben die letzten 5 Stände unter backup/ erhalten. | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #37/AK7 | Die Tests laufen gegen einen InMemoryProvider. | `app/test/support_rules_test.dart`, `app/test/sync_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #37/AK7 | Die Tests laufen gegen einen InMemoryProvider. | `app/test/support_rules_test.dart`, `app/test/sync_test.dart` | sync (M10) |  | offen |
 | #38/AK1 | Je Anbieter: Anmeldung per OAuth mit PKCE (Desktop im Systembrowser, Web per Weiterleitun… |  |  |  | entfällt (verworfen) |
 | #38/AK2 | Die Zugriffsrechte sind auf den App-Ordner beschränkt (Google drive.appdata, Dropbox App-… |  |  |  | entfällt (verworfen) |
 | #38/AK3 | Grosse Dateien werden in Blöcken übertragen und nach einem Abbruch fortgesetzt. |  |  |  | entfällt (verworfen) |
@@ -302,8 +303,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #38/AK6 | Die Tests laufen mit aufgezeichneten Antworten, nie gegen echte Konten. |  |  |  | entfällt (verworfen) |
 | #39/AK1 | Manifest, Icons und Service Worker sind vorhanden; die App startet offline. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #39/AK2 | Sperrbildschirm und Kopfhörertasten steuern Wiedergabe und Pause über die Media Session. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #39/AK3 | Die Cache-Obergrenze (Standard 2 GB) ist einstellbar, die ältesten Titel werden zuerst en… | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #39/AK4 | Titel nur in der Cloud sind als solche erkennbar und werden bei Bedarf geladen. | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #39/AK3 | Die Cache-Obergrenze (Standard 2 GB) ist einstellbar, die ältesten Titel werden zuerst en… | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | sync (M10) |  | offen |
+| #39/AK4 | Titel nur in der Cloud sind als solche erkennbar und werden bei Bedarf geladen. | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | sync (M10) |  | offen |
 | #39/AK5 | Der Aufnahme-Knopf ist nie sichtbar. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #39/AK6 | iOS zeigt einen Hinweis «Zum Home-Bildschirm». | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #40/AK1 | Anbieter wählen, anmelden und abmelden. |  |  |  | entfällt (verworfen) |
@@ -321,7 +322,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #42/AK2 | Dasselbe gilt für eine laufende Wiedergabe: Während des Ladens eines anderen Titels läuft… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #42/AK3 | MP3, WAV, FLAC und M4A laden im Browser weiterhin, ein Fehler beim Laden lässt den bisher… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #42/AK4 | Im Browser nennen die Hinweistexte ohne Titel (Player und leere Bibliothek) die Dateiausw… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
-| #42/AK5 | Nach dem Import im Browser zeigt die Titelliste die Dauer des Titels (z. B. 0:06 bei eine… | `app/test/app_controller_test.dart`, `app/test/library_rules_test.dart` | storage (M6) |  | offen |
+| #42/AK5 | Nach dem Import im Browser zeigt die Titelliste die Dauer des Titels (z. B. 0:06 bei eine… | `app/test/app_controller_test.dart`, `app/test/library_rules_test.dart` | storage (M6) | `packages/storage/src/library-rules.test.ts` | neu geprüft |
 | #42/AK6 | Die Desktop-Builds und ihre Tests bleiben grün. |  |  |  | ohne Test |
 | #43/AK1 | flutter_localizations und gen-l10n sind eingerichtet (app/l10n.yaml, app/lib/l10n/app_en.… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
 | #43/AK2 | Alle Oberflächentexte der Flutter-App (Beschriftungen, Menüs, Dialoge, Hilfe, Fehlermeldu… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
@@ -369,7 +370,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #50/AK3 | Die Platzhalter in beiden Texten sind ausgefüllt, keine eckigen Klammern mehr | `app/test/about_test.dart` | Release und Doku (M11) |  | offen |
 | #50/AK4 | Eine rechtliche Prüfung ist erfolgt, das Ergebnis steht im Kommentar |  |  |  | ohne Test |
 | #50/AK5 | Die README verlinkt beide Seiten im Abschnitt Datenschutz |  |  |  | ohne Test |
-| #50/AK6 | Die App enthält einen Link zu beiden Seiten, die Texte stehen in allen ARB-Dateien | `app/test/about_test.dart`, `app/test/fakes.dart`, `app/test/menu_bar_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #50/AK6 | Die App enthält einen Link zu beiden Seiten, die Texte stehen in allen ARB-Dateien | `app/test/about_test.dart`, `app/test/fakes.dart`, `app/test/menu_bar_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #50/AK7 | Beide Links liefern beim Abruf HTTP 200 |  |  |  | ohne Test |
 | #50/AK8 | Startseite, Datenschutzlink und Nutzungsbedingungen sind in der OAuth-Konsole eingetragen… |  |  |  | ohne Test |
 | #51/AK1 | Ein Befehl (z. B. tools/aufnahmetest.sh) baut ein kleines Messprogramm mit dem Kern und s… |  |  |  | Issue offen |
@@ -401,7 +402,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #54/AK4 | Grosse Dateien werden in Blöcken hochgeladen und nach einem Abbruch fortgesetzt. | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart` | sync (M10) |  | offen |
 | #54/AK5 | Ein abgelaufenes Token wird still erneuert; gelingt das nicht, erscheint ein Hinweis zur… | `app/test/app_start_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` +1 | sync (M10) |  | offen |
 | #54/AK6 | Ohne gewählten Abgleich entsteht keine Verbindung zu Google (Test). | `app/test/google_drive_test.dart`, `app/test/sync_app_test.dart` | sync (M10) |  | offen |
-| #54/AK7 | Oberfläche: In den Einstellungen lässt sich Google Drive wählen, anmelden und abmelden. | `app/test/device_settings_test.dart`, `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | storage (M6) |  | offen |
+| #54/AK7 | Oberfläche: In den Einstellungen lässt sich Google Drive wählen, anmelden und abmelden. | `app/test/device_settings_test.dart`, `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts` | neu geprüft |
 | #54/AK8 | Oberfläche: Anzeige von Status, letztem Abgleich je Gerät und Fehlern; Knopf «Jetzt abgle… | `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
 | #54/AK9 | Oberfläche: Ein Sicherungsstand lässt sich wiederherstellen. | `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
 | #54/AK10 | Oberfläche: Beim ersten Anmelden auf dem Desktop gibt es eine Auswahl der zu synchronisie… | `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
@@ -493,7 +494,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #72/AK1 | Die Web-App lädt ohne 404 und ohne Konsolenfehler, offline wie online. |  |  |  | ohne Test |
 | #72/AK2 | Die Schrift wird lokal mitgeliefert oder die Anfrage entfällt; es gibt keine Anfrage an f… | `app/tool/web_start_check_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #72/AK3 | Ein Test oder make test-web prüft, dass beim Start keine Anfrage scheitert. | `app/tool/web_start_check_test.dart` | Werkzeuge und CI (M2) |  | offen |
-| #73/AK1 | Nach einem Seek in der Pause zeigt die Anzeige die neue Position, auch wenn das Gerät ver… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #73/AK1 | Nach einem Seek in der Pause zeigt die Anzeige die neue Position, auch wenn das Gerät ver… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
 | #73/AK2 | Ein Unit-Test mit verzögertem Ersatzkern belegt das, ohne feste Wartezeiten. |  |  |  | ohne Test |
 | #73/AK3 | Der Eintrag in «Gefundene Fehler» nennt den Regressionstest. |  |  |  | ohne Test |
 | #74/AK1 | Nach mindestens einer Woche mit Läufen von test-quality.yml sind die echten Laufzeiten je… |  |  |  | Issue offen |
@@ -567,8 +568,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #90/AK3 | Nach einer erfolgreichen Reparatur oder wenn die Datei anderswo repariert wurde, verschwi… |  |  |  | entfällt (verworfen) |
 | #90/AK4 | «Jetzt abgleichen» bei weiterhin beschädigter Datei zeigt keine zweite Meldung, sondern d… |  |  |  | entfällt (verworfen) |
 | #90/AK5 | Alle neuen Texte stehen in allen ARB-Dateien. |  |  |  | entfällt (verworfen) |
-| #91/AK1 | Ein beschädigter oder abgeschnittener id3 -Chunk in WAV verwirft die aus LIST/INFO gelese… | `app/test/metadata_test.dart` | storage (M6) |  | offen |
-| #91/AK2 | Ein beschädigter letzter Block in FLAC verwirft die aus früheren Blöcken gelesenen Felder… | `app/test/metadata_test.dart` | storage (M6) |  | offen |
+| #91/AK1 | Ein beschädigter oder abgeschnittener id3 -Chunk in WAV verwirft die aus LIST/INFO gelese… | `app/test/metadata_test.dart` | storage (M6) | `packages/storage/src/metadata.test.ts` | neu geprüft |
+| #91/AK2 | Ein beschädigter letzter Block in FLAC verwirft die aus früheren Blöcken gelesenen Felder… | `app/test/metadata_test.dart` | storage (M6) | `packages/storage/src/metadata.test.ts` | neu geprüft |
 | #91/AK3 | Je Fall ein Regressionstest in app/test/metadata_test.dart; der Fund steht in docs/TESTS.… |  |  |  | ohne Test |
 | #91/AK4 | Die Ausschlüsse zu diesen Stellen in tools/mutants-exclude.txt sind überprüft (entfernt o… |  |  |  | ohne Test |
 | #92/AK1 | Der Test wartet auf Zustände oder läuft mit einer Testuhr (z. B. testWidgets), nie eine f… | `app/test/sync_test.dart` | sync (M10) |  | offen |
@@ -581,13 +582,13 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #94/AK2 | Die Tempo-Fälle des Vertrags laufen im Workflow unter Linux mit der Toleranz aus #77 grün… | `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #94/AK3 | Die Länge der Ausgabe bei 2,0× stimmt zwischen nativem Kern und WASM-Kern überein. | `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #95/AK1 | Jede genannte Stelle, die auf ein Ergebnis wartet, wartet auf einen Zustand (eventually/w… | `app/test/appearance_test.dart`, `app/test/file_store_test.dart`, `app/test/library_rules_test.dart` +1 | Werkzeuge und CI (M2) |  | offen |
-| #95/AK2 | Jede verbleibende feste Pause unter app/test/ (ausser Duration.zero) prüft, dass etwas au… | `app/test/library_rules_test.dart`, `app/test/sync_app_test.dart`, `app/test/ui_test_rules_test.dart` | storage (M6) |  | offen |
+| #95/AK2 | Jede verbleibende feste Pause unter app/test/ (ausser Duration.zero) prüft, dass etwas au… | `app/test/library_rules_test.dart`, `app/test/sync_app_test.dart`, `app/test/ui_test_rules_test.dart` | storage (M6) | `packages/storage/src/library-rules.test.ts` | neu geprüft |
 | #95/AK3 | Ein Test prüft, dass unter app/test/ keine feste Echtzeit-Pause ohne diese Begründung ste… | `app/test/ui_test_rules_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #95/AK4 | Mehrere volle Läufe von flutter test unter Last sind grün. |  |  |  | ohne Test |
 | #95/AK5 | docs/TESTS.md nennt den Fall unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
-| #96/AK1 | Ein beschädigtes ID3v2-Tag vor FLAC-Daten verwirft die Felder aus den FLAC-Blöcken nicht. | `app/test/metadata_test.dart` | storage (M6) |  | offen |
-| #96/AK2 | Ein beschädigtes ID3v2-Tag am Anfang einer MP3 verwirft die Felder aus dem ID3v1-Tag nich… | `app/test/metadata_test.dart` | storage (M6) |  | offen |
-| #96/AK3 | Felder aus Frames vor der beschädigten Stelle im ID3v2-Tag bleiben erhalten. | `app/test/metadata_test.dart` | storage (M6) |  | offen |
+| #96/AK1 | Ein beschädigtes ID3v2-Tag vor FLAC-Daten verwirft die Felder aus den FLAC-Blöcken nicht. | `app/test/metadata_test.dart` | storage (M6) | `packages/storage/src/metadata.test.ts` | neu geprüft |
+| #96/AK2 | Ein beschädigtes ID3v2-Tag am Anfang einer MP3 verwirft die Felder aus dem ID3v1-Tag nich… | `app/test/metadata_test.dart` | storage (M6) | `packages/storage/src/metadata.test.ts` | neu geprüft |
+| #96/AK3 | Felder aus Frames vor der beschädigten Stelle im ID3v2-Tag bleiben erhalten. | `app/test/metadata_test.dart` | storage (M6) | `packages/storage/src/metadata.test.ts` | neu geprüft |
 | #96/AK4 | Je Fall ein Regressionstest in app/test/metadata_test.dart; der Fund steht in docs/TESTS.… |  |  |  | ohne Test |
 | #97/AK1 | Der Kern hat eine Obergrenze der Abtastrate (WP_MAX_SAMPLE_RATE = 192 000 Hz), an einer e… | `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #97/AK2 | Über der Grenze melden Player, Laden, Dekodieren und Wandeln in eine Spur (Ziel- und Quel… | `core/tests/player_tests.cpp`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
@@ -595,11 +596,11 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #97/AK4 | fuzz_capi darf danach Dekodieren und Wandeln mit jeder Rate bis INT_MAX ohne die Hilfsbeg… |  |  |  | ohne Test |
 | #97/AK5 | docs/TESTS.md (Fuzzing #85, «Gefundene Fehler») und die Kommentare in wp_core.h/wp_core_w… |  |  |  | ohne Test |
 | #97/AK6 | Die App legt das Ausgabegerät (nativ, wp_create) und den AudioContext (Web) mit höchstens… | `app/test/ffi_coverage_test.dart`, `app/test/web/web_core_test.dart`, `core/tests/device_tests.cpp` +1 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
-| #97/AK7 | Der Text loadUnsupportedSampleRate nennt den unterstützten Bereich 8–192 kHz statt «zu ni… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #97/AK7 | Der Text loadUnsupportedSampleRate nennt den unterstützten Bereich 8–192 kHz statt «zu ni… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
 | #98/AK1 | Das Verhalten für Einträge eines Geräts, das länger als 90 Tage nicht abgeglichen hat, is… |  |  |  | ohne Test |
-| #98/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem Zusammenführen ist X nicht lebe… | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) |  | offen |
-| #98/AK3 | Dasselbe für Ordner. | `app/test/stamps_test.dart` | storage (M6) |  | offen |
-| #98/AK4 | Ein erneuter Import derselben Audiodatei nach dem Horizont belebt den Titel weiterhin. | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) |  | offen |
+| #98/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem Zusammenführen ist X nicht lebe… | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
+| #98/AK3 | Dasselbe für Ordner. | `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
+| #98/AK4 | Ein erneuter Import derselben Audiodatei nach dem Horizont belebt den Titel weiterhin. | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
 | #98/AK5 | Die Zufallstests des Abgleichs enthalten Zeitsprünge über 90 Tage und Geräte, die so lang… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
 | #98/AK6 | Der Fund steht in docs/TESTS.md unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
 | #99/AK1 | Der Rauchtest mit echtem Kern (app/integration_test/app_smoke_test.dart: Start, Import ei… |  |  |  | entfällt (E3) |
@@ -622,8 +623,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #103/AK3 | Der Mull-Vorlauf von player_tests ist grün. |  |  |  | ohne Test |
 | #103/AK4 | Der Job «Mutation tests of the changed lines (#11)» ist in einem nächtlichen oder manuell… |  |  |  | ohne Test |
 | #104/AK1 | Das Verhalten für Titel und Ordner eines Geräts, das zum ersten Mal abgleicht, ist festge… |  |  |  | ohne Test |
-| #104/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem ersten Abgleich von B ist Y auf… | `app/test/stamps_test.dart`, `app/test/sync_test.dart` | storage (M6) |  | offen |
-| #104/AK3 | Dasselbe für Ordner. | `app/test/stamps_test.dart`, `app/test/sync_test.dart` | storage (M6) |  | offen |
+| #104/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem ersten Abgleich von B ist Y auf… | `app/test/stamps_test.dart`, `app/test/sync_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
+| #104/AK3 | Dasselbe für Ordner. | `app/test/stamps_test.dart`, `app/test/sync_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
 | #104/AK4 | Die Tests aus #98 (#98/AK2 bis AK5) bleiben grün: Gelöschte Titel und Ordner kommen bei e… | `app/test/sync_test.dart` | sync (M10) |  | offen |
 | #104/AK5 | Die Zufallstests des Abgleichs (app/test/property/sync_property_test.dart) enthalten Gerä… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
 | #104/AK6 | Der Fund steht in docs/TESTS.md unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
@@ -633,7 +634,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #105/AK4 | Der Job «Fuzzing» ist in einem nächtlichen oder manuell gestarteten Lauf grün. |  |  |  | ohne Test |
 | #105/AK5 | Der Fund steht in docs/TESTS.md unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
 | #106/AK1 | Die Ursache ist belegt und im Issue kommentiert (Test oder App). |  |  |  | ohne Test |
-| #106/AK2 | Ist es ein Fehler der App: Pause behält die erreichte Position, mit Regressionstest. Ist… | `app/integration_test/app_smoke_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #106/AK2 | Ist es ein Fehler der App: Pause behält die erreichte Position, mit Regressionstest. Ist… | `app/integration_test/app_smoke_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
 | #106/AK3 | Der Schritt «UI tests» und der Rauchtest der gebauten App sind in einem nächtlichen oder… |  |  |  | ohne Test |
 | #107/AK1 | Unit-Test mit fester Uhr: Gerät B hat abgeglichen, ist 91 Tage offline und importiert in… | `app/test/sync_test.dart` | sync (M10) |  | offen |
 | #107/AK2 | Antwort «Behalten»: Y bleibt auf B mit Audiodatei und kommt auf A und in die Cloud. X kom… | `app/test/sync_test.dart` | sync (M10) |  | offen |
@@ -658,9 +659,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #110/AK3 | Solange der Hinweis nicht geschlossen wurde, verhält er sich wie bisher (iPhone/iPad im B… | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #110/AK4 | Lässt sich die Wahl nicht speichern (z. B. privates Surfen), erscheint der Hinweis wie bi… | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #110/AK5 | Desktop und die nativen Apps bleiben unverändert. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #111/AK1 | Kein Reparatur-Dialog mehr; repairCloudState, CloudStateRepair und CloudRepairResult gibt… | `app/test/cloud_state_message_test.dart` | storage (M6) |  | offen |
-| #111/AK2 | Die Meldungen CloudStateUnreadable, Restored, Overwritten, ReadableAgain, NoBackup und Re… | `app/test/cloud_state_message_test.dart` | storage (M6) |  | offen |
-| #111/AK3 | cloudStateTooNew («App aktualisieren») bleibt und wird weiter gezeigt | `app/test/cloud_state_message_test.dart` | storage (M6) |  | offen |
+| #111/AK1 | Kein Reparatur-Dialog mehr; repairCloudState, CloudStateRepair und CloudRepairResult gibt… | `app/test/cloud_state_message_test.dart` | sync (M10) |  | offen |
+| #111/AK2 | Die Meldungen CloudStateUnreadable, Restored, Overwritten, ReadableAgain, NoBackup und Re… | `app/test/cloud_state_message_test.dart` | sync (M10) |  | offen |
+| #111/AK3 | cloudStateTooNew («App aktualisieren») bleibt und wird weiter gezeigt | `app/test/cloud_state_message_test.dart` | sync (M10) |  | offen |
 | #111/AK4 | make test und make lint grün; Tests zu #65 entfernt oder angepasst |  |  |  | ohne Test |
 | #111/AK5 | README und docs/TESTS.md nachgeführt |  |  |  | ohne Test |
 | #112/AK1 | Die Ursache ist gefunden und im Kommentar beschrieben (welcher Test oder welcher Teil hän… |  |  |  | ohne Test |
@@ -675,42 +676,42 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #113/AK5 | Eine Aufnahme von 10 s mit erzeugtem Testsignal ergibt eine gültige MP3 von 10 s (± 0,1 s… | `core/tests/recorder_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #113/AK6 | Auf iPhone/iPad und im Browser ist die Mikrofon-Aufnahme nicht sichtbar | `app/test/recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #113/AK7 | README (Funktionstabelle, Datenschutz) nennt die Mikrofon-Aufnahme |  |  |  | ohne Test |
-| #114/AK1 | Eine Playlist lässt sich anlegen, umbenennen und löschen; beim Löschen bleiben die Titel… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #114/AK2 | Titel lassen sich einer Playlist hinzufügen (Kontextmenü und Ziehen) und aus ihr entferne… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #114/AK1 | Eine Playlist lässt sich anlegen, umbenennen und löschen; beim Löschen bleiben die Titel… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
+| #114/AK2 | Titel lassen sich einer Playlist hinzufügen (Kontextmenü und Ziehen) und aus ihr entferne… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK3 | Derselbe Titel kann in mehreren Playlists und mehrfach in einer Playlist stehen | `app/test/playlist_test.dart` | sync (M10) |  | offen |
-| #114/AK4 | Die Reihenfolge in einer Playlist lässt sich durch Ziehen ändern und bleibt nach einem Ne… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #114/AK5 | Wird eine Playlist abgespielt, folgt am Ende eines Titels automatisch der nächste; nach d… | `app/test/playlist_playback_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #114/AK6 | Ist bei einem Titel ein Loop aktiv, wiederholt er den Loop statt weiterzugehen | `app/test/playlist_playback_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #114/AK7 | Wird ein Titel aus der Bibliothek gelöscht, verschwindet er aus allen Playlists | `app/test/playlist_test.dart`, `app/test/property/library_property_test.dart`, `app/test/property/sync_property_test.dart` | storage (M6) |  | offen |
+| #114/AK4 | Die Reihenfolge in einer Playlist lässt sich durch Ziehen ändern und bleibt nach einem Ne… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
+| #114/AK5 | Wird eine Playlist abgespielt, folgt am Ende eines Titels automatisch der nächste; nach d… | `app/test/playlist_playback_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-playback.test.ts` | neu geprüft |
+| #114/AK6 | Ist bei einem Titel ein Loop aktiv, wiederholt er den Loop statt weiterzugehen | `app/test/playlist_playback_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-playback.test.ts` | neu geprüft |
+| #114/AK7 | Wird ein Titel aus der Bibliothek gelöscht, verschwindet er aus allen Playlists | `app/test/playlist_test.dart`, `app/test/property/library_property_test.dart`, `app/test/property/sync_property_test.dart` | storage (M6) | `packages/storage/src/library-property.test.ts`, `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK8 | Playlists stehen in library.json; geteilte Playlists werden wie Ordner zwischen Geräten a… | `app/test/playlist_test.dart` | sync (M10) |  | offen |
-| #114/AK9 | Je Playlist lässt sich wählen: «Auf allen Geräten» (wird mit den gekoppelten Geräten abge… | `app/test/playlist_playback_test.dart`, `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #114/AK9 | Je Playlist lässt sich wählen: «Auf allen Geräten» (wird mit den gekoppelten Geräten abge… | `app/test/playlist_playback_test.dart`, `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK10 | Eine Playlist «Nur auf diesem Gerät» erscheint auf keinem anderen Gerät; wird sie wieder… | `app/test/playlist_test.dart`, `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
 | #114/AK11 | Die Bibliothek zeigt je Playlist, ob sie geteilt ist (Symbol Wolke bzw. Gerät) |  |  |  | ohne Test |
 | #114/AK12 | README (Funktionstabelle) beschreibt Playlists |  |  |  | ohne Test |
-| #115/AK1 | Auf Desktop, Tablet und Phone lässt sich jederzeit zwischen Player, Üben und Metronom wec… | `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK2 | Der Player zeigt Titel, Play/Pause, Springen, Position und Lautstärke, aber keine Übe-Mod… | `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK3 | Ein Wechsel des Bereichs unterbricht weder die Wiedergabe noch das Metronom und ändert Po… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK4 | Der Bereich Metronom bietet alle Einstellungen des heutigen Metronom-Moduls | `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK5 | Der Bereich Üben zeigt kein Metronom-Modul mehr; das Metronom gibt es nur im Bereich Metr… | `app/test/areas_test.dart`, `app/test/studio_design_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK6 | Titel und Metronom laufen weiterhin nicht gleichzeitig (Start des einen pausiert den ande… | `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK7 | Nach einem Neustart öffnet die App den zuletzt gewählten Bereich | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK8 | Der Player bietet Zufall, Zurück, Play/Pause, Weiter und Wiederholen mit den Stufen aus,… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart`, `app/test/play_queue_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK9 | Zurück springt zum Anfang des Titels, in den ersten 3 s zum vorherigen Titel; Weiter spri… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart`, `app/test/play_queue_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK10 | Mit Zufall werden die Titel der Liste in zufälliger Reihenfolge gespielt, jeder einmal je… | `app/test/areas_controller_test.dart`, `app/test/play_queue_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK11 | Im Bereich Player gelten die Tastenkürzel aus der Tabelle oben; in Üben und Metronom gelt… | `app/integration_test/shortcuts_test.dart`, `app/test/areas_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK12 | Pause im Bereich Üben hält an und setzt die Position auf den Loop-Start, ohne aktiven Loo… | `app/integration_test/app_smoke_test.dart`, `app/integration_test/shortcuts_test.dart`, `app/test/areas_test.dart` +1 | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK13 | Pause im Bereich Metronom hält an und setzt eine aktive Steigerung auf ihr Start-Tempo zu… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK14 | Alle neuen Texte stehen in den ARB-Dateien (Englisch, Deutsch) | `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #115/AK15 | README (Funktionstabelle, Grössen) beschreibt die drei Bereiche | `app/test/areas_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #116/AK1 | Über das Kontextmenü eines Titels öffnet *Anfang und Ende abschneiden* eine Ansicht mit W… | `app/test/trim_view_test.dart` | storage (M6) |  | offen |
-| #116/AK2 | Der Bereich zwischen den Grenzen lässt sich vor dem Kürzen probehören | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) |  | offen |
-| #116/AK3 | Vor dem Kürzen fragt die App nach, mit dem Hinweis, dass es nicht rückgängig zu machen is… | `app/test/trim_view_test.dart` | storage (M6) |  | offen |
+| #115/AK1 | Auf Desktop, Tablet und Phone lässt sich jederzeit zwischen Player, Üben und Metronom wec… | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK2 | Der Player zeigt Titel, Play/Pause, Springen, Position und Lautstärke, aber keine Übe-Mod… | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK3 | Ein Wechsel des Bereichs unterbricht weder die Wiedergabe noch das Metronom und ändert Po… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK4 | Der Bereich Metronom bietet alle Einstellungen des heutigen Metronom-Moduls | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK5 | Der Bereich Üben zeigt kein Metronom-Modul mehr; das Metronom gibt es nur im Bereich Metr… | `app/test/areas_test.dart`, `app/test/studio_design_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK6 | Titel und Metronom laufen weiterhin nicht gleichzeitig (Start des einen pausiert den ande… | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK7 | Nach einem Neustart öffnet die App den zuletzt gewählten Bereich | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK8 | Der Player bietet Zufall, Zurück, Play/Pause, Weiter und Wiederholen mit den Stufen aus,… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart`, `app/test/play_queue_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/play-queue.test.ts` | neu geprüft |
+| #115/AK9 | Zurück springt zum Anfang des Titels, in den ersten 3 s zum vorherigen Titel; Weiter spri… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart`, `app/test/play_queue_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/play-queue.test.ts` | neu geprüft |
+| #115/AK10 | Mit Zufall werden die Titel der Liste in zufälliger Reihenfolge gespielt, jeder einmal je… | `app/test/areas_controller_test.dart`, `app/test/play_queue_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/play-queue.test.ts` | neu geprüft |
+| #115/AK11 | Im Bereich Player gelten die Tastenkürzel aus der Tabelle oben; in Üben und Metronom gelt… | `app/integration_test/shortcuts_test.dart`, `app/test/areas_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
+| #115/AK12 | Pause im Bereich Üben hält an und setzt die Position auf den Loop-Start, ohne aktiven Loo… | `app/integration_test/app_smoke_test.dart`, `app/integration_test/shortcuts_test.dart`, `app/test/areas_test.dart` +1 | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
+| #115/AK13 | Pause im Bereich Metronom hält an und setzt eine aktive Steigerung auf ihr Start-Tempo zu… | `app/test/areas_controller_test.dart`, `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK14 | Alle neuen Texte stehen in den ARB-Dateien (Englisch, Deutsch) | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #115/AK15 | README (Funktionstabelle, Grössen) beschreibt die drei Bereiche | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #116/AK1 | Über das Kontextmenü eines Titels öffnet *Anfang und Ende abschneiden* eine Ansicht mit W… | `app/test/trim_view_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #116/AK2 | Der Bereich zwischen den Grenzen lässt sich vor dem Kürzen probehören | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) | `apps/woodshed/src/lib/domain/domain-rules.test.ts`, `apps/woodshed/src/lib/domain/player-playback.test.ts` | neu geprüft |
+| #116/AK3 | Vor dem Kürzen fragt die App nach, mit dem Hinweis, dass es nicht rückgängig zu machen is… | `app/test/trim_view_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #116/AK4 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
 | #116/AK5 | Titel, Artist, Ordner, Playlists und Tempo bleiben erhalten | `app/test/trim_test.dart` | sync (M10) |  | offen |
 | #116/AK6 | Loops werden um den abgeschnittenen Anfang verschoben, sodass sie dieselbe Stelle im Stüc… | `app/test/trim_test.dart` | sync (M10) |  | offen |
 | #116/AK7 | Der verbleibende Bereich muss mindestens 1 s lang sein, das Ende liegt immer nach dem Anf… | `app/test/trim_test.dart`, `app/test/trim_view_test.dart`, `app/test/wp_trim_ffi_test.dart` +2 | audio-core (M2) |  | offen |
 | #116/AK8 | Mit Abgleich erscheint auf anderen Geräten der gekürzte Titel anstelle des alten, nicht a… | `app/test/property/sync_property_test.dart`, `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | sync (M10) | `packages/audio-web/src/web-audio-core.test.ts` (nur das Kürzen im Browser; Abgleich: M10) | offen |
-| #116/AK9 | Schlägt das Kürzen fehl (z. B. kein Speicherplatz), bleibt der Titel unverändert und ein… | `app/test/fakes.dart`, `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) |  | offen |
+| #116/AK9 | Schlägt das Kürzen fehl (z. B. kein Speicherplatz), bleibt der Titel unverändert und ein… | `app/test/fakes.dart`, `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) | `packages/storage/src/trim.test.ts` | neu geprüft |
 | #116/AK10 | README (Funktionstabelle) beschreibt das Abschneiden |  |  |  | ohne Test |
 | #117/AK1 | app/ios/ und app/packages/wp_core/ios/ sind entfernt, ebenso der Zweig Platform.isIOS in… |  |  |  | Issue offen |
 | #117/AK2 | make test-ios und tools/ios_sim_test.sh sind entfernt. make help nennt test-ios nicht meh… |  |  |  | Issue offen |
@@ -729,7 +730,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #119/AK2 | Die Einträge erscheinen auf macOS, iPhone/iPad und im Browser, soweit die Bibliothek dort… | `app/test/core_licenses_test.dart` | Release und Doku (M11) |  | offen |
 | #119/AK3 | Ein Test schlägt fehl, wenn eine Bibliothek in core/third_party/README.md steht, aber kei… | `app/test/core_licenses_test.dart` | Release und Doku (M11) |  | offen |
 | #119/AK4 | README nennt die Lizenzseite als Ort der Lizenzhinweise der Kern-Bibliotheken |  |  |  | ohne Test |
-| #120/AK1 | *Anfang und Ende abschneiden …* ist bei M4A/MP4-Titeln (AAC und ALAC) verfügbar; der Hinw… | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) |  | offen |
+| #120/AK1 | *Anfang und Ende abschneiden …* ist bei M4A/MP4-Titeln (AAC und ALAC) verfügbar; der Hinw… | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) | `packages/storage/src/trim.test.ts` | neu geprüft |
 | #120/AK2 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/trim_mp4_tests.cpp` | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
 | #120/AK3 | Die Metadaten (Titel, Artist, Album, Cover) in der Datei bleiben erhalten | `core/tests/trim_mp4_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #120/AK4 | Das Kürzen geht nativ (macOS, iPhone/iPad) und im Browser gleich, obwohl dort der Browser… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
@@ -741,24 +742,24 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #121/AK3 | Auf einen Ordner gezogene Dateien landen in diesem Ordner | `app/test/file_drop_test.dart`, `app/test/file_drop_view_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #121/AK4 | Die Playlist bzw. der Ordner als Ziel wird beim Ziehen hervorgehoben, wie beim Ziehen von… | `app/test/file_drop_test.dart`, `app/test/web/web_file_drop_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #121/AK5 | Nicht unterstützte oder beschädigte Dateien werden wie beim normalen Import gemeldet; die… | `app/test/file_drop_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
-| #122/AK1 | Auf dem Mac und im Browser wählt ⌘- bzw. Strg-Klick einzelne Titel aus oder ab, ⇧-Klick e… | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #122/AK2 | Auf iPhone/iPad startet langes Drücken oder «Auswählen» einen Auswahlmodus mit Häkchen | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #122/AK3 | Ausgewählte Titel lassen sich gemeinsam auf eine Playlist ziehen oder über das Kontextmen… | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #122/AK4 | Ausgewählte Titel lassen sich gemeinsam in einen Ordner ziehen oder über das Kontextmenü… | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #122/AK1 | Auf dem Mac und im Browser wählt ⌘- bzw. Strg-Klick einzelne Titel aus oder ab, ⇧-Klick e… | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #122/AK2 | Auf iPhone/iPad startet langes Drücken oder «Auswählen» einen Auswahlmodus mit Häkchen | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #122/AK3 | Ausgewählte Titel lassen sich gemeinsam auf eine Playlist ziehen oder über das Kontextmen… | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #122/AK4 | Ausgewählte Titel lassen sich gemeinsam in einen Ordner ziehen oder über das Kontextmenü… | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #122/AK5 | «Löschen» für mehrere Titel fragt einmal nach und nennt die Anzahl (ICU-Mehrzahl) | `app/test/selection_view_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #122/AK6 | Escape oder ein Klick auf eine leere Fläche hebt die Auswahl auf | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #122/AK6 | Escape oder ein Klick auf eine leere Fläche hebt die Auswahl auf | `app/test/selection_view_test.dart`, `app/test/track_selection_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #122/AK7 | Alle neuen Texte stehen in allen ARB-Dateien | `app/test/selection_view_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #122/AK8 | Die Entf- bzw. Rücktaste löscht die ausgewählten Titel, mit derselben Rückfrage wie «Lösc… | `app/test/selection_view_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #123/AK1 | Beim ersten Öffnen des Player-Bereichs ist der Abschnitt «Bibliothek» eingeklappt, die Pl… | `app/integration_test/app_smoke_test.dart`, `app/test/library_section_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #123/AK2 | Ein Klick auf den Abschnitt klappt ihn auf und wieder zu | `app/test/library_section_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #123/AK3 | Der Zustand bleibt je Gerät nach einem Neustart erhalten | `app/test/library_section_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #123/AK4 | Der gerade spielende Titel bleibt erreichbar, auch wenn die Bibliothek eingeklappt ist (ü… | `app/test/library_section_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #123/AK5 | Auf die eingeklappte Bibliothek lassen sich weiterhin Titel ziehen | `app/test/library_section_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #124/AK1 | Das Kontextmenü der Playlist bietet «Sortieren nach» mit denselben Kriterien wie die Bibl… | `app/test/playlist_sort_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #123/AK1 | Beim ersten Öffnen des Player-Bereichs ist der Abschnitt «Bibliothek» eingeklappt, die Pl… | `app/integration_test/app_smoke_test.dart`, `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #123/AK2 | Ein Klick auf den Abschnitt klappt ihn auf und wieder zu | `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #123/AK3 | Der Zustand bleibt je Gerät nach einem Neustart erhalten | `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #123/AK4 | Der gerade spielende Titel bleibt erreichbar, auch wenn die Bibliothek eingeklappt ist (ü… | `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #123/AK5 | Auf die eingeklappte Bibliothek lassen sich weiterhin Titel ziehen | `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #124/AK1 | Das Kontextmenü der Playlist bietet «Sortieren nach» mit denselben Kriterien wie die Bibl… | `app/test/playlist_sort_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist-sort.test.ts` | neu geprüft |
 | #124/AK2 | Nach dem Sortieren stehen die Titel in der gewählten Reihenfolge (auch mehrfach enthalten… | `app/test/playlist_sort_test.dart` | sync (M10) |  | offen |
-| #124/AK3 | Die Reihenfolge lässt sich danach weiter durch Ziehen ändern | `app/test/playlist_sort_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #124/AK3 | Die Reihenfolge lässt sich danach weiter durch Ziehen ändern | `app/test/playlist_sort_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist-sort.test.ts` | neu geprüft |
 | #124/AK4 | Eine geteilte Playlist erscheint nach dem Abgleich auf den anderen Geräten in derselben R… | `app/test/playlist_sort_test.dart` | sync (M10) |  | offen |
-| #124/AK5 | Spielt gerade ein Titel der Playlist, läuft er weiter; danach folgt der nächste Titel nac… | `app/test/playlist_playback_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #124/AK5 | Spielt gerade ein Titel der Playlist, läuft er weiter; danach folgt der nächste Titel nac… | `app/test/playlist_playback_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #124/AK6 | Alle neuen Texte stehen in allen ARB-Dateien |  |  |  | ohne Test |
 | #125/AK1 | Jeder bedingt laufende Test (Dart und C++) meldet beim Überspringen einen Grund in der Te… |  |  |  | ohne Test |
 | #125/AK2 | Eine Umgebungsvariable je Ressource (z. B. WP_MACOS_CORE_REQUIRED, WP_AUDIO_DEVICE_REQUIR… | `app/test/required_resource_test.dart`, `core/tests/capi_tests.cpp` | audio-core (M2) |  | offen |
@@ -781,11 +782,11 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #128/AK4 | Das Werkzeug hat eigene Tests mit gestellten JSON-Dateien: Test unter der Grenze, darüber… | `app/tool/slow_tests_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #128/AK5 | Der Befund erscheint in der Zusammenfassung von test-quality.yml und auf der Übersichtsse… | `app/tool/report/report_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #128/AK6 | Die heute zu langsamen Tests sind schneller oder begründet; die Liste steht im Issue. |  |  |  | ohne Test |
-| #129/AK1 | Am Rand zwischen Seitenleiste und Player erscheint beim Darüberfahren der Cursor zum Ände… | `app/test/sidebar_width_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #129/AK2 | Die Breite bleibt zwischen einem Minimum (Titel und Symbole lesbar) und einem Maximum (de… | `app/test/sidebar_width_test.dart`, `app/test/window_size_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #129/AK3 | Die gewählte Breite bleibt je Gerät nach einem Neustart erhalten | `app/test/device_settings_test.dart`, `app/test/sidebar_width_test.dart` | storage (M6) |  | offen |
-| #129/AK4 | Ein Doppelklick auf den Rand stellt die Standardbreite wieder her | `app/test/sidebar_width_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #129/AK5 | Auf dem iPad geht dasselbe durch Ziehen mit dem Finger, sofern die Seitenleiste dort nebe… | `app/test/sidebar_width_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #129/AK1 | Am Rand zwischen Seitenleiste und Player erscheint beim Darüberfahren der Cursor zum Ände… | `app/test/sidebar_width_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #129/AK2 | Die Breite bleibt zwischen einem Minimum (Titel und Symbole lesbar) und einem Maximum (de… | `app/test/sidebar_width_test.dart`, `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #129/AK3 | Die gewählte Breite bleibt je Gerät nach einem Neustart erhalten | `app/test/device_settings_test.dart`, `app/test/sidebar_width_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts` | neu geprüft |
+| #129/AK4 | Ein Doppelklick auf den Rand stellt die Standardbreite wieder her | `app/test/sidebar_width_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #129/AK5 | Auf dem iPad geht dasselbe durch Ziehen mit dem Finger, sofern die Seitenleiste dort nebe… | `app/test/sidebar_width_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #130/AK1 | Beim ersten Start (ohne gespeicherte Fenstergrösse) sind in den Bereichen Player, Üben un… | `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #130/AK2 | Das Fenster passt auf den Bildschirm; auf einem kleinen Bildschirm (z. B. 1280 × 800) wir… |  |  |  | ohne Test |
 | #130/AK3 | Eine Mindestgrösse verhindert, dass das Fenster so klein gezogen wird, dass Bedienelement… | `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) |  | offen |
@@ -811,7 +812,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #135/AK2 | Alle Funktionen der fünf Knöpfe bleiben bei jeder dieser Breiten erreichbar, ohne Überlauf | `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #135/AK3 | Knöpfe am iPad bleiben mindestens 44 × 44 pt gross | `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #136/AK1 | Die Ursache ist benannt (welcher Schritt einen Loop mit Anfang ≥ Ende erzeugt oder durchl… |  |  |  | ohne Test |
-| #136/AK2 | Nach jeder Änderung und nach dem Kürzen gilt für jeden Loop 0 ≤ Anfang < Ende ≤ Dauer; ei… | `app/test/property/library_property_test.dart`, `app/test/trim_test.dart` | storage (M6) |  | offen |
+| #136/AK2 | Nach jeder Änderung und nach dem Kürzen gilt für jeden Loop 0 ≤ Anfang < Ende ≤ Dauer; ei… | `app/test/property/library_property_test.dart`, `app/test/trim_test.dart` | storage (M6) | `packages/storage/src/library-property.test.ts`, `packages/storage/src/track.test.ts`, `packages/storage/src/trim.test.ts` | neu geprüft |
 | #136/AK3 | Beide Fallseeds stehen in test/property/regressions.json, je mit benanntem Regressionstes… |  |  |  | ohne Test |
 | #136/AK4 | Der Zufallstest besteht mit Lauf-Seed 45159576773 und 3000 Fällen |  |  |  | ohne Test |
 | #137/AK1 | Die Ursache ist benannt (welche Folge zu verschiedenen Ständen führt und warum) |  |  |  | ohne Test |
@@ -856,9 +857,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #140/AK20 | Der Befehl öffnet keine Netzwerkverbindung, er steuert nur die App lokal. | `core/tests/sound_gate_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #140/AK21 | Unit-Tests mit erzeugtem Audio (Sinus und Stille) prüfen den Start 1 s vor dem ersten Ton… |  |  |  | ohne Test |
 | #140/AK22 | Die README (Funktionstabelle) beschreibt die Kommandozeile, auch wie man sie installiert. |  |  |  | ohne Test |
-| #141/AK1 | Ein Titel hat das Metadatum «Jahr» (vierstellig oder leer). Es steht in library.json und… | `app/test/library_year_test.dart`, `app/test/year_test.dart` | storage (M6) |  | offen |
-| #141/AK2 | Beim Import liest die App das Jahr aus dem Tag: bei MP3 aus ID3v2.3 TYER bzw. ID3v2.4 TDR… | `app/test/library_year_test.dart`, `app/test/year_test.dart` | storage (M6) |  | offen |
-| #141/AK3 | Titel, die schon in der Bibliothek liegen, bekommen das Jahr einmal aus ihrer Datei nachg… | `app/test/library_year_test.dart`, `app/test/year_test.dart` | storage (M6) |  | offen |
+| #141/AK1 | Ein Titel hat das Metadatum «Jahr» (vierstellig oder leer). Es steht in library.json und… | `app/test/library_year_test.dart`, `app/test/year_test.dart` | storage (M6) | `packages/storage/src/library-year.test.ts`, `packages/storage/src/track.test.ts` | neu geprüft |
+| #141/AK2 | Beim Import liest die App das Jahr aus dem Tag: bei MP3 aus ID3v2.3 TYER bzw. ID3v2.4 TDR… | `app/test/library_year_test.dart`, `app/test/year_test.dart` | storage (M6) | `packages/storage/src/library-year.test.ts`, `packages/storage/src/metadata.test.ts` | neu geprüft |
+| #141/AK3 | Titel, die schon in der Bibliothek liegen, bekommen das Jahr einmal aus ihrer Datei nachg… | `app/test/library_year_test.dart`, `app/test/year_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts`, `packages/storage/src/library-year.test.ts` | neu geprüft |
 | #141/AK4 | Sind ein oder mehrere Titel ausgewählt, bietet das Kontextmenü «Exportieren …» an. Danach… | `app/test/export_test.dart`, `app/test/export_view_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #141/AK5 | Der Dateiname ist «Titel - Artist - Jahr.mp3». Fehlt Artist oder Jahr, fällt der Teil mit… | `app/test/export_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #141/AK6 | Zeichen, die in Dateinamen nicht erlaubt sind (/, :), werden durch - ersetzt. Leerzeichen… |  |  |  | ohne Test |
@@ -884,7 +885,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #143/AK3 | Zwei gleichnamige Ordner werden beide mit ihren Titeln angezeigt, ohne Fehler. | `app/test/same_names_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #143/AK4 | Zwei gleichnamige, aufgeklappte Playlists werden beide mit ihren Einträgen angezeigt, ohn… | `app/test/same_names_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #143/AK5 | Auswahl, Auf- und Zuklappen und Ziehen verhalten sich wie bisher (bestehende Tests grün). |  |  |  | ohne Test |
-| #144/AK1 | Bei deutscher Systemsprache ist die Menüleiste unter macOS deutsch (App-Menü, Bearbeiten,… | `app/test/fakes.dart`, `app/test/menu_bar_test.dart`, `app/test/support_rules_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #144/AK1 | Bei deutscher Systemsprache ist die Menüleiste unter macOS deutsch (App-Menü, Bearbeiten,… | `app/test/fakes.dart`, `app/test/menu_bar_test.dart`, `app/test/support_rules_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #144/AK2 | app/ios/Runner/Info.plist nennt en und de als unterstützte Sprachen. Ein Test prüft, dass… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
 | #144/AK3 | In der Web-App entspricht das Attribut lang von <html> der angezeigten Sprache der App. | `app/test/l10n_test.dart`, `app/test/web/document_language_web_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #144/AK4 | Der Test gegen feste Oberflächentexte prüft alle Dart-Dateien unter app/lib, ausser den e… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
@@ -901,15 +902,15 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #145/AK10 | CLAUDE.md nennt, wo Funktionstabelle und Datenschutz nachzuführen sind und dass README.md… |  |  |  | ohne Test |
 | #145/AK11 | Alle relativen Links und Bilder in beiden READMEs und den neuen Dateien unter docs/ zeige… | `app/test/readme_test.dart` | Release und Doku (M11) |  | offen |
 | #145/AK12 | make format-check und make lint laufen ohne Fehler. |  |  |  | ohne Test |
-| #146/AK1 | Im Kontextmenü eines Ordners gibt es *Neuer Unterordner*; der neue Ordner liegt im gewähl… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) |  | offen |
-| #146/AK2 | Unterordner werden eingerückt unter ihrem Ordner angezeigt und lassen sich einzeln auf- u… | `app/test/subfolders_model_test.dart`, `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) |  | offen |
-| #146/AK3 | Ein Ordner lässt sich per Ziehen (am iPhone: lange drücken) in einen anderen Ordner oder… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) |  | offen |
-| #146/AK4 | Ein Ordner lässt sich nicht in sich selbst oder in einen seiner Unterordner verschieben (… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) |  | offen |
-| #146/AK5 | *Löschen* eines Ordners mit Unterordnern nennt in der Rückfrage die Zahl der betroffenen… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) |  | offen |
-| #146/AK6 | Gleichnamige Ordner in verschiedenen Elternordnern sind erlaubt und führen zu keinem Abst… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) |  | offen |
-| #146/AK7 | Eine bestehende library.json ohne Unterordner wird unverändert gelesen; alle bisherigen O… | `app/test/subfolders_model_test.dart`, `app/test/subfolders_test.dart` | storage (M6) |  | offen |
+| #146/AK1 | Im Kontextmenü eines Ordners gibt es *Neuer Unterordner*; der neue Ordner liegt im gewähl… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) | `packages/storage/src/subfolders.test.ts` | neu geprüft |
+| #146/AK2 | Unterordner werden eingerückt unter ihrem Ordner angezeigt und lassen sich einzeln auf- u… | `app/test/subfolders_model_test.dart`, `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts`, `packages/storage/src/subfolders.test.ts` | neu geprüft |
+| #146/AK3 | Ein Ordner lässt sich per Ziehen (am iPhone: lange drücken) in einen anderen Ordner oder… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) | `packages/storage/src/subfolders.test.ts` | neu geprüft |
+| #146/AK4 | Ein Ordner lässt sich nicht in sich selbst oder in einen seiner Unterordner verschieben (… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) | `packages/storage/src/subfolders.test.ts` | neu geprüft |
+| #146/AK5 | *Löschen* eines Ordners mit Unterordnern nennt in der Rückfrage die Zahl der betroffenen… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) | `packages/storage/src/subfolders.test.ts` | neu geprüft |
+| #146/AK6 | Gleichnamige Ordner in verschiedenen Elternordnern sind erlaubt und führen zu keinem Abst… | `app/test/subfolders_test.dart`, `app/test/subfolders_view_test.dart` | storage (M6) | `packages/storage/src/subfolders.test.ts` | neu geprüft |
+| #146/AK7 | Eine bestehende library.json ohne Unterordner wird unverändert gelesen; alle bisherigen O… | `app/test/subfolders_model_test.dart`, `app/test/subfolders_test.dart` | storage (M6) | `packages/storage/src/subfolders.test.ts`, `packages/storage/src/track.test.ts` | neu geprüft |
 | #146/AK8 | Der Abgleich (Drive und gekoppelte Geräte) überträgt die Ordnerstruktur; gleichzeitiges V… |  |  |  | ohne Test |
-| #146/AK9 | Unit-Tests für Baum, Verschieben, Zyklusschutz, Löschen und Lesen alter Dateien | `app/test/subfolders_test.dart` | storage (M6) |  | offen |
+| #146/AK9 | Unit-Tests für Baum, Verschieben, Zyklusschutz, Löschen und Lesen alter Dateien | `app/test/subfolders_test.dart` | storage (M6) | `packages/storage/src/folder-tree.test.ts` | neu geprüft |
 | #146/AK10 | docs/FUNKTIONEN.md nachgeführt |  |  |  | ohne Test |
 | #147/AK1 | In den Bereichen *Üben* und *Metronom* gibt es einen Schalter «Scharf» (nur Mac; auf iPho… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #147/AK2 | Ist der Schalter an, startet eine Aufnahme, sobald der Mikrofonpegel die Schwelle übersch… | `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
@@ -919,7 +920,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #147/AK6 | Ausschalten des Schalters beendet und speichert eine laufende Aufnahme; ohne laufende Auf… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart`, `core/tests/sound_gate_tests.cpp` | audio-core (M2) |  | offen |
 | #147/AK7 | Jede Aufnahme wird als FLAC wie bisher gespeichert und liegt als Titel in der Bibliothek… | `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #147/AK8 | Name der Aufnahme: im Bereich *Üben* mit geladenem Titel «<Titel> <HH:MM:SS>» (Startzeit)… | `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
-| #147/AK9 | Schwelle (−60 bis 0 dBFS, Standard −30 dBFS) und Stille-Dauer (1 bis 30 s, Standard 5 s)… | `app/test/armed_switch_test.dart`, `app/test/device_settings_test.dart`, `app/test/practice_recording_test.dart` | storage (M6) |  | offen |
+| #147/AK9 | Schwelle (−60 bis 0 dBFS, Standard −30 dBFS) und Stille-Dauer (1 bis 30 s, Standard 5 s)… | `app/test/armed_switch_test.dart`, `app/test/device_settings_test.dart`, `app/test/practice_recording_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts` | neu geprüft |
 | #147/AK10 | Der Schalter zeigt unterscheidbar «scharf» und «nimmt auf», dazu Pegel und während der Au… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #147/AK11 | Während der Schalter an ist, sind der Aufnahme-Knopf und woodshed record gesperrt (mit Hi… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #147/AK12 | Ist der Mikrofonzugriff verweigert, geht der Schalter wieder aus und ein Hinweis nennt *S… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart`, `app/test/recording_desktop_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
@@ -945,26 +946,26 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #148/AK18 | Die Hilfe braucht kein Netzwerk; es wird nichts nachgeladen | `app/test/help_test.dart` | Release und Doku (M11) |  | offen |
 | #148/AK19 | Widget-Tests mit fest gesetzter Sprache: Menüeinträge vorhanden, Hilfe und Übersicht öffn… |  |  |  | ohne Test |
 | #148/AK20 | docs/FUNKTIONEN.md und beide READMEs nachgeführt; dabei fehlt heute in der Zeile «Üben un… | `app/test/help_test.dart` | Release und Doku (M11) |  | offen |
-| #149/AK1 | Ohne gespeicherte Darstellung (erster Start, neue Bibliothek) startet die App in *Dunkel*… | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) |  | offen |
-| #149/AK2 | Ist der gespeicherte Wert unlesbar oder unbekannt, gilt *Dunkel* (bisher *System*) | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) |  | offen |
-| #149/AK3 | Eine gewählte Darstellung (*System*, *Hell* oder *Dunkel*) bleibt nach einem Neustart erh… | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) |  | offen |
-| #149/AK4 | Bestehende Bibliotheken behalten ihren gespeicherten Wert; auch ein gespeichertes *System… | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) |  | offen |
-| #149/AK5 | Beim Start der App ist kein heller Zwischenzustand zu sehen, solange *Dunkel* gilt (Fenst… | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #149/AK1 | Ohne gespeicherte Darstellung (erster Start, neue Bibliothek) startet die App in *Dunkel*… | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #149/AK2 | Ist der gespeicherte Wert unlesbar oder unbekannt, gilt *Dunkel* (bisher *System*) | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #149/AK3 | Eine gewählte Darstellung (*System*, *Hell* oder *Dunkel*) bleibt nach einem Neustart erh… | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #149/AK4 | Bestehende Bibliotheken behalten ihren gespeicherten Wert; auch ein gespeichertes *System… | `app/test/appearance_parse_test.dart`, `app/test/appearance_test.dart` | storage (M6) | `packages/storage/src/library-files.test.ts` | neu geprüft |
+| #149/AK5 | Beim Start der App ist kein heller Zwischenzustand zu sehen, solange *Dunkel* gilt (Fenst… | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #149/AK6 | Unit-Tests für Standardwert, unlesbaren Wert und gespeicherte Wahl |  |  |  | ohne Test |
 | #149/AK7 | docs/FUNKTIONEN.md (Zeile «Darstellung») nachgeführt |  |  |  | ohne Test |
 | #150/AK1 | Die Ursache ist gefunden und im Issue beschrieben |  |  |  | ohne Test |
 | #150/AK2 | MenuBarTests laufen zehnmal hintereinander grün (z. B. mit .serialized für die Suite oder… |  |  |  | ohne Test |
 | #150/AK3 | Die Prüfungen von #144/AK1 und #148/AK1 bleiben unverändert erhalten |  |  |  | ohne Test |
-| #151/AK1 | Läuft die App als Test-Host der RunnerTests, startet der Dart-Teil nicht. Es gibt keinen… | `app/test/test_host_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #151/AK1 | Läuft die App als Test-Host der RunnerTests, startet der Dart-Teil nicht. Es gibt keinen… | `app/test/test_host_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #151/AK2 | Ein Lauf der RunnerTests zeigt keine Abfrage für Schlüsselbund oder Mikrofon, auch nicht… |  |  |  | ohne Test |
 | #151/AK3 | Alle bestehenden RunnerTests laufen grün, auch die Tests, die das Hauptfenster brauchen (… |  |  |  | ohne Test |
 | #151/AK4 | Ein Test prüft, dass die App im Test-Host-Modus läuft und der Dart-Teil nicht gestartet i… |  |  |  | ohne Test |
-| #151/AK5 | Ohne Test-Host startet die App wie bisher (Release-Build, Rauchtest tools/smoke_app.sh). | `app/test/test_host_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #152/AK1 | Bei *Dunkel* ist die Titelleiste dunkel, bei *Hell* hell, jeweils unabhängig von der Syst… | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #152/AK2 | Bei *System* folgt die Titelleiste der Systemeinstellung, auch bei laufender App | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #152/AK3 | Ein Wechsel der Darstellung in der App gilt sofort auch für die Titelleiste | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #152/AK4 | Beim Start ist die Titelleiste dunkel, bis die gespeicherte Wahl geladen ist (wie der Fen… | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
-| #152/AK5 | Tests (Swift-RunnerTests bzw. Flutter) für die Zuordnung Darstellung → Titelleiste | `app/test/appearance_test.dart` | apps/woodshed (domain) (M6) |  | offen |
+| #151/AK5 | Ohne Test-Host startet die App wie bisher (Release-Build, Rauchtest tools/smoke_app.sh). | `app/test/test_host_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
+| #152/AK1 | Bei *Dunkel* ist die Titelleiste dunkel, bei *Hell* hell, jeweils unabhängig von der Syst… | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #152/AK2 | Bei *System* folgt die Titelleiste der Systemeinstellung, auch bei laufender App | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #152/AK3 | Ein Wechsel der Darstellung in der App gilt sofort auch für die Titelleiste | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #152/AK4 | Beim Start ist die Titelleiste dunkel, bis die gespeicherte Wahl geladen ist (wie der Fen… | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #152/AK5 | Tests (Swift-RunnerTests bzw. Flutter) für die Zuordnung Darstellung → Titelleiste | `app/test/appearance_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #153/AK1 | Der Mutationsjob der Nacht baut LAME und läuft mit WP_LAME_REQUIRED=1; fehlt LAME, schlag… |  |  |  | ohne Test |
 | #153/AK2 | Die Mutanten in mp3_export.cpp werden erkannt (lokal mit LAME, Basis b7bf119). |  |  |  | ohne Test |
 | #153/AK3 | Ein Test erkennt den fehlenden removeListener in command_line.dart; die Mutanten in metad… | `app/test/command_line_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
@@ -979,7 +980,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #155/AK3 | Die Ursache des Hängers auf GitHub ist im Issue beschrieben und behoben. |  |  |  | ohne Test |
 | #155/AK4 | Lokal bleibt make test-ios grün, mit und ohne WP_AUDIO_BACKEND=null. |  |  |  | ohne Test |
 | #155/AK5 | Zwei Nachtläufe nacheinander sind im iOS-Rauchtest grün (auf GitHub prüfbar). |  |  |  | entfällt (E3) |
-| #156/AK1 | Im Popover von «Scharf» gibt es die Einstellung «Nach einer Aufnahme ausschalten»; Standa… | `app/test/armed_switch_test.dart`, `app/test/device_settings_test.dart`, `app/test/practice_recording_test.dart` | storage (M6) |  | offen |
+| #156/AK1 | Im Popover von «Scharf» gibt es die Einstellung «Nach einer Aufnahme ausschalten»; Standa… | `app/test/armed_switch_test.dart`, `app/test/device_settings_test.dart`, `app/test/practice_recording_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts` | neu geprüft |
 | #156/AK2 | Ist sie an: Endet eine Aufnahme (Stille oder Leertaste), wird sie wie bisher gespeichert… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #156/AK3 | Ist sie aus: Verhalten wie #147/AK5, drei Spielphasen ergeben drei Aufnahmen | `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #156/AK4 | Wird die Einstellung geändert, während eine Aufnahme läuft, gilt der neue Wert für deren… | `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |

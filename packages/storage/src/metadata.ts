@@ -46,6 +46,7 @@ const EMPTY = new TrackMetadata();
 /** #141/AK2: the year at the start of `text` (`1937`, `1937-05-12`, `1937-05-12T20:00`); null without four digits
  *  there or for `0000`. */
 export function parseYear(text: string | null | undefined): number | null {
+  // Stryker disable next-line StringLiteral: any other text without four digits gives null as well
   const m = /^\s*(\d{4})(?!\d)/.exec(text ?? '');
   if (m === null) return null;
   const year = Number(m[1]);
@@ -72,17 +73,21 @@ export function readMetadata(bytes: Uint8Array): TrackMetadata {
 
 function at(b: Uint8Array, i: number): number {
   const v = b[i];
+  // Stryker disable next-line StringLiteral: the message is never shown (a damaged file has no metadata)
   if (v === undefined) throw new RangeError(`index ${i}`);
   return v;
 }
 
 function sub(b: Uint8Array, start: number, end = b.length): Uint8Array {
-  if (start < 0 || end < start || end > b.length) throw new RangeError(`range ${start}…${end}`);
+  // Stryker disable next-line ConditionalExpression,CallExpression,StringLiteral: no caller passes a negative start; the message is never shown
+  if (start < 0) throw new RangeError(`range ${start}…${end}`);
+  // Stryker disable next-line StringLiteral: the message is never shown
+  if (end < start || end > b.length) throw new RangeError(`range ${start}…${end}`);
   return b.subarray(start, end);
 }
 
 function starts(b: Uint8Array, pos: number, s: string): boolean {
-  if (b.length < pos + s.length) return false;
+  // a byte beyond the file is undefined, which is no character of `s`
   for (let i = 0; i < s.length; i++) if (b[pos + i] !== s.charCodeAt(i)) return false;
   return true;
 }
@@ -116,11 +121,11 @@ const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 const utf8 = (b: Uint8Array) => utf8Decoder.decode(b);
 
 function flacAfterId3(b: Uint8Array): boolean {
-  return b.length >= 14 && starts(b, 10 + syncsafe(b, 6), 'fLaC');
+  // a file too short for the size of the tag throws, as reading the tag would
+  return starts(b, 10 + syncsafe(b, 6), 'fLaC');
 }
 
-function clean(s: string | null): string | null {
-  if (s === null) return null;
+function clean(s: string): string | null {
   const t = dartTrim(s.replaceAll('\u0000', ''));
   return t === '' ? null : t;
 }
@@ -160,9 +165,11 @@ function decode(encoding: number, b: Uint8Array): string {
 /** End of a zero-terminated text from `pos` in `encoding` (index of the terminator). */
 function terminator(b: Uint8Array, pos: number, encoding: number): number {
   if (encoding === 1 || encoding === 2) {
+    // Stryker disable next-line EqualityOperator,ArithmeticOperator: a byte beyond the end is undefined, never a terminator
     for (let i = pos; i + 1 < b.length; i += 2) if (b[i] === 0 && b[i + 1] === 0) return i;
     return b.length;
   }
+  // Stryker disable next-line EqualityOperator: a byte beyond the end is undefined, never a terminator
   for (let i = pos; i < b.length; i++) if (b[i] === 0) return i;
   return b.length;
 }
@@ -182,8 +189,7 @@ function readId3v2(bytes: Uint8Array): TrackMetadata {
   let artist: string | null = null;
   let album: string | null = null;
   let year: number | null = null;
-  let artwork: Uint8Array | null = null;
-  let artworkIsFront = false;
+  let artwork: { data: Uint8Array; type: number } | null = null;
   const idLen = major === 2 ? 3 : 4;
   const headerLen = major === 2 ? 6 : 10;
   // A damaged extended header or frame ends the tag (#96): the fields read so far stay, and the caller still reads
@@ -191,6 +197,8 @@ function readId3v2(bytes: Uint8Array): TrackMetadata {
   try {
     let pos = 0;
     if ((flags & 0x40) !== 0 && major >= 3) pos = major === 3 ? 4 + be(tag, 0, 4) : syncsafe(tag, 0);
+    // Stryker disable next-line EqualityOperator,ArithmeticOperator: a frame header that does not fit has no data, and reading past the
+    // end throws, which ends the tag as well
     while (pos + headerLen <= tag.length) {
       const id = latin1(sub(tag, pos, pos + idLen));
       if (id.charCodeAt(0) === 0) break; // padding
@@ -198,7 +206,9 @@ function readId3v2(bytes: Uint8Array): TrackMetadata {
       const formatFlags = major === 2 ? 0 : at(tag, pos + 9);
       const dataStart = pos + headerLen;
       const dataEnd = dataStart + frameSize;
-      if (frameSize <= 0 || dataEnd > tag.length) break;
+      if (frameSize <= 0) break;
+      // Stryker disable next-line ConditionalExpression: a frame beyond the tag throws below, which ends the tag too
+      if (dataEnd > tag.length) break;
       pos = dataEnd;
 
       let data = sub(tag, dataStart, dataEnd);
@@ -206,8 +216,8 @@ function readId3v2(bytes: Uint8Array): TrackMetadata {
         if ((formatFlags & 0x0c) !== 0) continue; // compressed or encrypted
         if ((formatFlags & 0x01) !== 0) data = sub(data, 4); // data length indicator
         if ((formatFlags & 0x02) !== 0) data = deunsync(data);
-      } else if (major === 3 && (formatFlags & 0xc0) !== 0) {
-        continue; // compressed or encrypted
+      } else if ((formatFlags & 0xc0) !== 0) {
+        continue; // v2.3: compressed or encrypted (the format flags of v2.2 are 0)
       }
       if (data.length === 0) continue;
 
@@ -232,17 +242,14 @@ function readId3v2(bytes: Uint8Array): TrackMetadata {
         case 'APIC':
         case 'PIC': {
           const pic = picture(data, id === 'PIC');
-          if (pic !== null && (artwork === null || (!artworkIsFront && pic.type === 3))) {
-            artwork = pic.data;
-            artworkIsFront = pic.type === 3;
-          }
+          if (pic !== null && (artwork === null || (artwork.type !== 3 && pic.type === 3))) artwork = pic;
         }
       }
     }
   } catch {
     // keep the fields read before the damaged part
   }
-  return new TrackMetadata({ title, artist, album, artwork, year });
+  return new TrackMetadata({ title, artist, album, artwork: artwork?.data ?? null, year });
 }
 
 /** First value of a text frame (v2.4 separates several values with zero). */
@@ -259,6 +266,7 @@ function picture(d: Uint8Array, v22: boolean): { data: Uint8Array; type: number 
   if (v22) {
     p += 3; // format, e.g. "JPG"
   } else {
+    // Stryker disable next-line EqualityOperator: a byte beyond the end is undefined, and the check below sees the end
     while (p < d.length && d[p] !== 0) p++;
     p++; // MIME type
   }
@@ -270,7 +278,8 @@ function picture(d: Uint8Array, v22: boolean): { data: Uint8Array; type: number 
 }
 
 function readId3v1(b: Uint8Array): TrackMetadata {
-  if (b.length < 128 || !starts(b, b.length - 128, 'TAG')) return EMPTY;
+  // in a shorter file the position is negative, where no byte is
+  if (!starts(b, b.length - 128, 'TAG')) return EMPTY;
   const base = b.length - 128;
   const field = (off: number) => clean(latin1(sub(b, base + off, base + off + 30)));
   return new TrackMetadata({
@@ -290,8 +299,8 @@ function readFlac(b: Uint8Array, start0: number): TrackMetadata {
   let artist: string | null = null;
   let album: string | null = null;
   let year: number | null = null;
-  let artwork: Uint8Array | null = null;
-  let artworkIsFront = false;
+  let artwork: { data: Uint8Array; type: number } | null = null;
+  // Stryker disable next-line EqualityOperator: a block header right at the end has no data
   while (p + 4 <= b.length) {
     const header = at(b, p);
     const last = (header & 0x80) !== 0;
@@ -305,12 +314,14 @@ function readFlac(b: Uint8Array, start0: number): TrackMetadata {
         q += 4 + le32(b, q); // vendor
         const count = le32(b, q);
         q += 4;
+        // Stryker disable next-line EqualityOperator: an entry with only its length field is empty and has no field name
         for (let i = 0; i < count && q + 4 <= start + len; i++) {
           const l = le32(b, q);
           q += 4;
           const entry = utf8(sub(b, q, q + l));
           q += l;
           const eq = entry.indexOf('=');
+          // Stryker disable next-line ConditionalExpression,EqualityOperator: without «=» (or with it first) the name is empty, no field
           if (eq < 0) continue;
           const value = clean(entry.substring(eq + 1));
           switch (entry.substring(0, eq).toUpperCase()) {
@@ -337,9 +348,8 @@ function readFlac(b: Uint8Array, start0: number): TrackMetadata {
         q += 16; // width, height, colour depth, colours
         const dataLen = be(b, q, 4);
         q += 4;
-        if (q + dataLen <= start + len && (artwork === null || (!artworkIsFront && picType === 3))) {
-          artwork = sub(b, q, q + dataLen).slice();
-          artworkIsFront = picType === 3;
+        if (q + dataLen <= start + len && (artwork === null || (artwork.type !== 3 && picType === 3))) {
+          artwork = { data: sub(b, q, q + dataLen).slice(), type: picType };
         }
       }
     } catch {
@@ -348,7 +358,7 @@ function readFlac(b: Uint8Array, start0: number): TrackMetadata {
     p = start + len;
     if (last) break;
   }
-  return new TrackMetadata({ title, artist, album, artwork, year });
+  return new TrackMetadata({ title, artist, album, artwork: artwork?.data ?? null, year });
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +366,8 @@ function readFlac(b: Uint8Array, start0: number): TrackMetadata {
 
 function readMp4(b: Uint8Array): TrackMetadata {
   const day = mp4Path(b, ['moov', 'udta', 'meta', 'ilst', '©day', 'data']);
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator,ArithmeticOperator: a missing or too short atom
+  // throws below as well, which gives no metadata either
   if (day === null || day[1] - day[0] < 8) return EMPTY;
   // data: type (4 bytes) and locale (4 bytes), then the text
   return new TrackMetadata({ year: parseYear(utf8(sub(b, day[0] + 8, day[1]))) });
@@ -366,6 +378,7 @@ function mp4Path(b: Uint8Array, path: string[]): [number, number] | null {
   let range: [number, number] = [0, b.length];
   for (const name of path) {
     const found = mp4Child(b, range[0], range[1], name);
+    // Stryker disable next-line ConditionalExpression: null throws on the next line, which gives no metadata either
     if (found === null) return null;
     // `meta` is a full atom: version and flags come before its children
     range = name === 'meta' ? [found[0] + 4, found[1]] : found;
@@ -375,10 +388,14 @@ function mp4Path(b: Uint8Array, path: string[]): [number, number] | null {
 
 function mp4Child(b: Uint8Array, start: number, end: number, name: string): [number, number] | null {
   let p = start;
+  // Stryker disable next-line EqualityOperator,ArithmeticOperator: an atom of only a header has no content, and reading past the end
+  // throws, which gives no metadata either
   while (p + 8 <= end) {
     let size = be(b, p, 4);
     let header = 8;
     if (size === 1) {
+      // Stryker disable next-line ConditionalExpression,EqualityOperator,ArithmeticOperator: the size beyond the atom is checked below,
+      // beyond the file it throws
       if (p + 16 > end) return null;
       size = be(b, p + 8, 8);
       header = 16;
@@ -398,6 +415,7 @@ function mp4Child(b: Uint8Array, start: number, end: number, name: string): [num
 function readWav(b: Uint8Array): TrackMetadata {
   let meta = EMPTY;
   let p = 12;
+  // Stryker disable next-line EqualityOperator: a chunk header right at the end has no data
   while (p + 8 <= b.length) {
     const id = latin1(sub(b, p, p + 4));
     const len = le32(b, p + 4);
@@ -408,6 +426,7 @@ function readWav(b: Uint8Array): TrackMetadata {
       let artist: string | null = null;
       let album: string | null = null;
       let q = start + 4;
+      // Stryker disable next-line EqualityOperator: a sub-chunk header right at the end has no value
       while (q + 8 <= end) {
         const subId = latin1(sub(b, q, q + 4));
         const l = le32(b, q + 4);

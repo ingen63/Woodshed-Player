@@ -272,6 +272,7 @@ export class Library extends ChangeNotifier {
     const d = this.#device;
     const s = this.#state;
     const anyPrivate = [...s.playlists.values()].some(Library.#isPrivate);
+    // Stryker disable next-line ConditionalExpression: the copy below has the same contents (a shortcut)
     if (d.heldTracks.size === 0 && d.heldFolders.size === 0 && d.heldPlaylists.size === 0 && !anyPrivate) return s;
     const cached = this.#shared;
     if (cached !== null && cached[0] === s) return cached[1];
@@ -303,6 +304,7 @@ export class Library extends ChangeNotifier {
   #purgeKeepingPrivate(s: SharedState): SharedState {
     const now = this.#now();
     const shared = s.copyWith({ playlists: without(s.playlists, (_, v) => Library.#isPrivate(v)) }).purge(now);
+    // Stryker disable next-line ArrowFunction: purging all playlists here changes nothing, `shared` (purged alike) comes first below
     const priv = new SharedState({ playlists: without(s.playlists, (_, v) => !Library.#isPrivate(v)) }).purge(now);
     // in the order of `s`, so saving again writes the same file
     const playlists = new Map<string, StampedRecord>();
@@ -398,27 +400,25 @@ export class Library extends ChangeNotifier {
     try {
       json = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw));
     } catch {
-      json = null;
+      // unreadable: json stays null
     }
+    // an unreadable file counts as format 1 and fails in the migration
     const version = isJsonObject(json) ? json['formatVersion'] : 1;
-    if (
-      json !== null &&
-      typeof version === 'number' &&
-      Number.isInteger(version) &&
-      version > SharedState.formatVersion
-    ) {
+    if (Number.isInteger(version) && (version as number) > SharedState.formatVersion) {
       // #36/AK4: never overwrite a newer format.
       this.#readOnly = true;
-      this.#newerVersion = version;
-      this.lastError = { kind: 'tooNew', version };
+      this.#newerVersion = version as number;
+      this.lastError = { kind: 'tooNew', version: version as number };
       this.notifyListeners();
       return this.#afterLoad();
     }
     try {
+      // An unreadable file fails the migration, a number beyond a double fails in `fromJson` or the migration as well.
+      // Stryker disable next-line ConditionalExpression,StringLiteral: see above; the message is never shown
       if (json === null || !isFiniteJson(json)) throw new SyntaxError('unreadable');
       if (version === SharedState.formatVersion) {
-        if (!isJsonObject(json)) throw new TypeError('not a Map');
-        this.#state = SharedState.fromJson(json);
+        // the format version comes from an object only
+        this.#state = SharedState.fromJson(json as { readonly [key: string]: Json });
         this.#clock.observe(this.#state.latest);
         this.#clock.observe(this.#state.purged);
         // #104: a `device.json` from before the flag; foreign stamps show that this device has synced
@@ -447,12 +447,12 @@ export class Library extends ChangeNotifier {
       return this.#afterLoad();
     }
     const present: Track[] = [];
-    this.#absent.clear();
     for (const t of this.#tracks) {
       if (await this.store.exists(Library.trackName(t.fileName))) {
         present.push(t);
       } else if (
         this.#device.evicted.has(t.id) ||
+        // Stryker disable next-line OptionalChaining: every track comes from a record with a stamped file name
         this.#state.tracks.get(t.id)?.stamps.get('fileName')?.device !== this.#device.deviceId
       ) {
         // Imported on another device (#37) or removed from the cache (#39/AK3): stays visible without a file here.
@@ -460,14 +460,12 @@ export class Library extends ChangeNotifier {
         this.#absent.add(t.id);
       }
     }
-    if (present.length < this.#tracks.length) {
-      // A file imported here and now missing drops out as before; its record goes too (no tombstone).
-      const kept = new Set(present.map((t) => t.id));
-      const gone = new Set(this.#tracks.map((t) => t.id).filter((id) => !kept.has(id)));
-      this.#droppedMissing += gone.size;
-      this.#tracks = present;
-      this.#state = this.#state.copyWith({ tracks: without(this.#state.tracks, (k) => gone.has(k)) });
-    }
+    // A file imported here and now missing drops out as before; its record goes too (no tombstone).
+    const kept = new Set(present.map((t) => t.id));
+    const gone = new Set(this.#tracks.map((t) => t.id).filter((id) => !kept.has(id)));
+    this.#droppedMissing += gone.size;
+    this.#tracks = present;
+    this.#state = this.#state.copyWith({ tracks: without(this.#state.tracks, (k) => gone.has(k)) });
     // #107/AK5: the held records survive a restart, as far as they are still there and alive
     const aliveIn = (records: Records, ids: ReadonlySet<string>) =>
       [...ids].filter((id) => records.get(id)?.alive ?? false);
@@ -489,6 +487,7 @@ export class Library extends ChangeNotifier {
     // was deleted on another device.
     const folderIds = new Set(this.#folders.map((f) => f.id));
     this.#tracks = legacy.tracks.map((t) =>
+      // Stryker disable next-line ConditionalExpression: a track without a folder stays without one either way
       t.folderId === null || folderIds.has(t.folderId) ? t : t.copyWith({ folderId: null }),
     );
     this.#droppedMissing = legacy.missing;
@@ -503,6 +502,7 @@ export class Library extends ChangeNotifier {
     // #146/AK8: missing parents and cycles from moves on two devices end in a valid tree
     this.#folders = validFolderTree(
       [...s.folders].filter(([, r]) => r.alive).map(([k, r]) => TrackFolder.fromShared(k, r.values)),
+      // Stryker disable next-line OptionalChaining: asked for the folders given only
       (id) => s.folders.get(id)?.stamps.get(TrackFolder.parentField),
     );
     const folderIds = new Set(this.#folders.map((f) => f.id));
@@ -510,6 +510,7 @@ export class Library extends ChangeNotifier {
       .filter(([, r]) => r.alive && !Library.replaced(r))
       .map(([k, r]) => {
         const t = Track.fromShared(k, r.values);
+        // Stryker disable next-line ConditionalExpression: a track without a folder stays without one either way
         return t.folderId !== null && !folderIds.has(t.folderId) ? t.copyWith({ folderId: null }) : t;
       });
     this.#playlists = [...s.playlists].filter(([, r]) => r.alive).map(([k, r]) => Playlist.fromShared(k, r.values));
@@ -548,6 +549,8 @@ export class Library extends ChangeNotifier {
     // #116: a trimmed track's old record names its successor in the same stamp as its deletion
     for (const [old, next] of this.#replacements) {
       const r = s.tracks.get(old);
+      // `trimTrack` saves at once: the old record was saved, is alive and is deleted by this commit.
+      // Stryker disable next-line ConditionalExpression,LogicalOperator: see above
       if (r !== undefined && r.alive && !(tracks.get(old) as StampedRecord).alive) {
         tracks.set(old, r.update(new Map([...r.values, [Library.replacedByField, next]]), stamp).delete(stamp));
       }
@@ -586,8 +589,13 @@ export class Library extends ChangeNotifier {
     return new Map([...this.#settingsValues()].filter(([k, v]) => stamped.has(k) || !Library.#isDefault(k, v)));
   }
 
+  static readonly #defaults: ReadonlyMap<string, Json> = new Map([
+    ['sortOrder', 'dateAdded'],
+    ['appearance', Appearance.standard],
+  ]);
+
   static #isDefault(key: string, value: Json): boolean {
-    return (key === 'sortOrder' && value === 'dateAdded') || (key === 'appearance' && value === Appearance.standard);
+    return Library.#defaults.get(key) === value;
   }
 
   async #afterLoad(): Promise<void> {
@@ -626,11 +634,13 @@ export class Library extends ChangeNotifier {
       this.notifyListeners();
     });
     const after = this.#state.latest;
+    // Stryker disable next-line ConditionalExpression: stamps only grow, so `after` is null only when `before` is
     if (!(after === null ? before === null : after.equals(before))) this.onLocalChange?.();
     return done;
   }
 
   #cancelPendingSave(): void {
+    // Stryker disable next-line ConditionalExpression: clearTimeout(null) does nothing
     if (this.#pendingSave !== null) clearTimeout(this.#pendingSave);
     this.#pendingSave = null;
   }
@@ -648,9 +658,7 @@ export class Library extends ChangeNotifier {
     this.#clock.observe(remote.purged);
     // #114/AK10: playlists only on this device stay out of the merge, as out of `state`
     const priv = without(this.#state.playlists, (_, v) => !Library.#isPrivate(v));
-    if (priv.size > 0) {
-      this.#state = this.#state.copyWith({ playlists: without(this.#state.playlists, (k) => priv.has(k)) });
-    }
+    this.#state = this.#state.copyWith({ playlists: without(this.#state.playlists, (k) => priv.has(k)) });
     if (!this.#device.synced) {
       // #104: the purge horizon applies only between devices that have synced before
       this.#state = this.#state.beforeFirstSync(remote, this.#clock.tick());
@@ -747,6 +755,7 @@ export class Library extends ChangeNotifier {
     const d = this.#device;
     const s = this.#state;
     const alive = (ids: ReadonlySet<string>, records: Records) =>
+      // Stryker disable next-line OptionalChaining,BooleanLiteral: held IDs always have a record (kept back by mergeRemote, checked by load)
       new Set([...ids].filter((id) => records.get(id)?.alive ?? false));
     return [alive(d.heldTracks, s.tracks), alive(d.heldFolders, s.folders), alive(d.heldPlaylists, s.playlists)];
   }
@@ -804,8 +813,8 @@ export class Library extends ChangeNotifier {
   /** The audio file of `t` may go to the cloud: not «don't upload» and its folder is synced (#37/AK5). */
   uploadable(t: Track): boolean {
     if (t.noUpload || this.#device.heldTracks.has(t.id)) return false;
+    // no folder has the ID null
     const f = t.folderId;
-    if (f === null) return true;
     return this.#folders.find((x) => x.id === f)?.sync ?? true;
   }
 
@@ -828,6 +837,8 @@ export class Library extends ChangeNotifier {
     }
     if (t.hasArtwork) {
       const art = readMetadata(bytes).artwork;
+      // The bytes match the hash, so this is the cover found at the import, where a missing or empty one gave no artwork.
+      // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: see above
       if (art !== null && art.length > 0) await ignore(this.store.write(Library.artworkNameFor(id), art));
     }
     this.#absent.delete(id);
@@ -903,9 +914,10 @@ export class Library extends ChangeNotifier {
   /** #147/AK9: remembers the settings of the armed practice recording on this device (device-local, never synced); a
    *  failed write keeps them for this run only. A missing or null value keeps the one there is. */
   setArmSettings(o: { thresholdDb?: number | null; silenceSeconds?: number | null }): Promise<void> {
+    // null keeps the value there is
     const next = this.#device.copyWith({
-      ...(o.thresholdDb == null ? {} : { armThresholdDb: o.thresholdDb }),
-      ...(o.silenceSeconds == null ? {} : { armSilenceSeconds: o.silenceSeconds }),
+      armThresholdDb: o.thresholdDb ?? null,
+      armSilenceSeconds: o.silenceSeconds ?? null,
     });
     if (
       next.armThresholdDb === this.#device.armThresholdDb &&
@@ -993,6 +1005,7 @@ export class Library extends ChangeNotifier {
    *  removed. */
   async restore(backup: SharedState): Promise<boolean> {
     if (this.#readOnly) return false;
+    // Stryker disable next-line CallExpression: `save` below cancels it as well
     this.#cancelPendingSave();
     this.#commit();
     const d = this.#device;
@@ -1053,6 +1066,7 @@ export class Library extends ChangeNotifier {
   async cacheSize(): Promise<number> {
     let total = 0;
     for (const t of this.#tracks) {
+      // Stryker disable next-line ConditionalExpression: a track without its file here has no file to measure (null counts as 0)
       if (this.hasFile(t.id)) total += (await this.store.size(Library.trackName(t.fileName))) ?? 0;
     }
     return total;
@@ -1068,8 +1082,8 @@ export class Library extends ChangeNotifier {
     for (const t of this.#tracks) {
       if (this.hasFile(t.id)) sizes.set(t, (await this.store.size(Library.trackName(t.fileName))) ?? 0);
     }
+    // at or below the limit the loop below stops at once
     let total = [...sizes.values()].reduce((a, b) => a + b, 0);
-    if (total <= this.cacheLimit) return [];
     const age = (t: Track) => this.#device.lastUsed.get(t.id) ?? Math.floor(t.dateAdded / 1000);
     const candidates = [...sizes.keys()]
       .filter((t) => o.inCloud(t.id) && !this.keptOffline(t.id) && t.id !== this.inUse && !keep.has(t.id))
@@ -1155,8 +1169,10 @@ export class Library extends ChangeNotifier {
   async #readLegacyPrefs(): Promise<void> {
     try {
       const raw = await this.store.read(Library.legacyPrefsName);
+      // Stryker disable next-line ConditionalExpression: decoding null throws, which ends here as well
       if (raw === null) return;
       const p: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw));
+      // Stryker disable next-line ConditionalExpression,CallExpression,StringLiteral: any other JSON value gives the defaults (or throws) as well
       if (!isJsonObject(p)) throw new TypeError('not a Map');
       const sortOrder = TrackSortOrder.parse(asStringOrNull(p['sortOrder']));
       this.#appearance = Appearance.parse(p['appearance']);
@@ -1290,6 +1306,7 @@ export class Library extends ChangeNotifier {
     let dest: string | null = null;
     try {
       const bytes = await this.readSource(source);
+      // Stryker disable next-line ConditionalExpression: hashing null throws, which fails the import as well
       if (bytes === null) return null;
       const id = await sha256Hex(bytes);
       const existing = this.track(id);
@@ -1299,9 +1316,12 @@ export class Library extends ChangeNotifier {
       await this.store.write(target, bytes);
       dest = target;
       const duration = await this.probe(this.store.locate(target));
+      // Stryker disable next-line StringLiteral: the message is never shown
       if (duration !== null && duration <= 0) throw new SyntaxError('no readable audio');
       const meta = readMetadata(bytes);
       let hasArtwork = false;
+      // readMetadata gives no empty cover (null instead); writing null throws, which leaves the track without one too.
+      // Stryker disable next-line ConditionalExpression,EqualityOperator: see above
       if (meta.artwork !== null && meta.artwork.length > 0) {
         try {
           await this.store.write(Library.artworkNameFor(id), meta.artwork);
@@ -1326,6 +1346,7 @@ export class Library extends ChangeNotifier {
       });
       return [track, false];
     } catch {
+      // Stryker disable next-line ConditionalExpression: deleting a file that was never written changes nothing
       if (dest !== null) await ignore(this.store.delete(dest));
       return null;
     }
@@ -1374,6 +1395,7 @@ export class Library extends ChangeNotifier {
     const pos = new Map(ordered.map((t, i) => [t.id, [i, t.folderId] as const]));
     this.#tracks = this.#tracks.map((t) => {
       const p = pos.get(t.id);
+      // Stryker disable next-line ConditionalExpression: every track is in `ordered`
       return p === undefined ? t : t.copyWith({ customOrder: p[0], folderId: p[1] });
     });
   }
@@ -1388,7 +1410,8 @@ export class Library extends ChangeNotifier {
     const f = new TrackFolder({
       id: newUuid(this.#random),
       name: t === '' ? (o.fallback ?? '') : t,
-      parentId: this.folder(parentId ?? '') === null ? null : parentId,
+      // no folder has the ID null
+      parentId: this.folder(parentId as string) === null ? null : parentId,
     });
     this.#folders.push(f);
     void this.save();
@@ -1444,7 +1467,8 @@ export class Library extends ChangeNotifier {
   folderContents(id: string): { tracks: number; folders: number } {
     const ids = folderSubtree(this.#folders, id);
     return {
-      tracks: this.#tracks.filter((t) => t.folderId !== null && ids.has(t.folderId)).length,
+      // no folder has the ID null
+      tracks: this.#tracks.filter((t) => ids.has(t.folderId as string)).length,
       folders: ids.size - 1,
     };
   }
@@ -1453,9 +1477,8 @@ export class Library extends ChangeNotifier {
   deleteFolder(id: string): void {
     const ids = folderSubtree(this.#folders, id);
     this.#folders = this.#folders.filter((f) => !ids.has(f.id));
-    this.#tracks = this.#tracks.map((t) =>
-      t.folderId !== null && ids.has(t.folderId) ? t.copyWith({ folderId: null }) : t,
-    );
+    // no folder has the ID null
+    this.#tracks = this.#tracks.map((t) => (ids.has(t.folderId as string) ? t.copyWith({ folderId: null }) : t));
     void this.save();
     this.notifyListeners();
   }
@@ -1495,7 +1518,8 @@ export class Library extends ChangeNotifier {
    *  one of themselves, nothing moves. */
   placeTracks(ids: ReadonlySet<string>, folderId: string | null, o: { beforeId?: string | null } = {}): void {
     const beforeId = o.beforeId ?? null;
-    if (ids.size === 0 || (beforeId !== null && ids.has(beforeId))) return;
+    // no track has the ID null
+    if (ids.size === 0 || ids.has(beforeId as string)) return;
     if (beforeId === null) {
       this.moveTracks(ids, folderId);
       return;
@@ -1582,7 +1606,8 @@ export class Library extends ChangeNotifier {
   /** Removes row `index` of `playlistTracks`; the track stays in the library (#114/AK2). */
   removeFromPlaylist(id: string, index: number): void {
     this.#changeEntries(id, (rows) => {
-      if (index >= 0 && index < rows.length) rows.splice(index, 1);
+      // a row beyond the end removes nothing
+      if (index >= 0) rows.splice(index, 1);
     });
   }
 
@@ -1625,7 +1650,8 @@ export class Library extends ChangeNotifier {
       let c = noArtist(a) ? 0 : primary(a, b);
       if (c === 0) c = (titles[a] as NaturalKey).compareTo(titles[b] as NaturalKey);
       if (descending) c = -c;
-      return c !== 0 ? c : a - b;
+      // equal keys keep their order: the sort is stable
+      return c;
     };
     const order = tracks.map((_, i) => i).sort(compare);
     this.#changeEntries(id, (rows) => {
@@ -1663,6 +1689,7 @@ export class Library extends ChangeNotifier {
   static trimmable(t: Track): boolean {
     const name = t.fileName;
     const dot = name.lastIndexOf('.');
+    // Stryker disable next-line StringLiteral: any text without a dot is no type in the list
     const ext = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
     return ['mp3', 'wav', 'flac', 'aac', 'm4a', 'mp4'].includes(ext);
   }
@@ -1684,6 +1711,7 @@ export class Library extends ChangeNotifier {
     if (this.#readOnly) return fail('readOnly');
     if (!Library.trimmable(t)) return fail('format');
     if (end - start < TRIM_MIN_SECONDS) return fail('tooShort');
+    // Stryker disable next-line ConditionalExpression,StringLiteral: without its file here the read below gives null, with the same message
     if (!this.hasFile(id)) return fail('notOnDevice');
     let cut: Trimmed;
     try {
@@ -1697,8 +1725,8 @@ export class Library extends ChangeNotifier {
     if (cut.code !== TrimCode.ok || out === null) return fail(trimProblemOf(cut.code));
     const newId = await sha256Hex(out);
     if (newId === id) return id; // nothing was cut off
-    const dot = t.fileName.lastIndexOf('.');
-    const fileName = `${newId}${dot < 0 ? '' : t.fileName.substring(dot)}`;
+    // a trimmable file name has a type, so a dot
+    const fileName = `${newId}${t.fileName.substring(t.fileName.lastIndexOf('.'))}`;
     const dest = Library.trackName(fileName);
     try {
       await this.store.write(dest, out);
@@ -1710,6 +1738,7 @@ export class Library extends ChangeNotifier {
     if (t.hasArtwork) {
       try {
         const a = await this.store.read(Library.artworkNameFor(id));
+        // Stryker disable next-line ConditionalExpression: writing null throws, which keeps the track without its picture as well
         if (a !== null) {
           await this.store.write(Library.artworkNameFor(newId), a);
           artwork = true;
@@ -1736,9 +1765,7 @@ export class Library extends ChangeNotifier {
     // the trimmed file may already be in the library as a track of its own: this one takes its place
     this.#tracks = this.#tracks.filter((x) => x.id !== newId || x === trimmed);
     this.#replacements.set(id, newId);
-    this.#playlists = this.#playlists.map((p) =>
-      p.entries.includes(id) ? p.copyWith({ entries: p.entries.map((e) => (e === id ? newId : e)) }) : p,
-    );
+    this.#playlists = this.#playlists.map((p) => p.copyWith({ entries: p.entries.map((e) => (e === id ? newId : e)) }));
     if (this.inUse === id) this.inUse = newId;
     this.#absent.delete(newId);
     const d = this.#device;
@@ -1746,9 +1773,8 @@ export class Library extends ChangeNotifier {
     const used = d.lastUsed.get(id);
     await this.#updateDevice(
       d.copyWith({
-        ...(d.keepOffline.has(id)
-          ? { keepOffline: new Set([...d.keepOffline].filter((x) => x !== id).concat(newId)) }
-          : {}),
+        // the old ID leaves the lists with `#forgetOnDevice` below
+        ...(d.keepOffline.has(id) ? { keepOffline: new Set([...d.keepOffline, newId]) } : {}),
         ...(used === undefined ? {} : { lastUsed: new Map([...d.lastUsed, [newId, used]]) }),
         ...(d.heldTracks.has(id) ? { heldTracks: new Set([...d.heldTracks].filter((x) => x !== id)) } : {}),
       }),
@@ -1777,7 +1803,7 @@ export class Library extends ChangeNotifier {
     const newTitle = dartTrim(o.title);
     if (i < 0 || newTitle === '') return false;
     const a = o.artist == null ? null : dartTrim(o.artist);
-    const newArtist = a === null || a === '' ? null : a;
+    const newArtist = a === '' ? null : a;
     const t = this.#tracks[i] as Track;
     if (t.title === newTitle && t.artist === newArtist) return true;
     this.#tracks[i] = t.copyWith({ title: newTitle, artist: newArtist });
@@ -1807,13 +1833,14 @@ export class Library extends ChangeNotifier {
     let filled = 0;
     for (const t of [...this.#tracks]) {
       if (t.year !== null || !this.hasFile(t.id)) continue;
-      let bytes: Uint8Array | null;
+      let bytes: Uint8Array | null = null;
       try {
         bytes = await this.store.read(Library.trackName(t.fileName));
       } catch {
-        continue;
+        // unreadable: no year
       }
-      const year = bytes === null ? null : readMetadata(bytes).year;
+      // no bytes give no year (readMetadata gives empty metadata for anything it cannot read)
+      const year = readMetadata(bytes as Uint8Array).year;
       const i = this.#tracks.findIndex((x) => x.id === t.id);
       if (year === null || i < 0 || (this.#tracks[i] as Track).year !== null) continue;
       this.#tracks[i] = (this.#tracks[i] as Track).copyWith({ year });

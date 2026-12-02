@@ -1,6 +1,6 @@
 // Ported from the library parts of app/test/subfolders_test.dart (#146): subfolders in the library: moving, cycle
 // guard, deleting, old files, open and closed per device. Libraries in memory only, never the real library. The pure
-// tree rules are in folder-tree.test.ts; the cases between devices follow with the sync engine (M7).
+// tree rules are in folder-tree.test.ts; the cases between devices follow with the sync engine (M10).
 import { MemoryFileStore } from '@woodshed/platform';
 import { describe, expect, it } from 'vitest';
 import { Library } from './library.ts';

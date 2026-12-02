@@ -44,3 +44,63 @@ describe('naturalCompare', () => {
     expect([compareText('a', 'b'), compareText('b', 'a'), compareText('a', 'a')]).toEqual([-1, 1, 0]);
   });
 });
+
+// #173: rules the cases above leave implicit (found by mutation testing of the port, make mutants-ts).
+describe('#173 naturalCompare rules', () => {
+  it('each folded letter sorts as its base letters', () => {
+    const folds: [string, string][] = [
+      ['ä', 'a'],
+      ['à', 'a'],
+      ['á', 'a'],
+      ['â', 'a'],
+      ['ã', 'a'],
+      ['å', 'a'],
+      ['æ', 'ae'],
+      ['ç', 'c'],
+      ['è', 'e'],
+      ['é', 'e'],
+      ['ê', 'e'],
+      ['ë', 'e'],
+      ['ì', 'i'],
+      ['í', 'i'],
+      ['î', 'i'],
+      ['ï', 'i'],
+      ['ñ', 'n'],
+      ['ö', 'o'],
+      ['ò', 'o'],
+      ['ó', 'o'],
+      ['ô', 'o'],
+      ['õ', 'o'],
+      ['ø', 'o'],
+      ['œ', 'oe'],
+      ['ü', 'u'],
+      ['ù', 'u'],
+      ['ú', 'u'],
+      ['û', 'u'],
+      ['ý', 'y'],
+      ['ÿ', 'y'],
+      ['ß', 'ss'],
+    ];
+    for (const [letter, base] of folds) {
+      expect(naturalCompare(`${letter}b`, `${base}c`), letter).toBe(-1);
+      expect(naturalCompare(`${letter}b`, `${base}a`), letter).toBe(1);
+    }
+  });
+
+  it('text and numbers: a number part against a text part compares as text', () => {
+    expect(naturalCompare('1', ' a')).toBe(1);
+    expect(naturalCompare('a', '1')).toBe(1);
+    expect(naturalCompare('', '1')).toBe(-1);
+    expect(naturalCompare('a!', 'a1')).toBe(1);
+    expect(naturalCompare('3a', '2b')).toBe(1);
+  });
+
+  it('numbers up to the largest int of Dart by value, longer ones as text', () => {
+    expect(naturalCompare('9223372036854775807', '99')).toBe(1);
+    expect(naturalCompare('9223372036854775808', '99')).toBe(-1);
+  });
+
+  it('fewer parts first, before the original text decides', () => {
+    expect(naturalCompare('a', 'A1')).toBe(-1);
+  });
+});

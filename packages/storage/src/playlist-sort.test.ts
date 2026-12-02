@@ -1,6 +1,6 @@
 // Ported from app/test/playlist_sort_test.dart (#124): sorting a playlist once by title, artist, duration or date added.
 // Libraries in memory with generated audio bytes; never the real library. #124/AK4 (the same order on another device
-// through the cloud) follows with the sync engine (M7, @woodshed/sync).
+// through the cloud) follows with the sync engine (M10, @woodshed/sync).
 import { MemoryFileStore } from '@woodshed/platform';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Library } from './library.ts';

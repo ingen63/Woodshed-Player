@@ -1,6 +1,6 @@
 // Ported from the library parts of app/test/trim_test.dart (#116, #120, #136): trimming a track in the library. In
 // memory with generated audio bytes, never the real library. The pure loop rules are in track.test.ts; the cases
-// through the cloud (#116/AK8) follow with the sync engine (M7), those of the app controller with the app layer.
+// through the cloud (#116/AK8) follow with the sync engine (M10), those of the app controller with the app layer.
 import { MemoryFileStore } from '@woodshed/platform';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dartDoubleString, utcMicros } from './dart.ts';

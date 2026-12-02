@@ -269,6 +269,12 @@ importers:
       '@tauri-apps/api':
         specifier: 'catalog:'
         version: 2.13.0
+      '@woodshed/audio-web':
+        specifier: workspace:*
+        version: link:../../packages/audio-web
+      '@woodshed/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: 'catalog:'
@@ -276,6 +282,9 @@ importers:
       '@tauri-apps/cli':
         specifier: 'catalog:'
         version: 2.13.0
+      '@woodshed/test-kit':
+        specifier: workspace:*
+        version: link:../../packages/test-kit
       svelte:
         specifier: 'catalog:'
         version: 5.60.0(@typescript-eslint/types@8.74.0)

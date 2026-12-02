@@ -64,3 +64,37 @@ describe('#146/AK8 cycles from moves on two devices', () => {
     expect(parents(validFolderTree([...all].reverse(), stamp))).toEqual(expected);
   });
 });
+
+// #173: rules the cases above leave implicit (found by mutation testing of the port, make mutants-ts).
+describe('#173 tree rules', () => {
+  it('a walk that ends in a folder already seen changes nothing', () => {
+    const input = [f('a'), f('b', 'a'), f('c', 'b')];
+    expect(parents(validFolderTree(input, () => null))).toEqual({ a: null, b: 'a', c: 'b' });
+  });
+
+  it('only a folder of the cycle goes to the top level, not one leading into it', () => {
+    // a leads into the cycle b ↔ c; its link is the oldest but not part of the cycle
+    const stamps: Record<string, Hlc> = { a: h(1), b: h(5), c: h(3) };
+    const r = validFolderTree([f('a', 'b'), f('b', 'c'), f('c', 'b')], (id) => stamps[id]);
+    expect(parents(r)).toEqual({ a: 'b', b: 'c', c: null });
+  });
+
+  it('a tie in a cycle reached from outside is broken by ID', () => {
+    const input = [f('a', 'c'), f('b', 'c'), f('c', 'b')];
+    expect(parents(validFolderTree(input, () => h(1)))).toEqual({ a: 'c', b: null, c: 'b' });
+    expect(parents(validFolderTree(input, () => null))).toEqual({ a: 'c', b: null, c: 'b' });
+  });
+
+  it('a cycle whose first folder is not the oldest by stamp or ID', () => {
+    const input = [f('a', 'b'), f('b', 'c'), f('c', 'b')];
+    expect(parents(validFolderTree(input, () => h(1)))).toEqual({ a: 'b', b: null, c: 'b' });
+    expect(parents(validFolderTree(input, () => null))).toEqual({ a: 'b', b: null, c: 'b' });
+    // a link without stamp is older than one with, also when it comes first in the cycle
+    const first = validFolderTree([f('y', 'x'), f('x', 'y')], (id) => (id === 'x' ? h(1) : null));
+    expect(parents(first)).toEqual({ y: null, x: 'y' });
+  });
+
+  it('subtree of folders that form a cycle ends', () => {
+    expect(folderSubtree([f('a', 'b'), f('b', 'a')], 'a')).toEqual(new Set(['a', 'b']));
+  });
+});

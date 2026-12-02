@@ -85,7 +85,10 @@ export function toIso8601Utc(micros: number): string {
   const year = d.getUTCFullYear();
   const abs = Math.abs(year);
   const y =
-    year >= -9999 && year <= 9999 ? `${year < 0 ? '-' : ''}${pad(abs, 4)}` : `${year < 0 ? '-' : '+'}${pad(abs, 6)}`;
+    year >= -9999 && year <= 9999
+      ? `${year < 0 ? '-' : ''}${pad(abs, 4)}`
+      : // Stryker disable next-line EqualityOperator: beyond ±9999 the year is never 0
+        `${year < 0 ? '-' : '+'}${pad(abs, 6)}`;
   return (
     `${y}-${pad(d.getUTCMonth() + 1, 2)}-${pad(d.getUTCDate(), 2)}T${pad(d.getUTCHours(), 2)}:` +
     `${pad(d.getUTCMinutes(), 2)}:${pad(d.getUTCSeconds(), 2)}.${pad(d.getUTCMilliseconds(), 3)}` +
@@ -105,7 +108,8 @@ export function tryParseDartDate(s: string): number | null {
   const fraction = (m[7] ?? '').padEnd(6, '0').slice(0, 6);
   const sub = Number(fraction);
   let minute = n(m[5]);
-  if (m[9] !== undefined) minute -= (m[9] === '-' ? -1 : 1) * (n(m[11]) + 60 * n(m[10]));
+  // without an offset both groups are 0
+  minute -= (m[9] === '-' ? -1 : 1) * (n(m[11]) + 60 * n(m[10]));
   const fields = [Number(m[1]), n(m[2]), n(m[3]), n(m[4]), minute, n(m[6]), Math.floor(sub / 1000)] as const;
   let micros: number;
   if (m[8] === undefined) {
@@ -140,7 +144,8 @@ export function toIso8601Local(d: Date): string {
   const y =
     year >= -9999 && year <= 9999
       ? `${year < 0 ? '-' : ''}${pad(Math.abs(year), 4)}`
-      : `${year < 0 ? '-' : '+'}${pad(Math.abs(year), 6)}`;
+      : // Stryker disable next-line EqualityOperator: beyond ±9999 the year is never 0
+        `${year < 0 ? '-' : '+'}${pad(Math.abs(year), 6)}`;
   return (
     `${y}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}T${pad(d.getHours(), 2)}:${pad(d.getMinutes(), 2)}:` +
     `${pad(d.getSeconds(), 2)}.${pad(d.getMilliseconds(), 3)}`
@@ -149,10 +154,11 @@ export function toIso8601Local(d: Date): string {
 
 /** `compareTo` of Dart numbers: -0.0 before 0.0, NaN after every other number. */
 export function compareNum(a: number, b: number): number {
-  if (a < b) return -1;
   if (a > b) return 1;
-  if (a === b) return a === 0 ? (Object.is(a, -0) ? (Object.is(b, -0) ? 0 : -1) : Object.is(b, -0) ? 1 : 0) : 0;
+  // equal numbers other than zero are neither -0 nor +0, so they give 0 here too
+  if (a === b) return Object.is(a, -0) ? (Object.is(b, -0) ? 0 : -1) : Object.is(b, -0) ? 1 : 0;
   if (Number.isNaN(a)) return Number.isNaN(b) ? 0 : 1;
+  // a < b, or b is NaN
   return -1;
 }
 

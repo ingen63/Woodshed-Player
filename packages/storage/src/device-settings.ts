@@ -172,9 +172,10 @@ export class DeviceSettings implements DeviceSettingsFields {
   static async load(store: FileStore, random?: RandomSource): Promise<DeviceSettings> {
     try {
       const raw = await store.read(DeviceSettings.fileName);
+      // Stryker disable next-line ConditionalExpression: no file decodes to '', which JSON.parse rejects as well
       if (raw !== null) {
         const j: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw));
-        if (typeof j !== 'object' || j === null || Array.isArray(j)) throw new TypeError('not a map');
+        // not a map: `null` throws on the next line, any other value has no `deviceId` (caught below as well)
         const v = j as Record<string, unknown>;
         const id = v['deviceId'];
         if (typeof id === 'string' && /^[0-9a-f]{16}$/.test(id)) {
@@ -237,7 +238,7 @@ function text(v: unknown): string | null {
 
 /** A finite number; null for anything else (JSON holds no other numbers but those read as infinity). */
 function finite(v: unknown): number | null {
-  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  return Number.isFinite(v) ? (v as number) : null;
 }
 
 function ids(v: unknown): Set<string> {

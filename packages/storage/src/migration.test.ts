@@ -110,3 +110,52 @@ describe('#173 migration: details', () => {
     expect(readLegacyIndex({})).toEqual([[], []]);
   });
 });
+
+// #173: rules the cases above leave implicit (found by mutation testing of the port, make mutants-ts).
+describe('#173 migration rules', () => {
+  it('the backup and the mapping have the names of the Flutter app', () => {
+    expect([legacyBackupName, legacyIdsName]).toEqual(['library.v1.json', 'library.v1-ids.json']);
+  });
+
+  it('a stored hash of 64 hex digits is the ID, in either case; anything else is computed', async () => {
+    const stored = 'ab'.repeat(32);
+    const s = store({ 'Tracks/A.mp3': 'a', 'Tracks/B.mp3': 'b', 'Tracks/C.mp3': 'c', 'Tracks/D.mp3': 'd' });
+    s.files.set(`Tracks/${stored}.mp3`, bytes('a'));
+    const r = await migrateLegacyLibrary(
+      s,
+      index([
+        entry('A', 'A.mp3', stored.toUpperCase()),
+        entry('B', 'B.mp3', `x${'cd'.repeat(32)}`),
+        entry('C', 'C.mp3', `${'cd'.repeat(32)}x`),
+        entry('D', 'D.mp3', 'g'.repeat(64)),
+      ]),
+    );
+    expect(r.tracks.map((t) => t.id)).toEqual([stored, await hash('b'), await hash('c'), await hash('d')]);
+  });
+
+  it('an entry without audio stays missing even if a file is called null', async () => {
+    const s = store({ 'Tracks/null.mp3': 'x' });
+    const r = await migrateLegacyLibrary(s, index([entry('A', 'A.mp3')]));
+    expect([r.missing, r.tracks.length]).toEqual([1, 0]);
+  });
+
+  it('an index with a byte order mark or bytes that are no UTF-8 is unreadable', async () => {
+    const raw = index([entry('A', 'A.mp3')]);
+    // 0xff inside the title «A» of the entry: readable JSON if it were replaced by U+FFFD
+    const title = new TextDecoder().decode(raw).indexOf('"title":"A"') + 9;
+    expect(raw[title]).toBe(0x41);
+    for (const bad of [
+      new Uint8Array([0xef, 0xbb, 0xbf, ...raw]),
+      new Uint8Array([...raw.slice(0, title), 0xff, ...raw.slice(title + 1)]),
+    ]) {
+      await expect(migrateLegacyLibrary(store({ 'Tracks/A.mp3': 'a' }), bad)).rejects.toThrow();
+    }
+  });
+
+  it('a mapping that is no UTF-8 is started anew', async () => {
+    const s = store({ 'Tracks/A.mp3': 'a' });
+    s.files.set(legacyIdsName, new Uint8Array([...bytes('{"A":"'), 0xff, ...bytes('"}')]));
+    const r = await migrateLegacyLibrary(s, index([entry('A', 'A.mp3')]));
+    expect(r.tracks.map((t) => t.id)).toEqual([await hash('a')]);
+  });
+});

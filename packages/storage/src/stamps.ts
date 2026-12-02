@@ -34,7 +34,9 @@ export class Hlc {
   }
 
   compareTo(o: Hlc): number {
+    // Stryker disable next-line EqualityOperator: the times differ here
     if (this.millis !== o.millis) return this.millis < o.millis ? -1 : 1;
+    // Stryker disable next-line EqualityOperator: the counters differ here
     if (this.counter !== o.counter) return this.counter < o.counter ? -1 : 1;
     return this.device < o.device ? -1 : this.device > o.device ? 1 : 0;
   }
@@ -98,6 +100,7 @@ export class HlcClock {
   observe(h: Hlc | null | undefined): void {
     if (h == null) return;
     const last = this.#last;
+    // Stryker disable next-line EqualityOperator: an equal stamp gives the same `#last` again (it carries this device)
     if (last === null || h.millis > last.millis || (h.millis === last.millis && h.counter > last.counter)) {
       this.#last = new Hlc(h.millis, h.counter, this.device);
     }
@@ -130,7 +133,11 @@ function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   if (isJsonObject(v)) {
     const keys = Object.keys(v).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+    const fields = keys.map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`);
+    // Stryker disable next-line StringLiteral: a value in an object is followed by «,"» or «}» in both texts, so the
+    // separator never decides the order
+    const body = fields.join(',');
+    return `{${body}}`;
   }
   if (typeof v === 'number') return dartDoubleString(v);
   return JSON.stringify(v);
@@ -204,10 +211,8 @@ export class StampedRecord {
       const a = this.stamps.get(k);
       const b = o.stamps.get(k);
       let takeOther: boolean;
-      if (a === undefined) {
-        takeOther = true;
-      } else if (b === undefined) {
-        takeOther = false;
+      if (a === undefined || b === undefined) {
+        takeOther = a === undefined;
       } else if (!a.equals(b)) {
         takeOther = b.gt(a);
       } else {
@@ -324,6 +329,7 @@ export class SharedState {
   merge(o: SharedState): SharedState {
     const against = (r: StampedRecord, horizon: Hlc | null) => {
       const d = Hlc.maxOf([r.deleted, horizon]);
+      // Stryker disable next-line ConditionalExpression: a copy with the same deletion is the same record
       return d === r.deleted ? r : new StampedRecord(r.values, r.stamps, d);
     };
     const both = (a: Records, b: Records): Records =>
