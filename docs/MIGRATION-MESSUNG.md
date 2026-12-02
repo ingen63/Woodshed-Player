@@ -76,4 +76,10 @@ Geprüft von Dir, 02.12.2026: Web-App 1.0.1 (GitHub Pages), installiert vom Home
 
 ## Entscheid
 
-Go/No-Go: offen (Dein Entscheid, wird im Issue #168 festgehalten). Bei No-Go wird `apps/spike/` gelöscht, mit ihm `.github/workflows/spike-bench.yml`.
+**Go** (Dein Entscheid, 02.12.2026, festgehalten in #168). Der Umbau geht mit M2 weiter. Mitzunehmen:
+
+- Position über einen Channel statt Abfragen über `invoke` (BP3), sonst rund 20 % CPU allein dafür.
+- Fenster-Option `backgroundThrottling: "disabled"`.
+- Tauri unter Windows ist ungemessen: Der Spike brach im CI mit einem Rust-Panic ab. Das Gerüst von M2 muss unter Windows starten; die Ursache wird dort geklärt (Workflow mit `os: windows-latest`, das Messskript zeigt jetzt die Ausgabe).
+
+`apps/spike/` und `spike-bench.yml` bleiben als Vorlage bis M2 und gehen dann weg.

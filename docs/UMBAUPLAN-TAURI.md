@@ -302,7 +302,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | Schritt | Issue | Stand | Datum |
 |---|---|---|---|
 | M0 Inventar | #167 | erledigt | 02.12.2026 |
-| M1 Machbarkeit | #168 | offen |  |
+| M1 Machbarkeit | #168 | Go, Abnahme ausstehend | 02.12.2026 |
 | M2 Gerüst | #169 | offen |  |
 | M3 audio-web | #170 | offen |  |
 | M4 tauri-audio | #171 | offen |  |
