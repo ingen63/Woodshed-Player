@@ -337,6 +337,22 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(vite@8.4.1)
 
+  packages/tauri-audio:
+    dependencies:
+      '@tauri-apps/api':
+        specifier: 'catalog:'
+        version: 2.13.0
+      '@woodshed/audio-web':
+        specifier: workspace:*
+        version: link:../audio-web
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(vite@8.4.1)
+
   packages/test-kit:
     devDependencies:
       typescript:

@@ -1,10 +1,21 @@
 [package]
 name = "tauri-plugin-audio"
-description = "Tauri plugin of the native audio core (packages/audio-core); placeholder until M4 (#171)"
+description = "Tauri plugin of the native audio core (packages/audio-core): the C-API as commands (#171, M4)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+# Tauri finds the permissions of a plugin over this name (as `tauri plugin new` sets it).
+links = "tauri-plugin-audio"
+
+[build-dependencies]
+cmake = { workspace = true }
+tauri-plugin = { workspace = true }
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+tauri = { workspace = true }
 
 [lints]
 workspace = true

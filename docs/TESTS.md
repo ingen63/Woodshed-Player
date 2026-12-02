@@ -153,6 +153,7 @@ zugeordnet.
 |---|---|---|
 | Kern als WebAssembly: dieselben `ctest`-Fälle unter Node.js | vorhanden: `packages/audio-core/build-wasm` (`make test-wasm`), `packages/audio-core/web/web.cmake` | – |
 | `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `packages/audio-web/wasm/wp_core_web_test.mjs` (#33) | – |
+| Vertrag des Kerns, nativ und WASM mit denselben Fällen: Seek, Loop-Grenzen, Tempo, Metronom-Abstände, Trim | vorhanden: Fälle in `packages/test-kit/contract/audio-core.json`; WASM `packages/audio-web/wasm/contract_test.mjs` (`ctest` im WASM-Build), nativ `packages/tauri-audio/tests/contract.rs` (`cargo test`, Null-Gerät) | #171 |
 | Dart-Anbindung per bedingtem Import, Wellenform im Browser | vorhanden: `web_binding_test.dart` (#34) | – |
 | Auslieferung auf GitHub Pages, Service Worker für COOP/COEP | vorhanden: `web_hosting_test.dart` (#41) | – |
 | Im echten Browser: Position, Pegel, Tempo, Loop, Metronom, Laden ohne Aussetzer, OPFS | automatisch: `app/test/web/web_core_test.dart`, `web_storage_test.dart` (#13/AK4, Laden, Play/Pause, Tempo, Loop, Metronom, OPFS); Pegel und Aussetzer weiter von Hand: `app/tool/web_core_check.sh`, `app/tool/web_store_check.sh` (#34, #35, #42) | – |
@@ -252,7 +253,7 @@ make lint           # flutter analyze (streng), C++ mit -Werror, clang-tidy, Typ
 make test-ts        # TypeScript-Teil des Umbaus auf Tauri: Vitest über alle Projekte (#169)
 make lint-ts        # ESLint mit den Architekturregeln, tsc/svelte-check je Paket, R-A2/R-A3/R-A5 (#169)
 make format-check-ts  # Prettier und cargo fmt, ohne Änderungen (#169)
-make test-rust      # cargo test des Cargo-Workspace (Tauri-Plugin und App, #169)
+make test-rust      # cargo test des Cargo-Workspace (Tauri-Plugin und App, #169; Vertrag des Kerns, Bindungen, #171)
 make mutants-ts     # Mutationstests der TypeScript-Logik mit Stryker, local/mutants/ts/ (#169)
 make test-ui        # Oberflächentests mit echtem Kern auf macOS; ohne Audiogerät WP_AUDIO_BACKEND=null
 make test-web       # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten), danach test-web-start

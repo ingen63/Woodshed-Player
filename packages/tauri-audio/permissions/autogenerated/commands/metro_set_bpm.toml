@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-metro-set-bpm"
+description = "Enables the metro_set_bpm command without any pre-configured scope."
+commands.allow = ["metro_set_bpm"]
+
+[[permission]]
+identifier = "deny-metro-set-bpm"
+description = "Denies the metro_set_bpm command without any pre-configured scope."
+commands.deny = ["metro_set_bpm"]

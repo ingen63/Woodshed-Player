@@ -1,0 +1,103 @@
+{
+  "_comment": "#171/AK3 (docs/UMBAUPLAN-TAURI.md, M4): the contract of the audio core, the same cases for the WASM core of audio-web (packages/audio-web/wasm/contract_test.mjs, make test-wasm) and the native core of tauri-audio (packages/tauri-audio/tests/contract.rs, cargo test). Files from packages/audio-core/tests/audio. Steps: load, seek, play, pause, rate, loop [a, b], run (seconds of playback: the WASM core renders them, the native one plays them on the null device in real time), metro (start, stop, bpm, meter, ramp [start, target, step, everyBars]), trim [file, start, end] (with «bytes»: only that many bytes of the file, a damaged one). metro applies meter, ramp, bpm, start, stop in this order. expect: [value, tolerance] for numbers, true/false, or for trim {code, start, end, tolerance}. Tolerances after «run» cover the real-time pace of the native core. Both cores apply commands with their next audio block: a standing player may take a few blocks to show a command, a playing one is checked at once.",
+  "cases": [
+    {
+      "name": "#171/AK3 seek: the position follows, clamped to the title",
+      "steps": [
+        { "load": "clicks3.flac" },
+        { "expect": { "duration": [3.0, 0.001], "position": [0, 0.001], "playing": false } },
+        { "seek": 1.25 },
+        { "expect": { "position": [1.25, 0.001] } },
+        { "seek": -1 },
+        { "expect": { "position": [0, 0.001] } },
+        { "seek": 10 },
+        { "expect": { "position": [3.0, 0.001] } }
+      ]
+    },
+    {
+      "name": "#171/AK3 playback: the position runs with the time and stops with pause",
+      "steps": [
+        { "load": "clicks3.flac" },
+        { "play": true },
+        { "run": 1.0 },
+        { "expect": { "playing": true, "position": [1.0, 0.1] } },
+        { "pause": true },
+        { "expect": { "playing": false } },
+        { "remember": "position" },
+        { "run": 0.3 },
+        { "expect": { "unchanged": "position" } }
+      ]
+    },
+    {
+      "name": "#171/AK3 loop bounds: from the loop end back to its start, counted",
+      "steps": [
+        { "load": "clicks3.flac" },
+        { "loop": [0.5, 2.0] },
+        { "seek": 1.8 },
+        { "play": true },
+        { "run": 0.5 },
+        { "expect": { "position": [0.8, 0.1], "loopPasses": [1, 0] } },
+        { "run": 1.5 },
+        { "expect": { "position": [0.8, 0.15], "loopPasses": [2, 0] } }
+      ]
+    },
+    {
+      "name": "#171/AK3 loop bounds: shorter than 1 s is no loop",
+      "steps": [
+        { "load": "clicks3.flac" },
+        { "loop": [0.5, 1.4] },
+        { "seek": 1.2 },
+        { "play": true },
+        { "run": 0.5 },
+        { "expect": { "position": [1.7, 0.1], "loopPasses": [0, 0] } }
+      ]
+    },
+    {
+      "name": "#171/AK3 tempo: half and limited to 2x, the position in the time of the file",
+      "steps": [
+        { "load": "clicks3.flac" },
+        { "rate": 0.5 },
+        { "play": true },
+        { "run": 1.0 },
+        { "expect": { "position": [0.5, 0.1] } },
+        { "rate": 5 },
+        { "run": 0.5 },
+        { "expect": { "position": [1.5, 0.15] } }
+      ]
+    },
+    {
+      "name": "#171/AK3 metronome: tempo limited to 20–300",
+      "steps": [
+        { "metro": { "bpm": 400 } },
+        { "expect": { "metroBpm": [300, 0] } },
+        { "metro": { "bpm": 5 } },
+        { "expect": { "metroBpm": [20, 0] } },
+        { "metro": { "bpm": 90 } },
+        { "expect": { "metroBpm": [90, 0], "metroRunning": false } }
+      ]
+    },
+    {
+      "name": "#171/AK3 metronome spacing: a ramp by bars steps once per bar of 4 beats at 120 BPM (2 s)",
+      "steps": [
+        { "metro": { "meter": 4, "ramp": [120, 200, 10, 1], "start": true } },
+        { "expect": { "metroRunning": true, "metroBpm": [120, 0] } },
+        { "run": 1.0 },
+        { "expect": { "metroBpm": [120, 0] } },
+        { "run": 1.5 },
+        { "expect": { "metroBpm": [130, 0] } },
+        { "metro": { "stop": true } },
+        { "expect": { "metroRunning": false } }
+      ]
+    },
+    {
+      "name": "#171/AK3 trim: FLAC exact to the sample, at least 1 s, damaged files refused",
+      "steps": [
+        { "trim": ["clicks3.flac", 0.5, 2.0], "expect": { "code": 0, "start": 0.5, "end": 2.0, "tolerance": 0.0001 } },
+        { "trim": ["clicks3.flac", 1.0, 1.5], "expect": { "code": -1 } },
+        { "trim": ["clicks3.flac", -1, 99], "expect": { "code": 0, "start": 0, "end": 3.0, "tolerance": 0.0001 } },
+        { "trim": ["clicks3.mp3", 0.5, 2.0], "expect": { "code": 0, "start": 0.5, "end": 2.0, "tolerance": 0.03 } },
+        { "trim": ["clicks3.flac", 0.5, 2.0], "bytes": 200, "expect": { "code": -3 } }
+      ]
+    }
+  ]
+}

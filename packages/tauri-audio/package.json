@@ -1,0 +1,22 @@
+{
+  "name": "@woodshed/tauri-audio",
+  "private": true,
+  "description": "Page side of the Tauri plugin of the native audio core (Rust in src/, TypeScript in js/)",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./js/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@tauri-apps/api": "catalog:",
+    "@woodshed/audio-web": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

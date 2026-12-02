@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-start-armed-tail"
+description = "Enables the rec_start_armed_tail command without any pre-configured scope."
+commands.allow = ["rec_start_armed_tail"]
+
+[[permission]]
+identifier = "deny-rec-start-armed-tail"
+description = "Denies the rec_start_armed_tail command without any pre-configured scope."
+commands.deny = ["rec_start_armed_tail"]

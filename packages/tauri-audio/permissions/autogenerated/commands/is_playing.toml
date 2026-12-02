@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-is-playing"
+description = "Enables the is_playing command without any pre-configured scope."
+commands.allow = ["is_playing"]
+
+[[permission]]
+identifier = "deny-is-playing"
+description = "Denies the is_playing command without any pre-configured scope."
+commands.deny = ["is_playing"]

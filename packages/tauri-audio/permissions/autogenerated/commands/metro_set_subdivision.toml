@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-metro-set-subdivision"
+description = "Enables the metro_set_subdivision command without any pre-configured scope."
+commands.allow = ["metro_set_subdivision"]
+
+[[permission]]
+identifier = "deny-metro-set-subdivision"
+description = "Denies the metro_set_subdivision command without any pre-configured scope."
+commands.deny = ["metro_set_subdivision"]

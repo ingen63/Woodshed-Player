@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-is-recording"
+description = "Enables the rec_is_recording command without any pre-configured scope."
+commands.allow = ["rec_is_recording"]
+
+[[permission]]
+identifier = "deny-rec-is-recording"
+description = "Denies the rec_is_recording command without any pre-configured scope."
+commands.deny = ["rec_is_recording"]

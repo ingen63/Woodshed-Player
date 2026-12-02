@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-only-silence"
+description = "Enables the rec_only_silence command without any pre-configured scope."
+commands.allow = ["rec_only_silence"]
+
+[[permission]]
+identifier = "deny-rec-only-silence"
+description = "Denies the rec_only_silence command without any pre-configured scope."
+commands.deny = ["rec_only_silence"]

@@ -210,6 +210,8 @@ def check_tauri_rights(root):
                                 "packages/*/permissions/**/*.json", "packages/*/permissions/**/*.toml"])
     for cap in caps:
         r = rel(root, cap)
+        if re.match(r"packages/[^/]+/permissions/schemas/", r):
+            continue  # JSON Schema that tauri-plugin generates (#171): it describes the format, it grants nothing
         data = (tomllib.load(open(cap, "rb")) if cap.endswith(".toml") else json.load(open(cap, encoding="utf-8")))
         data = {k: v for k, v in data.items() if k not in ("$schema", "description")} if isinstance(data, dict) else data
         for s in strings(data):

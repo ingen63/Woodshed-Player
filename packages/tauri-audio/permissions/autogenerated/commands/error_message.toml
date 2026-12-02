@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-error-message"
+description = "Enables the error_message command without any pre-configured scope."
+commands.allow = ["error_message"]
+
+[[permission]]
+identifier = "deny-error-message"
+description = "Denies the error_message command without any pre-configured scope."
+commands.deny = ["error_message"]

@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-metro-set-ramp-timed"
+description = "Enables the metro_set_ramp_timed command without any pre-configured scope."
+commands.allow = ["metro_set_ramp_timed"]
+
+[[permission]]
+identifier = "deny-metro-set-ramp-timed"
+description = "Denies the metro_set_ramp_timed command without any pre-configured scope."
+commands.deny = ["metro_set_ramp_timed"]

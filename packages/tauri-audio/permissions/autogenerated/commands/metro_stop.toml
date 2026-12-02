@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-metro-stop"
+description = "Enables the metro_stop command without any pre-configured scope."
+commands.allow = ["metro_stop"]
+
+[[permission]]
+identifier = "deny-metro-stop"
+description = "Denies the metro_stop command without any pre-configured scope."
+commands.deny = ["metro_stop"]

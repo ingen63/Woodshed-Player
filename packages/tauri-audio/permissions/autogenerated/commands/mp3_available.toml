@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-mp3-available"
+description = "Enables the mp3_available command without any pre-configured scope."
+commands.allow = ["mp3_available"]
+
+[[permission]]
+identifier = "deny-mp3-available"
+description = "Denies the mp3_available command without any pre-configured scope."
+commands.deny = ["mp3_available"]

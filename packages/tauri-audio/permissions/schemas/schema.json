@@ -1,0 +1,888 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PermissionFile",
+  "description": "Permission file that can define a default permission, a set of permissions or a list of inlined permissions.",
+  "type": "object",
+  "properties": {
+    "default": {
+      "description": "The default permission set for the plugin",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/DefaultPermission"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "set": {
+      "description": "A list of permissions sets defined",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/PermissionSet"
+      }
+    },
+    "permission": {
+      "description": "A list of inlined permissions",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Permission"
+      }
+    }
+  },
+  "definitions": {
+    "DefaultPermission": {
+      "description": "The default permission set of the plugin.\n\nWorks similarly to a permission with the \"default\" identifier.",
+      "type": "object",
+      "required": [
+        "permissions"
+      ],
+      "properties": {
+        "version": {
+          "description": "The version of the permission.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 1.0
+        },
+        "description": {
+          "description": "Human-readable description of what the permission does. Tauri convention is to use `<h4>` headings in markdown content for Tauri documentation generation purposes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "permissions": {
+          "description": "All permissions this set contains.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "PermissionSet": {
+      "description": "A set of direct permissions grouped together under a new name.",
+      "type": "object",
+      "required": [
+        "description",
+        "identifier",
+        "permissions"
+      ],
+      "properties": {
+        "identifier": {
+          "description": "A unique identifier for the permission.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Human-readable description of what the permission does.",
+          "type": "string"
+        },
+        "permissions": {
+          "description": "All permissions this set contains.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PermissionKind"
+          }
+        }
+      }
+    },
+    "Permission": {
+      "description": "Descriptions of explicit privileges of commands.\n\nIt can enable commands to be accessible in the frontend of the application.\n\nIf the scope is defined it can be used to fine grain control the access of individual or multiple commands.",
+      "type": "object",
+      "required": [
+        "identifier"
+      ],
+      "properties": {
+        "version": {
+          "description": "The version of the permission.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 1.0
+        },
+        "identifier": {
+          "description": "A unique identifier for the permission.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Human-readable description of what the permission does. Tauri internal convention is to use `<h4>` headings in markdown content for Tauri documentation generation purposes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commands": {
+          "description": "Allowed or denied commands when using this permission.",
+          "default": {
+            "allow": [],
+            "deny": []
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/Commands"
+            }
+          ]
+        },
+        "scope": {
+          "description": "Allowed or denied scoped when using this permission.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Scopes"
+            }
+          ]
+        },
+        "platforms": {
+          "description": "Target platforms this permission applies. By default all platforms are affected by this permission.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/Target"
+          }
+        }
+      }
+    },
+    "Commands": {
+      "description": "Allowed and denied commands inside a permission.\n\nIf two commands clash inside of `allow` and `deny`, it should be denied by default.",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "description": "Allowed command.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny": {
+          "description": "Denied command, which takes priority.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Scopes": {
+      "description": "An argument for fine grained behavior control of Tauri commands.\n\nIt can be of any serde serializable type and is used to allow or prevent certain actions inside a Tauri command. The configured scope is passed to the command and will be enforced by the command implementation.\n\n## Example\n\n```json { \"allow\": [{ \"path\": \"$HOME/**\" }], \"deny\": [{ \"path\": \"$HOME/secret.txt\" }] } ```",
+      "type": "object",
+      "properties": {
+        "allow": {
+          "description": "Data that defines what is allowed by the scope.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        },
+        "deny": {
+          "description": "Data that defines what is denied by the scope. This should be prioritized by validation logic.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        }
+      }
+    },
+    "Value": {
+      "description": "All supported ACL values.",
+      "anyOf": [
+        {
+          "description": "Represents a null JSON value.",
+          "type": "null"
+        },
+        {
+          "description": "Represents a [`bool`].",
+          "type": "boolean"
+        },
+        {
+          "description": "Represents a valid ACL [`Number`].",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Number"
+            }
+          ]
+        },
+        {
+          "description": "Represents a [`String`].",
+          "type": "string"
+        },
+        {
+          "description": "Represents a list of other [`Value`]s.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        },
+        {
+          "description": "Represents a map of [`String`] keys to [`Value`]s.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Value"
+          }
+        }
+      ]
+    },
+    "Number": {
+      "description": "A valid ACL number.",
+      "anyOf": [
+        {
+          "description": "Represents an [`i64`].",
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "description": "Represents a [`f64`].",
+          "type": "number",
+          "format": "double"
+        }
+      ]
+    },
+    "Target": {
+      "description": "Platform target.",
+      "oneOf": [
+        {
+          "description": "MacOS.",
+          "type": "string",
+          "enum": [
+            "macOS"
+          ]
+        },
+        {
+          "description": "Windows.",
+          "type": "string",
+          "enum": [
+            "windows"
+          ]
+        },
+        {
+          "description": "Linux.",
+          "type": "string",
+          "enum": [
+            "linux"
+          ]
+        },
+        {
+          "description": "Android.",
+          "type": "string",
+          "enum": [
+            "android"
+          ]
+        },
+        {
+          "description": "iOS.",
+          "type": "string",
+          "enum": [
+            "iOS"
+          ]
+        }
+      ]
+    },
+    "PermissionKind": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Enables the duration command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-duration",
+          "markdownDescription": "Enables the duration command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the duration command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-duration",
+          "markdownDescription": "Denies the duration command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the error_message command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-error-message",
+          "markdownDescription": "Enables the error_message command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the error_message command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-error-message",
+          "markdownDescription": "Denies the error_message command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the file_duration command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-file-duration",
+          "markdownDescription": "Enables the file_duration command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the file_duration command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-file-duration",
+          "markdownDescription": "Denies the file_duration command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the is_playing command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-is-playing",
+          "markdownDescription": "Enables the is_playing command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the is_playing command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-is-playing",
+          "markdownDescription": "Denies the is_playing command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the load command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-load",
+          "markdownDescription": "Enables the load command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the load command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-load",
+          "markdownDescription": "Denies the load command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the load_async command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-load-async",
+          "markdownDescription": "Enables the load_async command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the load_async command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-load-async",
+          "markdownDescription": "Denies the load_async command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the load_progress command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-load-progress",
+          "markdownDescription": "Enables the load_progress command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the load_progress command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-load-progress",
+          "markdownDescription": "Denies the load_progress command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the load_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-load-state",
+          "markdownDescription": "Enables the load_state command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the load_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-load-state",
+          "markdownDescription": "Denies the load_state command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the load_wait command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-load-wait",
+          "markdownDescription": "Enables the load_wait command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the load_wait command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-load-wait",
+          "markdownDescription": "Denies the load_wait command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the loop_passes command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-loop-passes",
+          "markdownDescription": "Enables the loop_passes command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the loop_passes command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-loop-passes",
+          "markdownDescription": "Denies the loop_passes command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-bpm",
+          "markdownDescription": "Enables the metro_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-bpm",
+          "markdownDescription": "Denies the metro_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_is_running command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-is-running",
+          "markdownDescription": "Enables the metro_is_running command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_is_running command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-is-running",
+          "markdownDescription": "Denies the metro_is_running command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_set_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-set-bpm",
+          "markdownDescription": "Enables the metro_set_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_set_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-set-bpm",
+          "markdownDescription": "Denies the metro_set_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_set_meter command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-set-meter",
+          "markdownDescription": "Enables the metro_set_meter command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_set_meter command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-set-meter",
+          "markdownDescription": "Denies the metro_set_meter command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_set_ramp command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-set-ramp",
+          "markdownDescription": "Enables the metro_set_ramp command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_set_ramp command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-set-ramp",
+          "markdownDescription": "Denies the metro_set_ramp command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_set_ramp_timed command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-set-ramp-timed",
+          "markdownDescription": "Enables the metro_set_ramp_timed command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_set_ramp_timed command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-set-ramp-timed",
+          "markdownDescription": "Denies the metro_set_ramp_timed command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_set_subdivision command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-set-subdivision",
+          "markdownDescription": "Enables the metro_set_subdivision command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_set_subdivision command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-set-subdivision",
+          "markdownDescription": "Denies the metro_set_subdivision command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_set_volume command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-set-volume",
+          "markdownDescription": "Enables the metro_set_volume command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_set_volume command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-set-volume",
+          "markdownDescription": "Denies the metro_set_volume command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-start",
+          "markdownDescription": "Enables the metro_start command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-start",
+          "markdownDescription": "Denies the metro_start command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the metro_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-metro-stop",
+          "markdownDescription": "Enables the metro_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the metro_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-metro-stop",
+          "markdownDescription": "Denies the metro_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the mp3_available command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-mp3-available",
+          "markdownDescription": "Enables the mp3_available command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the mp3_available command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-mp3-available",
+          "markdownDescription": "Denies the mp3_available command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the mp3_cancel command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-mp3-cancel",
+          "markdownDescription": "Enables the mp3_cancel command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the mp3_cancel command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-mp3-cancel",
+          "markdownDescription": "Denies the mp3_cancel command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the mp3_export command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-mp3-export",
+          "markdownDescription": "Enables the mp3_export command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the mp3_export command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-mp3-export",
+          "markdownDescription": "Denies the mp3_export command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the pause command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-pause",
+          "markdownDescription": "Enables the pause command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the pause command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-pause",
+          "markdownDescription": "Denies the pause command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the play command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-play",
+          "markdownDescription": "Enables the play command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the play command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-play",
+          "markdownDescription": "Denies the play command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the position command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-position",
+          "markdownDescription": "Enables the position command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the position command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-position",
+          "markdownDescription": "Denies the position command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_available command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-available",
+          "markdownDescription": "Enables the rec_available command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_available command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-available",
+          "markdownDescription": "Denies the rec_available command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_error command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-error",
+          "markdownDescription": "Enables the rec_error command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_error command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-error",
+          "markdownDescription": "Denies the rec_error command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_gate_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-gate-state",
+          "markdownDescription": "Enables the rec_gate_state command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_gate_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-gate-state",
+          "markdownDescription": "Denies the rec_gate_state command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_is_recording command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-is-recording",
+          "markdownDescription": "Enables the rec_is_recording command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_is_recording command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-is-recording",
+          "markdownDescription": "Denies the rec_is_recording command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_kept_seconds command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-kept-seconds",
+          "markdownDescription": "Enables the rec_kept_seconds command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_kept_seconds command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-kept-seconds",
+          "markdownDescription": "Denies the rec_kept_seconds command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_level command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-level",
+          "markdownDescription": "Enables the rec_level command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_level command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-level",
+          "markdownDescription": "Denies the rec_level command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_only_silence command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-only-silence",
+          "markdownDescription": "Enables the rec_only_silence command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_only_silence command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-only-silence",
+          "markdownDescription": "Denies the rec_only_silence command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_os_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-os-status",
+          "markdownDescription": "Enables the rec_os_status command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_os_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-os-status",
+          "markdownDescription": "Denies the rec_os_status command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_seconds command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-seconds",
+          "markdownDescription": "Enables the rec_seconds command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_seconds command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-seconds",
+          "markdownDescription": "Denies the rec_seconds command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_set_input command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-set-input",
+          "markdownDescription": "Enables the rec_set_input command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_set_input command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-set-input",
+          "markdownDescription": "Denies the rec_set_input command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_source_available command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-source-available",
+          "markdownDescription": "Enables the rec_source_available command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_source_available command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-source-available",
+          "markdownDescription": "Denies the rec_source_available command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-start",
+          "markdownDescription": "Enables the rec_start command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-start",
+          "markdownDescription": "Denies the rec_start command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_start_armed command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-start-armed",
+          "markdownDescription": "Enables the rec_start_armed command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_start_armed command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-start-armed",
+          "markdownDescription": "Denies the rec_start_armed command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_start_armed_tail command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-start-armed-tail",
+          "markdownDescription": "Enables the rec_start_armed_tail command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_start_armed_tail command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-start-armed-tail",
+          "markdownDescription": "Denies the rec_start_armed_tail command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_start_source command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-start-source",
+          "markdownDescription": "Enables the rec_start_source command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_start_source command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-start-source",
+          "markdownDescription": "Denies the rec_start_source command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-stop",
+          "markdownDescription": "Enables the rec_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-stop",
+          "markdownDescription": "Denies the rec_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seek command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seek",
+          "markdownDescription": "Enables the seek command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seek command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seek",
+          "markdownDescription": "Denies the seek command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_loop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-loop",
+          "markdownDescription": "Enables the set_loop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_loop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-loop",
+          "markdownDescription": "Denies the set_loop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_rate command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-rate",
+          "markdownDescription": "Enables the set_rate command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_rate command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-rate",
+          "markdownDescription": "Denies the set_rate command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_volume command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-volume",
+          "markdownDescription": "Enables the set_volume command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_volume command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-volume",
+          "markdownDescription": "Denies the set_volume command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the subscribe command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-subscribe",
+          "markdownDescription": "Enables the subscribe command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the subscribe command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-subscribe",
+          "markdownDescription": "Denies the subscribe command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the trim command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-trim",
+          "markdownDescription": "Enables the trim command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the trim command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-trim",
+          "markdownDescription": "Denies the trim command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the waveform command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-waveform",
+          "markdownDescription": "Enables the waveform command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the waveform command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-waveform",
+          "markdownDescription": "Denies the waveform command without any pre-configured scope."
+        }
+      ]
+    }
+  }
+}

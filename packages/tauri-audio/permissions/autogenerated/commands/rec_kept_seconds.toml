@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-kept-seconds"
+description = "Enables the rec_kept_seconds command without any pre-configured scope."
+commands.allow = ["rec_kept_seconds"]
+
+[[permission]]
+identifier = "deny-rec-kept-seconds"
+description = "Denies the rec_kept_seconds command without any pre-configured scope."
+commands.deny = ["rec_kept_seconds"]

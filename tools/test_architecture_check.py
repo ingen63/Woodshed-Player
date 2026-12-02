@@ -106,6 +106,14 @@ class ArchitectureCheckTest(unittest.TestCase):
         self.repo.write("apps/woodshed/src-tauri/capabilities/files.json", json.dumps(cap))
         self.assertEqual(len(ac.check_tauri_rights(self.repo.root)), 1)
 
+    def test_ra5_generated_plugin_schema_passes_but_plugin_permissions_count(self):
+        """#171: the schema of a plugin's permissions describes scopes («$HOME/**» as an example); it grants nothing."""
+        schema = {"definitions": {"Scope": {"description": "e.g. { \"path\": \"$HOME/**\" }"}}}
+        self.repo.write("packages/tauri-audio/permissions/schemas/schema.json", json.dumps(schema))
+        self.assertEqual(ac.check_tauri_rights(self.repo.root), [])
+        self.repo.write("packages/tauri-audio/permissions/files.toml", '[[permission]]\nidentifier = "x"\npath = "$HOME/**"\n')
+        self.assertEqual(len(ac.check_tauri_rights(self.repo.root)), 1)
+
     def test_ra5_null_csp_fails(self):
         self.repo.write("apps/woodshed/src-tauri/tauri.conf.json", json.dumps({"app": {"security": {"csp": None}}}))
         self.assertEqual(len(ac.check_tauri_rights(self.repo.root)), 1)

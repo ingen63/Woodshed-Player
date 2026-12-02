@@ -228,7 +228,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #28/AK3 | Stille ergibt in allen Abschnitten 0 | `core/tests/waveform_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #28/AK4 | Ein Bereich ausserhalb des Titels oder mit Start ≥ Ende liefert einen Fehlercode und kein… | `core/tests/waveform_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #28/AK5 | Die Übersicht (z. B. 1000 Werte) für einen 5-Minuten-Titel ist auf dem Mac in unter 200 m… | `core/tests/waveform_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
-| #28/AK6 | Die Dart-Anbindung (wp_core) stellt die Funktion bereit und hat einen Test | `app/test/wp_waveform_ffi_test.dart` | tauri-audio (M4) |  | offen |
+| #28/AK6 | Die Dart-Anbindung (wp_core) stellt die Funktion bereit und hat einen Test | `app/test/wp_waveform_ffi_test.dart` | tauri-audio (M4) | `packages/tauri-audio/tests/waveform.rs` | neu geprüft |
 | #28/AK7 | Baut und testet auf macOS und iOS |  |  |  | ohne Test |
 | #29/AK1 | Einstellbar sind Startstufe, Zielstufe, Schrittweite (in %) und Durchgänge pro Stufe; Sta… | `app/test/loop_ramp_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #29/AK2 | Ein Durchgang zählt, wenn die Wiedergabe das Loop-Ende erreicht und zum Loop-Start spring… | `core/tests/engine_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |

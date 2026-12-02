@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-start-armed"
+description = "Enables the rec_start_armed command without any pre-configured scope."
+commands.allow = ["rec_start_armed"]
+
+[[permission]]
+identifier = "deny-rec-start-armed"
+description = "Denies the rec_start_armed command without any pre-configured scope."
+commands.deny = ["rec_start_armed"]

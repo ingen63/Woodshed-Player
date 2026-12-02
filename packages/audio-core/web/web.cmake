@@ -124,3 +124,9 @@ find_program(NODE_EXECUTABLE node)
 add_test(NAME wp_core_web_tests
   COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../audio-web/wasm/wp_core_web_test.mjs
           $<TARGET_FILE:wp_core_web> ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio)
+
+# #171/AK3: the contract of the audio core, the same cases as tauri-audio natively (packages/tauri-audio/tests).
+add_test(NAME wp_core_web_contract
+  COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../audio-web/wasm/contract_test.mjs
+          $<TARGET_FILE:wp_core_web> ${CMAKE_CURRENT_SOURCE_DIR}/../test-kit/contract/audio-core.json
+          ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio)

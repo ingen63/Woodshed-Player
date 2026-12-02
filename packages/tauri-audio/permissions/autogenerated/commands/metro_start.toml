@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-metro-start"
+description = "Enables the metro_start command without any pre-configured scope."
+commands.allow = ["metro_start"]
+
+[[permission]]
+identifier = "deny-metro-start"
+description = "Denies the metro_start command without any pre-configured scope."
+commands.deny = ["metro_start"]
