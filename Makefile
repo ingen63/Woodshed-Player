@@ -144,9 +144,15 @@ test-tools:
 test-hook: test-tools
 
 # ---- TypeScript and Rust of the migration to Tauri (#169, docs/UMBAUPLAN-TAURI.md M2) ----
-# Packages from the lockfile only, from the local store when possible (also without network in the sandbox).
+# Packages from the lockfile only, from the local store when possible. Only when the lockfile or a package.json
+# is newer than the last installation (stamp node_modules/.ts-deps): pnpm's store lock is not allowed in the
+# sandbox (#169/AK8), so an unchanged workspace installs nothing there.
+TS_MANIFESTS = pnpm-lock.yaml pnpm-workspace.yaml package.json $(wildcard packages/*/package.json apps/woodshed/package.json)
+TS_STAMP     = node_modules/.ts-deps
 ts-deps:
-	@pnpm install --frozen-lockfile --prefer-offline --silent
+	@if [ ! -f $(TS_STAMP) ] || [ -n "$$(find $(TS_MANIFESTS) -newer $(TS_STAMP))" ]; then \
+	  pnpm install --frozen-lockfile --prefer-offline --silent && touch $(TS_STAMP); \
+	fi
 
 # Vitest over all projects of the workspace (vitest.config.ts).
 test-ts: ts-deps

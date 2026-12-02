@@ -45,5 +45,31 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)"
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": true,
+    "autoAllowBashIfSandboxed": true,
+    "excludedCommands": [
+      "gh *",
+      "git push *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "~/Library/pnpm",
+        "~/Library/Caches/pnpm",
+        "~/.cargo",
+        "~/.pub-cache",
+        "~/.dart-tool",
+        "~/.flutter",
+        "~/.config/flutter",
+        "/opt/homebrew/share/flutter/bin/cache"
+      ]
+    },
+    "network": {
+      "allowedDomains": [],
+      "allowLocalBinding": true
+    }
   }
 }
