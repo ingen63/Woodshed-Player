@@ -307,7 +307,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | M1 Machbarkeit | #168 | Go, Abnahme ausstehend | 02.12.2026 |
 | M2 Gerüst | #169 | erledigt | 02.12.2026 |
 | M3 audio-web | #170 | erledigt | 02.12.2026 |
-| M4 tauri-audio | #171 | offen |  |
+| M4 tauri-audio | #171 | erledigt | 02.12.2026 |
 | M5 platform | #172 | offen |  |
 | M6 Fachlogik | #173 | offen |  |
 | M7 i18n | #174 | offen |  |
