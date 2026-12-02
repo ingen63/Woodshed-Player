@@ -10,6 +10,7 @@
     "(^|/)golden/.*\\.(json|txt|wav|png)$"
   ],
   "exclude": [
+    "^\\.claude/",
     "(^|/)fuzz/(corpus|regressions)/",
     "(^|/)testdata/",
     "^core/tests/audio/",
