@@ -9,7 +9,7 @@
 # Before the app build the tests of that tag run: WASM core under Node.js and flutter test.
 # The person details are filled in from repository secrets CONTROLLER_NAME, CONTROLLER_ADDRESS and CONTACT_EMAIL;
 # the build fails if one is missing or a placeholder is left (site/build_site.py).
-# w0.wasm is committed prebuilt (core/web/build_w0.sh); wp_core_web.wasm for the app is built here with Emscripten
+# w0.wasm is committed prebuilt (packages/audio-core/web/build_w0.sh); wp_core_web.wasm for the app is built here with Emscripten
 # (app/tool/build_web_core.sh), it is not in the repository.
 # One-time setup: repo → Settings → Pages → Source «GitHub Actions».
 name: Pages
@@ -60,7 +60,7 @@ jobs:
         with:
           node-version: 22
       - name: Check WASM core of the W0 page (#32/AK3)
-        run: node core/web/w0_test.mjs
+        run: node packages/audio-core/web/w0_test.mjs
 
       - name: Find the latest tag (#41/AK1)
         id: tag
@@ -101,7 +101,7 @@ jobs:
           app-src/app/tool/build_web_core.sh
       - name: Test WASM core under Node.js (#41/AK1)
         if: steps.tag.outputs.tag != ''
-        run: node app-src/core/web/wp_core_web_test.mjs app-src/app/web/wp_core/wp_core_web.wasm app-src/core/tests/audio
+        run: node app-src/packages/audio-core/web/wp_core_web_test.mjs app-src/app/web/wp_core/wp_core_web.wasm app-src/packages/audio-core/tests/audio
       - name: Flutter tests (#41/AK1)
         if: steps.tag.outputs.tag != ''
         working-directory: app-src/app

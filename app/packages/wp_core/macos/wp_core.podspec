@@ -1,5 +1,5 @@
-# Audio-Kern (core/) als Flutter-FFI-Plugin für macOS.
-# Die Quellen liegen in core/src; Classes/ enthält nur Weiterleitungen per #include.
+# Audio-Kern (packages/audio-core/) als Flutter-FFI-Plugin für macOS.
+# Die Quellen liegen in packages/audio-core/src; Classes/ enthält nur Weiterleitungen per #include.
 Pod::Spec.new do |s|
   s.name             = 'wp_core'
   s.version          = '0.0.1'
@@ -14,11 +14,11 @@ Pod::Spec.new do |s|
   s.platform = :osx, '14.0'
   s.frameworks = 'CoreAudio', 'AudioToolbox', 'Foundation'
   # Absoluter Pfad: Flutter bindet das Plugin über einen Symlink ein, relative Suchpfade zeigen sonst ins Leere.
-  core = File.expand_path('../../../../core', File.realpath(__dir__))
+  core = File.expand_path('../../../../packages/audio-core', File.realpath(__dir__))
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'CLANG_CXX_LANGUAGE_STANDARD' => 'c++17',
-    # #9/AK7: no fused multiply-add, same samples as the web core and the tests (core/CMakeLists.txt)
+    # #9/AK7: no fused multiply-add, same samples as the web core and the tests (packages/audio-core/CMakeLists.txt)
     'OTHER_CFLAGS' => '$(inherited) -ffp-contract=off',
     'OTHER_CPLUSPLUSFLAGS' => '$(inherited) -ffp-contract=off',
     'HEADER_SEARCH_PATHS' => [

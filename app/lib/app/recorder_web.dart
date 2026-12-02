@@ -1,6 +1,6 @@
 // Recording in the browser (#157): the microphone through `getUserMedia` (without echo cancellation, noise
 // suppression and automatic gain, AK2) into the AudioWorklet processor «wp-mic» of the core's AudioContext,
-// from there over a MessagePort to the recording worker (core/web/wp_recorder.js). The worker runs its own
+// from there over a MessagePort to the recording worker (packages/audio-core/web/wp_recorder.js). The worker runs its own
 // instance of the WASM core: the same sound gate as natively (armed) and FLAC with 24 bits, stored piece by
 // piece in the OPFS (folder WoodshedPlayerRecordings). After the stop the library takes the file over like a
 // picked file ([take]) and it is removed there.

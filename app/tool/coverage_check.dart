@@ -1,7 +1,7 @@
 // Checks the line coverage per part against tools/coverage-min (#8).
 //
 // Usage: dart app/tool/coverage_check.dart [--root <repository>]
-// Reads app/coverage/lcov.info and core/build-cov/lcov.info (written by `make coverage-run`).
+// Reads app/coverage/lcov.info and packages/audio-core/build-cov/lcov.info (written by `make coverage-run`).
 // Exit code 0: every part with a minimum reaches it; 1: a part is below the minimum or a logic
 // file is not loaded by any test; 2: coverage data or tools/coverage-min missing.
 import 'dart:io';

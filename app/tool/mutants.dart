@@ -2,7 +2,7 @@
 // its tests (tool/mutants_test.dart). Strategy, limits and open mutants: docs/TESTS.md
 // «Mutationstests (#11)».
 //
-// - C++ core: Mull (compiler plugin and mull-runner) mutates core/src and core/web; this file reads
+// - C++ core: Mull (compiler plugin and mull-runner) mutates packages/audio-core/src and packages/audio-core/web; this file reads
 //   its reports (Mutation Testing Elements JSON) and merges the test programs.
 // - Dart logic: an own, small mutator without a new dependency. It changes one operator, literal or
 //   call in a copy of app/, runs the tests that import the file and judges the outcome.

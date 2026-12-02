@@ -174,7 +174,8 @@ List<SignatureFinding> compareSignatures(String header, String binding) {
 }
 
 void main() {
-  final header = File('../core/include/wp_core.h').readAsStringSync();
+  final header = File('../packages/audio-core/include/wp_core.h')
+      .readAsStringSync();
   final binding = File('packages/wp_core/lib/wp_core.dart').readAsStringSync();
 
   test('jede WP_API-Funktion ist angebunden', () {

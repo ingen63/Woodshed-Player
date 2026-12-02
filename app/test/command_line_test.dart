@@ -1,6 +1,6 @@
 // #140: command line of the desktop app, the app's side: finding the title to play, the armed
 // recording (with a fake recorder and a temporary library) and the local socket the program talks to.
-// Arguments, help and the program's side of the socket: core/tests/cli_tests.cpp.
+// Arguments, help and the program's side of the socket: packages/audio-core/tests/cli_tests.cpp.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

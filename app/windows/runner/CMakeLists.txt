@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.14)
 project(runner LANGUAGES CXX)
 
-# #140, #60: the command line of the core (core/src/cli.cpp) with its Windows transport, for the
+# #140, #60: the command line of the core (packages/audio-core/src/cli.cpp) with its Windows transport, for the
 # console program WoodshedPlayer.com. The core's sources keep their own warning level.
-get_filename_component(WP_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../core" ABSOLUTE)
+get_filename_component(WP_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../packages/audio-core" ABSOLUTE)
 add_library(wp_cli_win STATIC "${WP_CORE_DIR}/src/cli.cpp" "${WP_CORE_DIR}/src/cli_win.cpp")
 target_include_directories(wp_cli_win PUBLIC "${WP_CORE_DIR}/include" "${WP_CORE_DIR}/src")
 target_compile_features(wp_cli_win PUBLIC cxx_std_17)

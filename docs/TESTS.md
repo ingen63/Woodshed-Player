@@ -1,6 +1,6 @@
 # Teststrategie
 
-Gilt für die Flutter-App (`app/`) und den C++-Audio-Kern (`core/`). Das Swift-Altprojekt (`WoodshedPlayer/`,
+Gilt für die Flutter-App (`app/`) und den C++-Audio-Kern (`packages/audio-core/`). Das Swift-Altprojekt (`WoodshedPlayer/`,
 `WoodshedPlayerTests/`) bleibt, wie es ist, und wird hier nur als Plattform erwähnt. Vorbild ist das Testkonzept von
 VivaPlan.
 
@@ -15,7 +15,7 @@ VivaPlan.
 - **Ein Test prüft konkrete Werte.** Ein Test, der Code nur ausführt, zählt nicht.
 - **Tests nennen ihr Kriterium** als `#22/AK2` im Namen, im Kommentar oder im Titel einer `group(...)`.
 - **Testaudio wird erzeugt** (Sinus, Rampe, Stille, Klicks) oder ist CC0 mit Quelle. Die drei kleinen Dateien in
-  `core/tests/audio/` erzeugt `core/tools/make_test_audio.sh`. Tests berühren nie die echte Bibliothek, sondern
+  `packages/audio-core/tests/audio/` erzeugt `packages/audio-core/tools/make_test_audio.sh`. Tests berühren nie die echte Bibliothek, sondern
   arbeiten in temporären Ordnern.
 - **Oberflächentests** prüfen auf ARB-Schlüssel oder setzen die Sprache fest, nie auf die Systemsprache.
 
@@ -45,18 +45,18 @@ Bericht je neuem Test die geschützte Regel und die Änderung, die ihn fehlschla
 
 | Schicht | Wo | Was geprüft wird | Stand |
 |---|---|---|---|
-| 1 Einheiten | `app/test/*_test.dart`, `core/tests/*_tests.cpp` | Zeitformat, Bibliothek, Stempel und Zusammenführen, Metadaten, Player-Service, Metronom-Logik, Engine, Befehls-Queue, Wellenform | vorhanden |
-| 2 Audio-Referenzfälle | `core/tests/reference_tests.cpp` über die C-API, dazu `engine_tests.cpp`, `metronome_tests.cpp`, `player_tests.cpp`; im Web dieselben Fälle unter Node.js (`core/build-wasm`), Vergleich der Samples nativ ↔ Web | Offline-Rendering ohne Audiogerät: Loop-Naht, Seek und Pause, Tempo und Tonhöhe, Klickpositionen, jede Funktion von `wp_core.h` | vorhanden (#9) |
+| 1 Einheiten | `app/test/*_test.dart`, `packages/audio-core/tests/*_tests.cpp` | Zeitformat, Bibliothek, Stempel und Zusammenführen, Metadaten, Player-Service, Metronom-Logik, Engine, Befehls-Queue, Wellenform | vorhanden |
+| 2 Audio-Referenzfälle | `packages/audio-core/tests/reference_tests.cpp` über die C-API, dazu `engine_tests.cpp`, `metronome_tests.cpp`, `player_tests.cpp`; im Web dieselben Fälle unter Node.js (`packages/audio-core/build-wasm`), Vergleich der Samples nativ ↔ Web | Offline-Rendering ohne Audiogerät: Loop-Naht, Seek und Pause, Tempo und Tonhöhe, Klickpositionen, jede Funktion von `wp_core.h` | vorhanden (#9) |
 | 3 Invarianten und Zufallstests | `app/test/property/` (`property.dart`, Regressionsfälle in `regressions.json`), je Fund ein benannter Regressionstest (#127) | Eigenschaften über viele zufällige Fälle mit festem, ausgegebenem Startwert: Bibliothek, Loop-Grenzen, Zeitformat, Abgleich auf 2–4 Geräten | vorhanden (#10) |
-| 4 Robustheit und Fuzzing | `metadata_test.dart` («Unsinn»), `player_tests.cpp` (Ladefehler, abgeschnittene Dateien), `library_files_property_test.dart`, `sync_property_test.dart`, `core/tests/fuzz/` (`make fuzz`, Funde in `regressions/`, je Fund ein benannter Regressionstest, #127); alle Kerntests unter ASan/UBSan und TSan (`make sanitize`, `make sanitize-thread`) | verfälschte Dateien, libFuzzer auf Decoder und C-API, Sanitizer | vorhanden (#57, #10) |
-| 5 Golden-Dateien | `app/test/golden/` (`library.json` jeder Version: Swift alt und neu, Format 2 von #36 und #37), `golden_files_test.dart`, `core/tests/golden/metronome_positions.txt` | jede Version liest alle alten Stände; Klickpositionen des Metronoms (#9) | vorhanden (#9, #10) |
+| 4 Robustheit und Fuzzing | `metadata_test.dart` («Unsinn»), `player_tests.cpp` (Ladefehler, abgeschnittene Dateien), `library_files_property_test.dart`, `sync_property_test.dart`, `packages/audio-core/tests/fuzz/` (`make fuzz`, Funde in `regressions/`, je Fund ein benannter Regressionstest, #127); alle Kerntests unter ASan/UBSan und TSan (`make sanitize`, `make sanitize-thread`) | verfälschte Dateien, libFuzzer auf Decoder und C-API, Sanitizer | vorhanden (#57, #10) |
+| 5 Golden-Dateien | `app/test/golden/` (`library.json` jeder Version: Swift alt und neu, Format 2 von #36 und #37), `golden_files_test.dart`, `packages/audio-core/tests/golden/metronome_positions.txt` | jede Version liest alle alten Stände; Klickpositionen des Metronoms (#9) | vorhanden (#9, #10) |
 | 6 Oberfläche | Widget-Tests in `app/test/`, Oberflächentests mit echtem Kern in `app/integration_test/` (Rauchtest, Tastenkürzel, Pseudo-Sprache), Web-Tests im Chrome `app/test/web/`, Rauchtest der gebauten App `tools/smoke_app.sh`, Prüfseiten im Browser `app/tool/web_*_check.dart` | Layout je Grösse, Bedienung, Texte, Tastenkürzel, OPFS und WASM-Anbindung im Browser | vorhanden (#13) |
 | Werkzeuge | `app/tool/after_commit_hook_test.dart`, `coverage_test.dart`, `pre_push_hook_test.dart`, `mutants_test.dart` | Hook nach dem Commit, Abdeckung je Teil, `coverage-diff`, `pre-push`, Mutationswerkzeug | vorhanden (#7, #8, #11) |
 
 ## Testmatrix und QA-Abgleich
 
-Stand 27.11.2026, abgeglichen gegen `app/test/`, `app/integration_test/` und `core/tests/` (dazu die Web-Prüfungen in
-`core/web/` und `app/tool/`). «vorhanden» nennt die Datei und, wo hilfreich, den Fall; jede Lücke ist einem Issue
+Stand 27.11.2026, abgeglichen gegen `app/test/`, `app/integration_test/` und `packages/audio-core/tests/` (dazu die Web-Prüfungen in
+`packages/audio-core/web/` und `app/tool/`). «vorhanden» nennt die Datei und, wo hilfreich, den Fall; jede Lücke ist einem Issue
 zugeordnet.
 
 ### Bibliothek
@@ -73,8 +73,8 @@ zugeordnet.
 | Sortieren und Verschieben verlieren und verdoppeln keinen Titel; Speichern und Laden ergibt denselben Stand (Zufallstests) | vorhanden: `property/library_property_test.dart` (#10/AK1) | – |
 | Verfälschte `library.json` (Typwechsel, fehlende Felder, falsche Verweise, Extremwerte, abgeschnitten) ohne Absturz, mit Meldung | vorhanden: `property/library_files_property_test.dart` (#10/AK3) | – |
 | Golden-Dateien jeder Version (auch Format 2), Migration idempotent | vorhanden: `golden_files_test.dart` (#10/AK5), `property/library_files_property_test.dart` (#10/AK8) | – |
-| Anfang und Ende abschneiden: WAV und FLAC genau auf das Sample (FLAC verlustfrei, Tags bleiben), MP3 an Frame-Grenzen mit LAME-Kopf genau auf das Sample und ohne Knacken (CBR, VBR, MPEG-2, mit und ohne LAME-Kopf, ID3 bleibt), ADTS an der nächsten Frame-Grenze, mindestens 1 s | vorhanden: `core/tests/trim_tests.cpp` (#116/AK4, AK7, Testaudio `clicks3.*` aus `make_test_audio.sh`), `reference_tests` (Bytes nativ = WASM), `wp_core_web_test.mjs` (Kürzen im Browser), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` | – |
-| M4A/MP4 kürzen (#120): AAC und ALAC an Frame-Grenzen ohne neues Kodieren, Edit-List überspringt Vorlauf und Pre-Roll, Tags und Cover bleiben, `iTunSMPB` passt; moov hinter mdat, 64-Bit-Offsets, `ctts`, `sbgp`, Kapitelspur; mehrere Audiospuren, fragmentiert und beschädigt abgelehnt | vorhanden: `core/tests/trim_mp4_tests.cpp` (#120/AK2–AK5, eigener MP4-Leser vergleicht die Samples Byte für Byte; auf Apple dekodiert ExtAudioFile das Ergebnis und prüft Länge und Klicks), `reference_tests` (`trim_m4a`, Bytes nativ = WASM), `wp_core_web_test.mjs`, `web/web_core_test.dart` (#120/AK4: Chrome dekodiert das Ergebnis mit `decodeAudioData`), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` (Samen `m4a_aac`, `m4a_alac`) | – |
+| Anfang und Ende abschneiden: WAV und FLAC genau auf das Sample (FLAC verlustfrei, Tags bleiben), MP3 an Frame-Grenzen mit LAME-Kopf genau auf das Sample und ohne Knacken (CBR, VBR, MPEG-2, mit und ohne LAME-Kopf, ID3 bleibt), ADTS an der nächsten Frame-Grenze, mindestens 1 s | vorhanden: `packages/audio-core/tests/trim_tests.cpp` (#116/AK4, AK7, Testaudio `clicks3.*` aus `make_test_audio.sh`), `reference_tests` (Bytes nativ = WASM), `wp_core_web_test.mjs` (Kürzen im Browser), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` | – |
+| M4A/MP4 kürzen (#120): AAC und ALAC an Frame-Grenzen ohne neues Kodieren, Edit-List überspringt Vorlauf und Pre-Roll, Tags und Cover bleiben, `iTunSMPB` passt; moov hinter mdat, 64-Bit-Offsets, `ctts`, `sbgp`, Kapitelspur; mehrere Audiospuren, fragmentiert und beschädigt abgelehnt | vorhanden: `packages/audio-core/tests/trim_mp4_tests.cpp` (#120/AK2–AK5, eigener MP4-Leser vergleicht die Samples Byte für Byte; auf Apple dekodiert ExtAudioFile das Ergebnis und prüft Länge und Klicks), `reference_tests` (`trim_m4a`, Bytes nativ = WASM), `wp_core_web_test.mjs`, `web/web_core_test.dart` (#120/AK4: Chrome dekodiert das Ergebnis mit `decodeAudioData`), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` (Samen `m4a_aac`, `m4a_alac`) | – |
 | Gekürzter Titel: neue ID, Titel, Artist, Ordner, Playlists, Tempo bleiben, Loops verschoben, begrenzt oder entfernt, Fehler lassen den Titel unverändert (#120/AK5: mehrere Spuren, fragmentiert); Ansicht mit Wellenform, Griffen, `mm:ss.d`, Probehören, Rückfrage; M4A verfügbar, andere Dateitypen ausgegraut | vorhanden: `trim_test.dart` (#116/AK2, AK5–AK9, #120/AK1, AK5, AK6), `trim_view_test.dart` (#116/AK1–AK3, AK7, AK9, #120/AK1), `property/library_property_test.dart` (#116) | – |
 | 10'000 Titel in 500 Ordnern: Laden, Sortieren, Speichern je ≤ 1 s | vorhanden, nächtlich: `app/bench/library_bench_test.dart` (#59/AK3), `make bench` | – |
 
@@ -89,9 +89,9 @@ zugeordnet.
 | Render-Pfad ohne Speicheranforderung und ohne Sperre, Befehle aus vielen Threads | vorhanden: `engine_tests.cpp` (`renderDoesNotAllocate`, `commandsFromManyThreadsWhileRendering`, Queue-Fälle), `realtime_tests.cpp` (#57/AK4, `Player::render` mit Tempo, Loop, Metronom), `player_tests.cpp` (`controlFromSecondThreadWhileRendering`, #57/AK2) | – |
 | Wellenform (Minimum/Maximum je Abschnitt, Grenzen) | vorhanden: `waveform_tests.cpp`, `wp_waveform_ffi_test.dart`, `web_binding_test.dart` (#34/AK3) | – |
 | Seek auf t beginnt bei Sample round(t × Abtastrate); Pause und Fortsetzen ohne verlorenes Sample | vorhanden: `reference_tests.cpp` (#9/AK3, Rampe, t knapp unter und über einem halben Sample, im Stand und beim Spielen) | – |
-| Abgeschnittene oder falsche Audiodateien, Fuzzing von Decoder und C-API | vorhanden: `player_tests.cpp` (`truncatedAndWrongAudioFiles`, #10/AK3), `core/tests/fuzz/` mit Wiederholung von Korpus und Regressionsfällen in jedem Build (`fuzz_*_replay`, erreichte Befehle `fuzz_capi_reached`, #86), `make fuzz` (#10/AK4), dieselben Eingaben gegen den WASM-Kern (`make test-wasm`, `make fuzz-wasm`, #67; Funde mit `make fuzz-wasm-findings`, #88) | – |
+| Abgeschnittene oder falsche Audiodateien, Fuzzing von Decoder und C-API | vorhanden: `player_tests.cpp` (`truncatedAndWrongAudioFiles`, #10/AK3), `packages/audio-core/tests/fuzz/` mit Wiederholung von Korpus und Regressionsfällen in jedem Build (`fuzz_*_replay`, erreichte Befehle `fuzz_capi_reached`, #86), `make fuzz` (#10/AK4), dieselben Eingaben gegen den WASM-Kern (`make test-wasm`, `make fuzz-wasm`, #67; Funde mit `make fuzz-wasm-findings`, #88) | – |
 | AddressSanitizer, UBSan, ThreadSanitizer | vorhanden: `make sanitize`, `make sanitize-thread`, Selbsttest `tests/sanitizer/selftest.cpp`, Workflow `test-quality.yml` (#57) | – |
-| Lange Datei (60 min): Laden, Wellenform, Rendern, Spitzenspeicher | vorhanden, nächtlich: `core/tests/bench_tests.cpp` (`bench_long_file`, #59/AK2, Grenze #75/AK2), `make bench` | – |
+| Lange Datei (60 min): Laden, Wellenform, Rendern, Spitzenspeicher | vorhanden, nächtlich: `packages/audio-core/tests/bench_tests.cpp` (`bench_long_file`, #59/AK2, Grenze #75/AK2), `make bench` | – |
 | Lange Titel (über 5 min): Länge aus dem Dateikopf einmal reservieren, Rückfall bei `bad_alloc`, falsche Längenangabe | vorhanden: `player_tests.cpp` (`longTitleReservesHeaderLength`, #75/AK1; `longTitleWithWrongHeaderLength`, #75/AK3), nächtlich `bench_tests.cpp` (`bench_reserve_fallback`, #75/AK1) | – |
 
 ### Tempo
@@ -102,7 +102,7 @@ zugeordnet.
 | Tonhöhe bleibt, Länge = Eingabe / Rate (0,25 / 0,5 / 1,5 / 2,0) | vorhanden: `engine_tests.cpp` (`stretchKeepsPitchAndChangesLength`, `stretchIsDeterministic`, `rateChangeKeepsPositionAndSignal`, `positionFollowsRate`) | – |
 | Dieselbe Prüfung für 0,1 / 0,5 / 1,0 / 2,0 mit 1 % Toleranz; Stille bleibt Stille | vorhanden: `reference_tests.cpp` (#9/AK4, #9/AK1) | – |
 | Klang gegen AVAudioUnitTimePitch | vorhanden, von Hand (Hörvergleich, nicht automatisierbar): `tools/hoervergleich.sh` | – |
-| Rechenzeit je Puffer ≤ 50 % des Echtzeitbudgets | vorhanden, nächtlich: `core/tests/bench_tests.cpp` (`bench_stretch`, #59/AK1), `make bench` | – |
+| Rechenzeit je Puffer ≤ 50 % des Echtzeitbudgets | vorhanden, nächtlich: `packages/audio-core/tests/bench_tests.cpp` (`bench_stretch`, #59/AK1), `make bench` | – |
 
 ### Loop
 
@@ -130,7 +130,7 @@ zugeordnet.
 | Klicks sampelgenau ohne Drift, Betonung je Taktart, Unterteilungen, Lautstärke ohne Knacken | vorhanden: `metronome_tests.cpp` (`beatsAreSampleExactWithoutDrift`, `accentsPerMeter`, `subdivisionsAndQuieterSubClicks`, `volumeChangeWithoutCrackle`) | – |
 | Steigerung nach Takten und nach Zeit (#23), Wechsel der Betriebsart | vorhanden: `metronome_tests.cpp` (`ramp*`, `timedRamp*`, `switchingModes`), `metronome_test.dart` (#23) | – |
 | Einstellungen, Tap-Tempo, Kürzel, nie gleichzeitig mit dem Titel | vorhanden: `metronome_test.dart` (#3/AK20) | – |
-| 120 BPM bei 44,1 kHz: 22 050 Samples Abstand über 5 min; Betonung, Nebenakzent (6/8), Unterteilungen an den berechneten Stellen; Positionen eines festen Ablaufs als Golden-Datei | vorhanden: `reference_tests.cpp` (#3/AK7–AK10, #9/AK5, Klicks aus der Ausgabe erkannt), `core/tests/golden/metronome_positions.txt` | – |
+| 120 BPM bei 44,1 kHz: 22 050 Samples Abstand über 5 min; Betonung, Nebenakzent (6/8), Unterteilungen an den berechneten Stellen; Positionen eines festen Ablaufs als Golden-Datei | vorhanden: `reference_tests.cpp` (#3/AK7–AK10, #9/AK5, Klicks aus der Ausgabe erkannt), `packages/audio-core/tests/golden/metronome_positions.txt` | – |
 | Wechsel der Unterteilung an der Schlaggrenze überspringt keinen Schlag | vorhanden: `metronome_tests.cpp` (`subdivisionChangeKeepsBeat`, #3/AK10, gefunden mit #9) | – |
 | Taktart und Unterteilung wechseln gleichzeitig mitten im Schlag (#70): Liegt der laufende Schlag ausserhalb der neuen Taktart, klingt er aus (seine restlichen Klicks in der neuen Unterteilung, als Unterteilung dieses Schlags), der nächste Schlag ist die betonte Eins eines neuen Takts. Liegt er innerhalb, zählt der Takt weiter (#3/AK10). Die Taktart setzt den Zähler nur an einer Schlaggrenze zurück | vorhanden: `reference_tests.cpp` (#70/AK2, #70/AK3, nativ und WASM), `metronome_tests.cpp` (`meterAndSubdivisionChangeMidBeat`, Takt und Schlag) | #70 |
 
@@ -151,8 +151,8 @@ zugeordnet.
 
 | Regel / Fall | Abgleich | Issue |
 |---|---|---|
-| Kern als WebAssembly: dieselben `ctest`-Fälle unter Node.js | vorhanden: `core/build-wasm` (`make test-wasm`), `core/web/web.cmake` | – |
-| `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `core/web/wp_core_web_test.mjs` (#33) | – |
+| Kern als WebAssembly: dieselben `ctest`-Fälle unter Node.js | vorhanden: `packages/audio-core/build-wasm` (`make test-wasm`), `packages/audio-core/web/web.cmake` | – |
+| `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `packages/audio-core/web/wp_core_web_test.mjs` (#33) | – |
 | Dart-Anbindung per bedingtem Import, Wellenform im Browser | vorhanden: `web_binding_test.dart` (#34) | – |
 | Auslieferung auf GitHub Pages, Service Worker für COOP/COEP | vorhanden: `web_hosting_test.dart` (#41) | – |
 | Im echten Browser: Position, Pegel, Tempo, Loop, Metronom, Laden ohne Aussetzer, OPFS | automatisch: `app/test/web/web_core_test.dart`, `web_storage_test.dart` (#13/AK4, Laden, Play/Pause, Tempo, Loop, Metronom, OPFS); Pegel und Aussetzer weiter von Hand: `app/tool/web_core_check.sh`, `app/tool/web_store_check.sh` (#34, #35, #42) | – |
@@ -160,7 +160,7 @@ zugeordnet.
 | `flutter build web` und `flutter test --platform chrome` bei jedem Push mit Web-Änderung | vorhanden: Job `web` in `test-quality.yml`, `make test-web` (#13/AK4); die Web-App wird dort nur einmal gebaut, im Release-Modus in `make test-web-start` (#83) | – |
 | Content-Security-Policy mit erlaubten Hosts | vorhanden: `app/web/index.html`, `app/tool/network_free_test.dart` (#58/AK4), im Browser von Hand geprüft | – |
 | Gebaute Web-App startet ohne gescheiterte Anfrage, ohne fremde Hosts und ohne Konsolenfehler (fremde Hosts im Test nicht erreichbar, also wie offline), auch mit CJK- und Emoji-Titeln in der Bibliothek | vorhanden: `make test-web-start` (auch am Ende von `make test-web`), `app/tool/web_start_check.dart`, Tests `web_start_check_test.dart` (#72, #82) | – |
-| Web-Audio auf iPhone und Android | vorhanden unter Node.js: `core/web/w0_test.mjs`; Lücke: auf echten Geräten nur von Hand | #32 |
+| Web-Audio auf iPhone und Android | vorhanden unter Node.js: `packages/audio-core/web/w0_test.mjs`; Lücke: auf echten Geräten nur von Hand | #32 |
 
 ### Abgleich/Sync
 
@@ -217,15 +217,15 @@ zugeordnet.
 
 | Regel / Fall | Abgleich | Issue |
 |---|---|---|
-| Formatierung `dart format` und `clang-format`, `make format-check` | vorhanden: `Makefile`, `core/.clang-format` (#7) | – |
-| Warnungen sind Fehler: strenge Dart-Analyse, `-Wall -Wextra -Werror`, `clang-tidy` | vorhanden: `app/analysis_options.yaml`, `core/CMakeLists.txt`, `core/.clang-tidy` (#7) | – |
+| Formatierung `dart format` und `clang-format`, `make format-check` | vorhanden: `Makefile`, `packages/audio-core/.clang-format` (#7) | – |
+| Warnungen sind Fehler: strenge Dart-Analyse, `-Wall -Wextra -Werror`, `clang-tidy` | vorhanden: `app/analysis_options.yaml`, `packages/audio-core/CMakeLists.txt`, `packages/audio-core/.clang-tidy` (#7) | – |
 | GitHub-Workflows ohne Fund von `actionlint` (mit ShellCheck), in `make lint` und im Job `checks` | vorhanden: `make lint-workflows`, `test_quality_workflow_test.dart` mit Gegenprobe (#64) | – |
 | Hook nach dem Commit mit eigenen Tests | vorhanden: `app/tool/after_commit_hook_test.dart` (#7/AK7) | – |
 | Abdeckung je Teil mit Untergrenze, `coverage-diff`, `pre-push` mit eigenen Tests | vorhanden: `tools/coverage-min`, `tools/git-hooks/pre-push`, `app/tool/coverage_test.dart`, `app/tool/pre_push_hook_test.dart` (#8) | – |
-| C-API (`player.cpp`) über die geteilte Bibliothek: Nullzeiger, Laden, Seek, Tempo, Loop, Wellenform, Metronom, Aufnahme im Ruhezustand | vorhanden: `core/tests/capi_tests.cpp` (#8) | – |
+| C-API (`player.cpp`) über die geteilte Bibliothek: Nullzeiger, Laden, Seek, Tempo, Loop, Wellenform, Metronom, Aufnahme im Ruhezustand | vorhanden: `packages/audio-core/tests/capi_tests.cpp` (#8) | – |
 | Dart-Anbindung (`wp_core.dart`) gegen `wp_core.h`: jede Funktion gebunden, Rückgabe- und Parametertypen gleich (`int`→`Int32`, `long long`→`Int64`, `float`→`Float`, …), unbekannte Typen scheitern mit Funktionsnamen, ohne gebauten Kern | vorhanden: `app/test/ffi_coverage_test.dart` (#15/AK3, #100) | – |
-| Gerätehülle (`player.cpp`) von innen auf dem Null-Gerät: Meldungen von miniaudio, Neustart des Geräts, Metronom über die C-API | vorhanden: `core/tests/device_tests.cpp` (#61) | – |
-| Mutationstests: Kern mit Mull, Dart-Logik mit eigenem Werkzeug, `make mutants`, `make mutants-diff`, Job `mutants-diff` | vorhanden: `app/tool/mutants*.dart`, `core/tests/mutants/`, `tools/mutants-exclude.txt` (#11); kein offener Mutant mehr (#61, Abschnitt «Mutationstests (#11)») | – |
+| Gerätehülle (`player.cpp`) von innen auf dem Null-Gerät: Meldungen von miniaudio, Neustart des Geräts, Metronom über die C-API | vorhanden: `packages/audio-core/tests/device_tests.cpp` (#61) | – |
+| Mutationstests: Kern mit Mull, Dart-Logik mit eigenem Werkzeug, `make mutants`, `make mutants-diff`, Job `mutants-diff` | vorhanden: `app/tool/mutants*.dart`, `packages/audio-core/tests/mutants/`, `tools/mutants-exclude.txt` (#11); kein offener Mutant mehr (#61, Abschnitt «Mutationstests (#11)») | – |
 | Übersichtsseite Testqualität: vier Schichten mit Status, Zuordnung `#nn/AKn`, Verlauf, «keine Daten» | vorhanden: `make report`, `app/tool/report/` mit `report_test.dart`, Artefakt `test-quality-report` im Job `checks` (#12) | – |
 | Laufzeitgrenze je Dart-Test (Logik 0,25 s, Widget 2 s), Begründung `// slow: <Grund>`, Hinweis auf der Übersichtsseite und in der Zusammenfassung des Jobs `checks` | vorhanden: `app/tool/slow_tests.dart` mit `slow_tests_test.dart` (#128) | – |
 | Release Notes in beiden Sprachen (`tools/changelog.py check`, `make test-changelog`, Job `checks`), Pakete mit Prüfung von Version, Tag, Universal-Binärdateien, Signatur und Lizenztexten (`tools/package.sh`), Release-Workflow | vorhanden: `app/tool/release_test.dart`, `.github/workflows/release.yml` (#139); der Lauf beim Tag-Push nur auf GitHub | – |
@@ -236,17 +236,17 @@ zugeordnet.
 ```sh
 make test           # Kern (ctest), App (flutter test) und die Tests der Werkzeuge
 make test-wasm      # Kern unter Node.js (Emscripten), Referenzfälle gegen die Samples des nativen Laufs
-make test-core-debug  # Kerntests im Debug-Build (core/build-debug), gleiche Toleranzen wie Release
-make sanitize       # Kerntests mit AddressSanitizer und UBSan (core/build-asan)
-make sanitize-thread  # Kerntests mit ThreadSanitizer (core/build-tsan)
+make test-core-debug  # Kerntests im Debug-Build (packages/audio-core/build-debug), gleiche Toleranzen wie Release
+make sanitize       # Kerntests mit AddressSanitizer und UBSan (packages/audio-core/build-asan)
+make sanitize-thread  # Kerntests mit ThreadSanitizer (packages/audio-core/build-tsan)
 make fuzz           # libFuzzer mit ASan/UBSan auf Decoder und C-API, FUZZ_SECONDS je Ziel (Vorgabe 60)
 make fuzz-wasm      # Regressionen, Startkorpus und gewachsener Korpus von make fuzz gegen den WASM-Kern (#67)
-make fuzz-wasm-findings # die Funde von make fuzz (core/build-fuzz/artifacts/) einzeln gegen den WASM-Kern (#88)
+make fuzz-wasm-findings # die Funde von make fuzz (packages/audio-core/build-fuzz/artifacts/) einzeln gegen den WASM-Kern (#88)
 make property       # Zufallstests der App mit PROPERTY_CASES Fällen und Startwert PROPERTY_SEED
 make coverage       # alle Tests mit Abdeckung, Prüfung je Teil gegen tools/coverage-min
 make coverage-diff  # Abdeckung der seit BASE geänderten Zeilen (Vorgabe origin/main), ein Hinweis
 make network-free   # kein Netzwerkcode ausserhalb der Anbietermodule, Sperrliste, Kern, CSP (#58)
-make format         # dart format (app/) und clang-format (core/, ohne third_party)
+make format         # dart format (app/) und clang-format (packages/audio-core/, ohne third_party)
 make format-check   # schlägt fehl, wenn eine Datei nicht formatiert ist
 make lint           # flutter analyze (streng), C++ mit -Werror, clang-tidy
 make test-ui        # Oberflächentests mit echtem Kern auf macOS; ohne Audiogerät WP_AUDIO_BACKEND=null
@@ -282,16 +282,16 @@ CI-Job, der die Ressource hat, setzt eine Variable den Test auf Pflicht; fehlt d
 
 | Variable | Ressource | Tests | Job (`test-quality.yml`) |
 |---|---|---|---|
-| `WP_MACOS_CORE_REQUIRED` | macOS mit gebautem Kern `core/build/libwp_core.dylib` | `app/test/wp_trim_ffi_test.dart`, `app/test/wp_waveform_ffi_test.dart` | `macos` (nächtlich): baut `wp_core` und führt beide Tests aus |
+| `WP_MACOS_CORE_REQUIRED` | macOS mit gebautem Kern `packages/audio-core/build/libwp_core.dylib` | `app/test/wp_trim_ffi_test.dart`, `app/test/wp_waveform_ffi_test.dart` | `macos` (nächtlich): baut `wp_core` und führt beide Tests aus |
 | `WP_AUDIO_DEVICE_REQUIRED` | ein Audiogerät, auch das Null-Gerät (`WP_AUDIO_BACKEND=null`) | `app/test/wp_waveform_ffi_test.dart`; im Kern `capi_tests.cpp` (`pathEndingInDot`, `loadAndTransport`) | `macos` für die FFI-Tests (Null-Gerät). Die Linux-Runner haben kein Gerät: `capi_tests` überspringt dort die Ladefälle, `capi_null_backend_tests` prüft sie auf dem Null-Gerät |
 | `WP_PYTHON_REQUIRED` | `python3` für den Bau der Website und die Release Notes | `app/test/about_test.dart` (#50), `app/test/web_hosting_test.dart` (#41), `app/tool/release_test.dart` (#139) | `checks` |
 | `WP_ACTIONLINT_REQUIRED` | `actionlint` (`ACTIONLINT` oder im `PATH`) | `app/test/test_quality_workflow_test.dart` (#64/AK4) | `checks` |
-| `WP_LAME_REQUIRED` | der MP3-Encoder LAME aus `tools/build-lame.sh` (`local/lame/`) oder `WP_LAME_PATH` (#141) | `core/tests/mp3_export_tests.cpp`, `app/test/mp3_ffi_test.dart` | `checks` (Linux, Kern) und `macos` (FFI): bauen LAME vorher mit `tools/build-lame.sh` |
+| `WP_LAME_REQUIRED` | der MP3-Encoder LAME aus `tools/build-lame.sh` (`local/lame/`) oder `WP_LAME_PATH` (#141) | `packages/audio-core/tests/mp3_export_tests.cpp`, `app/test/mp3_ffi_test.dart` | `checks` (Linux, Kern) und `macos` (FFI): bauen LAME vorher mit `tools/build-lame.sh` |
 | `WP_WINDOWS_REQUIRED` | Windows: echte Dateien mit Laufwerk, Backslash, UNC-Pfad (`\\localhost\C$\…`) und Umlauten (#60/AK4) | `app/test/windows_paths_test.dart` | `windows` (nächtlich) |
-| `WP_OPTIMIZED_BUILD_REQUIRED` | optimierter Build ohne Sanitizer für die Zeitgrenzen (`core/tests/test_timing.hpp`) | `core/tests/bench_tests.cpp`, ebenso gemeldet von `engine_tests.cpp` und `waveform_tests.cpp` | `bench` (`make bench`, Release) |
+| `WP_OPTIMIZED_BUILD_REQUIRED` | optimierter Build ohne Sanitizer für die Zeitgrenzen (`packages/audio-core/tests/test_timing.hpp`) | `packages/audio-core/tests/bench_tests.cpp`, ebenso gemeldet von `engine_tests.cpp` und `waveform_tests.cpp` | `bench` (`make bench`, Release) |
 
 Die Hilfsfunktionen: `app/test/required_resource.dart` (`needs`, am Anfang des Testkörpers) und
-`core/tests/test_required.hpp` (`wptest::needs`). Geprüft werden sie in `app/test/required_resource_test.dart` und
+`packages/audio-core/tests/test_required.hpp` (`wptest::needs`). Geprüft werden sie in `app/test/required_resource_test.dart` und
 `capi_tests.cpp` (`requiredVariable`): Pflicht ohne Ressource ergibt einen Fehler, ein ungültiger Wert wird abgewiesen.
 `test_quality_workflow_test.dart` prüft, dass die Jobs die Variablen auf `1` setzen.
 
@@ -303,15 +303,15 @@ Fälle ohne eigenen `operator new` unter ThreadSanitizer (#101, `player_tests.cp
 
 - **Dart:** `dart format` mit Standardbreite 80 für alle Dart-Dateien unter `app/`, ausser den von `gen-l10n` erzeugten
   `app/lib/l10n/app_localizations*.dart`.
-- **C/C++/Objective-C++:** `clang-format`, Stil LLVM mit 100 Spalten (`core/.clang-format`), für `core/src`,
-  `core/include`, `core/tests`, `core/tools` und `core/web`. `core/third_party/` wird nie formatiert.
+- **C/C++/Objective-C++:** `clang-format`, Stil LLVM mit 100 Spalten (`packages/audio-core/.clang-format`), für `packages/audio-core/src`,
+  `packages/audio-core/include`, `packages/audio-core/tests`, `packages/audio-core/tools` und `packages/audio-core/web`. `packages/audio-core/third_party/` wird nie formatiert.
 - **Dart-Analyse:** `flutter_lints` plus `strict-casts`, `strict-inference` und `strict-raw-types` in
   `app/analysis_options.yaml` und `app/packages/wp_core/analysis_options.yaml`. `flutter analyze` schlägt bei jedem
   Fund fehl, auch bei Hinweisen.
-- **C++-Warnungen:** `-Wall -Wextra -Werror` für die eigenen Ziele (`wp_strict_warnings` in `core/CMakeLists.txt`,
-  im Web-Zweig `core/web/web.cmake`). Bibliotheken aus `third_party` werden ohne diese Schalter übersetzt, ihre
+- **C++-Warnungen:** `-Wall -Wextra -Werror` für die eigenen Ziele (`wp_strict_warnings` in `packages/audio-core/CMakeLists.txt`,
+  im Web-Zweig `packages/audio-core/web/web.cmake`). Bibliotheken aus `third_party` werden ohne diese Schalter übersetzt, ihre
   Header als `SYSTEM` eingebunden. Abschalten nur zur Fehlersuche: `-DWP_STRICT_WARNINGS=OFF`.
-- **clang-tidy:** schlanke Auswahl in `core/.clang-tidy` (`bugprone-*`, `clang-analyzer-*`, `performance-*` und
+- **clang-tidy:** schlanke Auswahl in `packages/audio-core/.clang-tidy` (`bugprone-*`, `clang-analyzer-*`, `performance-*` und
   einzelne weitere), jeder Fund ist ein Fehler. Abgeschaltete Prüfungen stehen dort mit Begründung; einzelne
   Ausnahmen im Code nur als `NOLINT(<Prüfung>)` mit Begründung.
 - **GitHub-Workflows** (#64): `make lint` ruft `make lint-workflows`, also `actionlint` über alle Dateien in
@@ -332,7 +332,7 @@ ein Test zählt nur, wenn er konkrete Werte prüft (siehe Grundsatz).
 
 | Teil | Dateien | Messung | Untergrenze |
 |---|---|---|---|
-| C++-Kern | `core/src/`, `core/include/` | `llvm-cov` über alle `ctest`-Programme und die geteilte Bibliothek `libwp_core` (Build `core/build-cov`, Release mit `-DWP_COVERAGE=ON`) | ja |
+| C++-Kern | `packages/audio-core/src/`, `packages/audio-core/include/` | `llvm-cov` über alle `ctest`-Programme und die geteilte Bibliothek `libwp_core` (Build `packages/audio-core/build-cov`, Release mit `-DWP_COVERAGE=ON`) | ja |
 | Dart-Logik | `app/lib/` ohne die drei folgenden Gruppen | `flutter test --coverage` | ja |
 | Dart-Oberfläche | `app/lib/ui/`, `app/lib/main.dart` und jede Datei, die ein Widget oder einen `State` deklariert (z. B. `metronome_panel.dart`) | `flutter test --coverage` | nein, nur ausgewiesen |
 | Dart nur fürs Web | `*_web.dart` und Dateien mit `package:web` oder `dart:js_interop` | nicht messbar, nur aufgelistet | nein |
@@ -345,7 +345,7 @@ muss sie für sich erreichen. Eine Datei der Dart-Logik, die kein Test lädt, l�
 Konstanten, z. B. `app_info.dart`).
 
 **Ablauf.** `make coverage-run` führt alle Tests mit Abdeckung aus (`app/coverage/lcov.info`,
-`core/build-cov/lcov.info`, dazu die Tests der Werkzeuge), `make coverage` prüft danach je Teil. `make coverage-diff`
+`packages/audio-core/build-cov/lcov.info`, dazu die Tests der Werkzeuge), `make coverage` prüft danach je Teil. `make coverage-diff`
 (Basis `BASE=<Commit>`, Vorgabe `origin/main`) zeigt, welcher Anteil der seit der Basis geänderten ausführbaren Zeilen
 (Commits und Arbeitsbaum) von Tests ausgeführt wird, mit den nicht abgedeckten Zeilen; ein Hinweis, keine Sperre.
 
@@ -372,7 +372,7 @@ Repository mit `core.hooksPath`.
 **Stand** 19.11.2026 (`make coverage`): C++-Kern **80,8 %** (1065 von 1318 Zeilen), Dart-Logik **90,3 %** (1754 von
 1943), Dart-Oberfläche 95,1 % (2093 von 2200, ohne Untergrenze). Im Kern: `engine.cpp` 99,2 %, `metronome.cpp`
 96,3 %, `waveform.cpp` 100 %, `player_core.cpp` 90,2 %, C-API `player.cpp` 90,1 % (vor #8 ohne Test: 0 %),
-Aufnahme `recorder_mac.mm` 20,9 %. Für #8 neu: `core/tests/capi_tests.cpp` und Fälle für nicht lesbare Dateien,
+Aufnahme `recorder_mac.mm` 20,9 %. Für #8 neu: `packages/audio-core/tests/capi_tests.cpp` und Fälle für nicht lesbare Dateien,
 WAV ohne Frames, Wellenform ohne Audio und Play ohne Titel.
 
 **Ausnahmen und Grenzen der Messung** (nichts davon wird aus einem Teil mit Untergrenze herausgerechnet, ausser wo
@@ -404,20 +404,20 @@ genannt):
 
 ## Sanitizer und Echtzeitsicherheit (#57)
 
-**Läufe.** Der Schalter `WP_SANITIZE` in `core/CMakeLists.txt` (Liste für `-fsanitize`) instrumentiert alle Ziele
-eines Builds, auch die Bibliotheken aus `core/third_party/`, und setzt für jeden `ctest`-Fall die Optionen der
+**Läufe.** Der Schalter `WP_SANITIZE` in `packages/audio-core/CMakeLists.txt` (Liste für `-fsanitize`) instrumentiert alle Ziele
+eines Builds, auch die Bibliotheken aus `packages/audio-core/third_party/`, und setzt für jeden `ctest`-Fall die Optionen der
 Sanitizer (`halt_on_error=1`, `-fno-sanitize-recover=all`). Jeder Fund beendet das Testprogramm mit einem Fehlercode
-und lässt den Lauf scheitern. Die Builds liegen in eigenen Ordnern, `core/build` bleibt unberührt:
+und lässt den Lauf scheitern. Die Builds liegen in eigenen Ordnern, `packages/audio-core/build` bleibt unberührt:
 
 | Ziel | Build | Sanitizer | Workflow `test-quality.yml` (Linux) |
 |---|---|---|---|
-| `make sanitize` | `core/build-asan`, Debug | AddressSanitizer, UndefinedBehaviorSanitizer; unter Linux mit LeakSanitizer | Job `sanitize`: bei jedem Push auf `main` mit Änderung in `core/` (oder an `Makefile`, Workflow), von Hand startbar |
-| `make sanitize-thread` | `core/build-tsan`, Debug | ThreadSanitizer | Job `sanitize-thread`: nächtlich, nur wenn `main` seit dem letzten erfolgreichen Nachtlauf einen neuen Commit hat; von Hand startbar |
-| `make test-core-debug` | `core/build-debug`, Debug | – | – (#13) |
-| `make test-core` | `core/build`, Release | – | – (#13) |
+| `make sanitize` | `packages/audio-core/build-asan`, Debug | AddressSanitizer, UndefinedBehaviorSanitizer; unter Linux mit LeakSanitizer | Job `sanitize`: bei jedem Push auf `main` mit Änderung in `packages/audio-core/` (oder an `Makefile`, Workflow), von Hand startbar |
+| `make sanitize-thread` | `packages/audio-core/build-tsan`, Debug | ThreadSanitizer | Job `sanitize-thread`: nächtlich, nur wenn `main` seit dem letzten erfolgreichen Nachtlauf einen neuen Commit hat; von Hand startbar |
+| `make test-core-debug` | `packages/audio-core/build-debug`, Debug | – | – (#13) |
+| `make test-core` | `packages/audio-core/build`, Release | – | – (#13) |
 
 Lokal laufen sie auf macOS mit Apple-Clang, im Workflow unter Linux mit Clang. Der Selbsttest
-`core/tests/sanitizer/selftest.cpp` enthält je Sanitizer einen absichtlichen Fehler (Pufferüberlauf,
+`packages/audio-core/tests/sanitizer/selftest.cpp` enthält je Sanitizer einen absichtlichen Fehler (Pufferüberlauf,
 Ganzzahlüberlauf, Wettlauf); `expect_finding.cmake` verlangt Meldung und Fehlercode. Er beweist, dass ein Fund die
 Tests wirklich scheitern lässt. Der Wettlauf hat einen festen Ablauf (#63): Die beiden Threads schreiben nacheinander,
 abgestimmt über `relaxed`-Atomics, die für TSan keine Ordnung herstellen. So meldet TSan ihn auch unter Last in jedem
@@ -431,10 +431,10 @@ Hintergrund) die Wiedergabe, während gerendert wird.
 **Debug und Release (AK3).** Alle Kerntests laufen in Debug (`make test-core-debug`, auch die Sanitizer-Builds) und in
 Release (`make test-core`) mit denselben Fällen und denselben Toleranzen; es gibt keine Toleranz je Build. Nur die
 Zeitgrenzen (Wellenform in 200 ms, 1001 Seeks in 50 ms) prüfen ausschliesslich optimierte Builds ohne Sanitizer
-(`core/tests/test_timing.hpp`). Die Referenzfälle und die Golden-Datei aus #9 (`reference_tests`, `reference_api_coverage`) sind
+(`packages/audio-core/tests/test_timing.hpp`). Die Referenzfälle und die Golden-Datei aus #9 (`reference_tests`, `reference_api_coverage`) sind
 `ctest`-Fälle und laufen damit ohne weitere Einrichtung in allen vier Builds mit denselben Toleranzen.
 
-**Echtzeitsicherheit (AK4).** `core/tests/realtime_tests.cpp` rendert über `Player::render` (das ruft der Callback des
+**Echtzeitsicherheit (AK4).** `packages/audio-core/tests/realtime_tests.cpp` rendert über `Player::render` (das ruft der Callback des
 Audiogeräts) mit Tempo 0,75, 1,5, 0,5 und 1,25, Loop, Metronom mit Taktart, Unterteilung und Steigerung, Seek,
 Lautstärke und Titelwechsel und zählt im Render-Thread jede Speicheranforderung und -freigabe (alle ersetzbaren
 `operator new`/`delete`) und, unter Linux mit glibc ohne Sanitizer, zusätzlich `malloc`, `calloc`, `realloc`, `free`,
@@ -443,31 +443,31 @@ dass der Zähler Anforderungen und Sperren sieht. Die geteilten Atomics müssen 
 Grenze: Auf macOS lassen sich `malloc` und Sperren aus dem Testprogramm nicht abfangen; dort zählen nur `operator new`
 und `delete`, den Rest prüft der Linux-Lauf.
 
-**Fuzzing (AK5).** Die Fuzz-Ziele aus #10 bauen mit `make fuzz` in `core/build-fuzz` mit
+**Fuzzing (AK5).** Die Fuzz-Ziele aus #10 bauen mit `make fuzz` in `packages/audio-core/build-fuzz` mit
 `-DWP_SANITIZE=address,undefined -DWP_FUZZ=ON`: aller Code des Builds mit `-fsanitize=fuzzer-no-link` (Abdeckung für
 libFuzzer), die Fuzz-Programme zusätzlich mit `-fsanitize=fuzzer`; jeder Fund von ASan oder UBSan beendet den Lauf
 (Abschnitt «Zufallstests, Robustheit, Fuzzing und Golden-Dateien»).
 
-**Unterdrückungen (AK6).** In `core/tests/sanitizer/` liegen `ubsan.supp`, `tsan.supp` und `lsan.supp`. Jeder Eintrag
+**Unterdrückungen (AK6).** In `packages/audio-core/tests/sanitizer/` liegen `ubsan.supp`, `tsan.supp` und `lsan.supp`. Jeder Eintrag
 braucht darüber einen Kommentar mit Meldung, Grund und Issue und steht in der folgenden Liste. Funde in
-`core/third_party/` werden gemeldet und unterdrückt, nicht dort behoben.
+`packages/audio-core/third_party/` werden gemeldet und unterdrückt, nicht dort behoben.
 
 | Sanitizer | Eintrag | Grund | Issue |
 |---|---|---|---|
-| UBSan, nur Mutationsbau | `-fno-sanitize=pointer-overflow` für `wp_miniaudio` (`core/CMakeLists.txt`), keine Datei in `*.supp` | miniaudio rechnet `ma_offset_ptr(NULL, 0)`, wenn ein Wandler keinen Heap braucht (`miniaudio.h:56323`). In C17 ist `NULL + 0` undefiniert, ab C2y definiert; clang-18 meldet es, neueres clang (Apple clang 21, clang 23, das Standard-clang von Ubuntu 26.04) nicht mehr. Die Prüfung entfällt nur für diese fremde Übersetzungseinheit; der eigene Code bleibt voll geprüft. Eine Unterdrückungsdatei wirkt nicht, weil alle Prüfungen mit `-fno-sanitize-recover=all` abbrechen. | #103 |
+| UBSan, nur Mutationsbau | `-fno-sanitize=pointer-overflow` für `wp_miniaudio` (`packages/audio-core/CMakeLists.txt`), keine Datei in `*.supp` | miniaudio rechnet `ma_offset_ptr(NULL, 0)`, wenn ein Wandler keinen Heap braucht (`miniaudio.h:56323`). In C17 ist `NULL + 0` undefiniert, ab C2y definiert; clang-18 meldet es, neueres clang (Apple clang 21, clang 23, das Standard-clang von Ubuntu 26.04) nicht mehr. Die Prüfung entfällt nur für diese fremde Übersetzungseinheit; der eigene Code bleibt voll geprüft. Eine Unterdrückungsdatei wirkt nicht, weil alle Prüfungen mit `-fno-sanitize-recover=all` abbrechen. | #103 |
 
 **Grenzen.** LeakSanitizer gibt es mit ASan auf macOS nicht; Lecks prüft nur der Linux-Lauf. `capi_tests` öffnet ein
 echtes Audiogerät; ohne Gerät (Linux-Runner) überspringt er die Ladefälle mit Grund (#125), der Callback des Geräts läuft dann nicht
 unter den Sanitizern. Unter TSan ersetzen die Testprogramme `operator new`/`delete` nicht (#101,
-`core/tests/replace_new.hpp`): Die TSan-Laufzeit bringt eigene mit, unter Linux statisch gelinkt. Dort entfallen die
+`packages/audio-core/tests/replace_new.hpp`): Die TSan-Laufzeit bringt eigene mit, unter Linux statisch gelinkt. Dort entfallen die
 Prüfungen, die eigene Operatoren brauchen: Zählen der Reservierungen im Audio-Thread (`engine_tests`,
 `realtime_tests`), fehlschlagende und grösste Reservierung (`player_tests`), die Bench-Fälle mit Speicherlimit
 (`bench_tests` bricht unter TSan mit Hinweis ab). Sie laufen im normalen Build und unter ASan/UBSan.
 
 ## Audio-Referenzfälle (#9)
 
-`core/tests/reference_tests.cpp` rendert offline, ohne Audiogerät, über die C-API von `wp_core.h`. Gerendert wird
-mit dem Offline-Kern `wp_core_offline` (`core/tests/reference.cmake`): `core/web/wp_core_web.cpp`, dieselbe Quelle
+`packages/audio-core/tests/reference_tests.cpp` rendert offline, ohne Audiogerät, über die C-API von `wp_core.h`. Gerendert wird
+mit dem Offline-Kern `wp_core_offline` (`packages/audio-core/tests/reference.cmake`): `packages/audio-core/web/wp_core_web.cpp`, dieselbe Quelle
 wie der Kern im Browser, dazu das Laden per Pfad (`WP_WEB_FILES`, nur wo es Dateisystem und Threads gibt) und
 `recorder_stub.cpp`. Der Kern der App (`player.cpp`) ist dieselbe dünne Hülle um `wp::Player` plus Audiogerät; ihn
 prüft `capi_tests.cpp`. Jeder Fall leitet den Erwartungswert im Kommentar her und nennt `#9/AKn`, Metronom-Fälle
@@ -487,19 +487,19 @@ zusätzlich `#3/AKn`.
 das erste Sample ungleich 0 nach mindestens 64 stillen Samples minus 1, die Art folgt aus der Frequenz (Nulldurchgänge
 in 1500 Samples: 1600 / 1250 / 1000 / 700 Hz).
 
-**Golden-Datei.** `core/tests/golden/metronome_positions.txt` hält Position und Art jedes Klicks eines festen
+**Golden-Datei.** `packages/audio-core/tests/golden/metronome_positions.txt` hält Position und Art jedes Klicks eines festen
 Ablaufs (4/4, Wechsel auf 6/8 mit Triolen, 3/4 mit Achteln bei 90 BPM, Steigerung nach Takten, Steigerung nach Zeit,
 Stopp). Die ersten 14 Klicks leitet der Fall zusätzlich von Hand her. Nach einer gewollten Änderung neu schreiben und
 den Diff prüfen:
 
 ```sh
-GOLDEN_UPDATE=1 core/build/reference_tests
+GOLDEN_UPDATE=1 packages/audio-core/build/reference_tests
 ```
 
-**Vertrag nativ ↔ Web (AK7).** Derselbe Quelltext läuft nativ (`ctest` in `core/build`, `build-debug`, `build-asan`,
-`build-tsan`) und als WebAssembly unter Node.js (`core/build-wasm`). Der native Lauf schreibt jede aufgezeichnete
+**Vertrag nativ ↔ Web (AK7).** Derselbe Quelltext läuft nativ (`ctest` in `packages/audio-core/build`, `build-debug`, `build-asan`,
+`build-tsan`) und als WebAssembly unter Node.js (`packages/audio-core/build-wasm`). Der native Lauf schreibt jede aufgezeichnete
 Ausgabe nach `reference_native.bin` im eigenen Build-Ordner (`--dump`); der WASM-Lauf vergleicht mit
-`core/build/reference_native.bin` (`--compare`, Toleranz 1e-6, die gestreckten Tempo-Fälle 5e-2, siehe unten, CMake-Variable `WP_REFERENCE_DUMP`) und verlangt, dass
+`packages/audio-core/build/reference_native.bin` (`--compare`, Toleranz 1e-6, die gestreckten Tempo-Fälle 5e-2, siehe unten, CMake-Variable `WP_REFERENCE_DUMP`) und verlangt, dass
 jede native Ausgabe auch dort entsteht. `make test-wasm` rendert den nativen Stand vorher (`make reference-native`,
 danach `make test-wasm-compare`). Im Workflow läuft derselbe Ablauf bei jedem Push mit Änderung am Kern im Job
 `contract` (#77), auf Linux mit Emscripten 7.0.0 (`EMSDK_VERSION`, dieselbe Version wie lokal mit Homebrew
@@ -507,13 +507,13 @@ danach `make test-wasm-compare`). Im Workflow läuft derselbe Ablauf bei jedem P
 12 Ausgaben bitgleich (grösste Abweichung 0). Unter Linux weichen die gestreckten Tempo-Fälle (`tempo_0.1`,
 `tempo_0.5`, `tempo_2.0`) ab, weil glibc `sincosf` anders rundet als Apple und musl (#94, «Gefundene Fehler» 27):
 bis 2,12e-02. Für sie gilt deshalb 5e-2 (`kStretchTolerance`); ein falscher Stretch weicht um rund 1 ab. Unter
-macOS bleiben auch sie bitgleich; `make test-wasm` zeigt die grösste Abweichung je Fall. `reference_api_coverage` (`core/tests/reference_api_coverage.cmake`)
+macOS bleiben auch sie bitgleich; `make test-wasm` zeigt die grösste Abweichung je Fall. `reference_api_coverage` (`packages/audio-core/tests/reference_api_coverage.cmake`)
 liest alle `WP_API`-Funktionen aus `wp_core.h` und schlägt fehl, wenn eine davon in `reference_tests.cpp` nicht
-aufgerufen wird. Derselbe Test verlangt, dass die Referenzfälle keine Audiodatei aus `core/tests/audio/` lesen
+aufgerufen wird. Derselbe Test verlangt, dass die Referenzfälle keine Audiodatei aus `packages/audio-core/tests/audio/` lesen
 (#9/AK1); dort liegen nur die Dateien für die Decoder-Tests von `player_tests.cpp` und `capi_tests.cpp`, erzeugt von
-`core/tools/make_test_audio.sh`.
+`packages/audio-core/tools/make_test_audio.sh`.
 
-**Ohne FMA.** Kern, Tests, Werkzeuge und Web bauen mit `-ffp-contract=off` (`core/CMakeLists.txt`), das Flutter-Plugin
+**Ohne FMA.** Kern, Tests, Werkzeuge und Web bauen mit `-ffp-contract=off` (`packages/audio-core/CMakeLists.txt`), das Flutter-Plugin
 ebenso (`app/packages/wp_core/*/wp_core.podspec`, geprüft in `app/test/core_build_flags_test.dart`). Apple-Clang fasst
 auf arm64 sonst `a · b + c` zu einer FMA-Anweisung zusammen, WebAssembly kennt keine; der Time-Stretch verstärkte den
 Rundungsunterschied bis 2e-2 (siehe «Gefundene Fehler»).
@@ -569,7 +569,7 @@ riesige Texte), fremde Versionsnummer, fehlende oder unsinnige Stempel, abgeschn
   immer der lesbare Teil oder `WP_ERR_UNSUPPORTED_FORMAT` (in der App «Format nicht unterstützt», `loadUnsupported`),
   danach spielt der bisherige Titel weiter.
 
-**Fuzzing (AK4, AK9).** Zwei Ziele in `core/tests/fuzz/`:
+**Fuzzing (AK4, AK9).** Zwei Ziele in `packages/audio-core/tests/fuzz/`:
 
 | Ziel | Eingabe | Invarianten |
 |---|---|---|
@@ -577,43 +577,43 @@ riesige Texte), fremde Versionsnummer, fehlende oder unsinnige Stempel, abgeschn
 | `fuzz_trim` (#116) | zwei Bytes Anfang und Länge (in 1/16 s), danach eine beliebige Datei: `wp::trim::trim` (WAV, FLAC, MP3, ADTS, M4A/MP4 #120, alles andere) | Ergebnis OK oder ein dokumentierter Fehlercode, bei Fehler keine Bytes; bei OK dasselbe Format wie vorher, Anfang und Ende endlich, mindestens 1 s abzüglich einer ADTS-Frame-Länge; das Ergebnis lässt sich erneut kürzen |
 | `fuzz_capi` | ein kleines Programm aus Befehlen über die C-API von `wp_core.h` (`wp_core_offline`, derselbe `wp::Player` wie in der App, ohne Audiogerät): Laden aus Bytes, PCM und Datei, Play, Pause, Seek, Tempo, Loop, Lautstärke, Rendern, Metronom, Wellenform; seit #85 auch Spuren des Lade-Workers (`wp_web_track_*`), stückweises Laden von PCM (`wp_web_pcm_*`), Laden ohne Warten (`wp_load_async`, `wp_load_wait`) und `wp_file_duration`; Argumente auch NaN, unendlich, negativ, riesig | nach jedem Befehl Position und Dauer endlich, 0 ≤ Position ≤ Dauer, Loop-Zähler fällt nie, Metronom 20–300 BPM, jedes gerenderte Sample endlich, Fehlercodes dokumentiert; je Funktion von #85 die Invarianten der Tabelle unten |
 
-Der Startkorpus (`core/tests/fuzz/corpus/<ziel>/`, 23 Dateien, 207 kB) ist erzeugt: `core/tools/make_fuzz_corpus.py`
+Der Startkorpus (`packages/audio-core/tests/fuzz/corpus/<ziel>/`, 23 Dateien, 207 kB) ist erzeugt: `packages/audio-core/tools/make_fuzz_corpus.py`
 schreibt kleine WAV-Dateien (8/16/24 Bit, Float, Mono/Stereo), beschädigte WAV-Köpfe, die ersten 1500 Bytes des
 eigenen Testaudios und Befehlsprogramme; keine fremden Audiodateien. Gefundene Eingaben liegen in
-`core/tests/fuzz/regressions/<ziel>/`. Beide Ordner laufen in **jedem** Build als `ctest`-Fall `fuzz_<ziel>_replay`
+`packages/audio-core/tests/fuzz/regressions/<ziel>/`. Beide Ordner laufen in **jedem** Build als `ctest`-Fall `fuzz_<ziel>_replay`
 (Regressionsfälle zuerst), ohne libFuzzer, also auch in Release, Debug, ASan/UBSan und TSan.
 
-`make fuzz` baut `core/build-fuzz` (RelWithDebInfo, ASan und UBSan, `allocator_may_return_null=1`, unter Linux
+`make fuzz` baut `packages/audio-core/build-fuzz` (RelWithDebInfo, ASan und UBSan, `allocator_may_return_null=1`, unter Linux
 LeakSanitizer) mit Homebrew-Clang und lässt jedes Ziel `FUZZ_SECONDS` lang laufen (Vorgabe 60, nächtlich 1200), mit
-Zeitgrenze 10 s je Eingabe und 2 GB Speicher. Neue Korpusdateien bleiben in `core/build-fuzz/corpus/` (nicht
+Zeitgrenze 10 s je Eingabe und 2 GB Speicher. Neue Korpusdateien bleiben in `packages/audio-core/build-fuzz/corpus/` (nicht
 eingecheckt; im Workflow über den Cache von Nacht zu Nacht). Ein Fund (Absturz, Sanitizer, verletzte Invariante,
 Zeitüberschreitung, Speicher) beendet den Lauf mit Fehler, gibt den ganzen Bericht ab seiner ersten Zeile aus
 (Sanitizer mit Stack, verletzte Invariante, Zeitgrenze; höchstens 300 Zeilen, #105) und legt die Eingabe unter
-`core/build-fuzz/artifacts/<ziel>/` ab; der Job `fuzz` lädt sie als Artefakt hoch. Nach der Behebung kommt die
-Eingabe nach `core/tests/fuzz/regressions/<ziel>/` und läuft weiter; als Dokumentation des Fundes gilt sie nicht.
+`packages/audio-core/build-fuzz/artifacts/<ziel>/` ab; der Job `fuzz` lädt sie als Artefakt hoch. Nach der Behebung kommt die
+Eingabe nach `packages/audio-core/tests/fuzz/regressions/<ziel>/` und läuft weiter; als Dokumentation des Fundes gilt sie nicht.
 Dazu kommt im selben Commit ein benannter Test im passenden Testprogramm des Kerns mit der verkleinerten Eingabe
 lesbar im Code (#127, Regel in «Gefundene Fehler»). Verkleinert wird mit libFuzzer im Build von `make fuzz`, mit
-zurückgenommener Korrektur: `core/build-fuzz/fuzz_<ziel> -minimize_crash=1 -max_total_time=240
+zurückgenommener Korrektur: `packages/audio-core/build-fuzz/fuzz_<ziel> -minimize_crash=1 -max_total_time=240
 -exact_artifact_path=<datei> <fund>` (Umgebung wie `FUZZ_ENV` im `Makefile`). Stand 19.11.2026, je 60 s auf dem Mac: `fuzz_decoder` rund
 35 000–90 000 Eingaben, `fuzz_capi` rund 700–1100, ohne Fund.
 
-**Dieselben Eingaben gegen den WASM-Kern (#67).** Der Emscripten-Zweig (`core/web/web.cmake`) bindet `fuzz.cmake`
+**Dieselben Eingaben gegen den WASM-Kern (#67).** Der Emscripten-Zweig (`packages/audio-core/web/web.cmake`) bindet `fuzz.cmake`
 ebenfalls ein: `fuzz_decoder_replay` und `fuzz_capi_replay` laufen als WebAssembly unter Node.js (`NODERAWFS`) im
-`ctest` von `core/build-wasm`, also in `make test-wasm` und im Job `contract` bei jedem Push, der `core/` ändert.
-`make fuzz-wasm` spielt zusätzlich den von `make fuzz` gewachsenen Korpus (`core/build-fuzz/corpus/<ziel>/`, falls
+`ctest` von `packages/audio-core/build-wasm`, also in `make test-wasm` und im Job `contract` bei jedem Push, der `packages/audio-core/` ändert.
+`make fuzz-wasm` spielt zusätzlich den von `make fuzz` gewachsenen Korpus (`packages/audio-core/build-fuzz/corpus/<ziel>/`, falls
 vorhanden) nach; der Job `fuzz` ruft es nächtlich nach `make fuzz` auf, mit Emscripten in der festen Version
 (`EMSDK_VERSION`). Die Ordner werden ganz gelesen: Eine neu eingecheckte Regression oder neue Korpusdatei läuft ohne
 weitere Änderung auch unter WebAssembly. Ein Fund (verletzte Invariante mit `abort()`, WASM-Trap) beendet Node.js mit
-Exit-Code ungleich 0; die letzte Zeile `replay …` im Protokoll (`core/build-wasm/fuzz_<ziel>_replay.log`, im Workflow
+Exit-Code ungleich 0; die letzte Zeile `replay …` im Protokoll (`packages/audio-core/build-wasm/fuzz_<ziel>_replay.log`, im Workflow
 als Artefakt) nennt die Eingabe. Ohne Sanitizer: unter WebAssembly zählen nur Abstürze und Invarianten. Stand
 20.11.2026 auf dem Mac: 15 und 7 Eingaben im `ctest`, mit dem lokal gewachsenen Korpus 2080 (`decoder`) und 616
 (`capi`) Eingaben in rund 7 s, ohne Fund.
 
 **Ein nativer Fund auch gegen den WASM-Kern (#88).** Hat `make fuzz` im Job `fuzz` einen Fund, laufen Zwischenspeicher
 und Installation von Emscripten trotzdem (`if: !cancelled()`), `make fuzz-wasm` entfällt, und `make fuzz-wasm-findings`
-spielt jede Eingabe aus `core/build-fuzz/artifacts/<ziel>/` einzeln unter Node.js ab. Je Eingabe steht eine Zeile
+spielt jede Eingabe aus `packages/audio-core/build-fuzz/artifacts/<ziel>/` einzeln unter Node.js ab. Je Eingabe steht eine Zeile
 `fuzz_<ziel>: <datei>: finding under WASM: no` bzw. `yes (exit N)` oder `yes (timeout after 60 s)` im Protokoll und
-in `core/build-wasm/fuzz_findings_wasm.txt`; diese Datei und die Protokolle `fuzz_<ziel>_finding_<datei>.log` kommen
+in `packages/audio-core/build-wasm/fuzz_findings_wasm.txt`; diese Datei und die Protokolle `fuzz_<ziel>_finding_<datei>.log` kommen
 ins Artefakt `fuzz-findings`. Das WASM-Ergebnis ändert den Ausgang nicht: Der fehlgeschlagene Schritt `make fuzz`
 hält den Job rot, solange der native Fund besteht. Lokal ohne `timeout` (macOS) gilt kein Zeitlimit.
 
@@ -639,7 +639,7 @@ aus, mit leerem Arbeitskorpus und festem Seed (1, 2, 11, 12, 13):
 
 Die Abdeckung blieb gleich oder stieg (cov 2367–2400 vorher, 2406–2462 nachher). Alle 29 Funktionen der C-API, die
 `fuzz_capi` damals aufrief (seit #85 sind es 43), erreicht schon der Startkorpus allein; geprüft mit
-`core/build-fuzz/fuzz_capi -runs=0 -print_coverage=1 core/tests/fuzz/regressions/capi core/tests/fuzz/corpus/capi`
+`packages/audio-core/build-fuzz/fuzz_capi -runs=0 -print_coverage=1 packages/audio-core/tests/fuzz/regressions/capi packages/audio-core/tests/fuzz/corpus/capi`
 (jede Funktion als `COVERED_FUNC`). Seit #86 prüft das der Test `fuzz_capi_reached` in jedem Build.
 
 **Übrige Web-API im Fuzzing (#85).** `fuzz_capi` ruft seit #85 auch die 14 Funktionen auf, die vorher nur
@@ -693,7 +693,7 @@ Speicherfehler und jedes undefinierte Verhalten ein Fund.
 
 **Erreichte Befehle im Korpus (#86).** Der `ctest`-Fall `fuzz_capi_reached` läuft in jedem Build (Release, Debug,
 Sanitizer, WASM unter Node.js), ohne libFuzzer und ohne Homebrew-Clang. Er spielt Regressionsfälle und Startkorpus
-von `fuzz_capi` ab (`fuzz_capi_replay --reached core/tests/fuzz/fuzz_capi.cpp …`) und schlägt fehl, wenn eine
+von `fuzz_capi` ab (`fuzz_capi_replay --reached packages/audio-core/tests/fuzz/fuzz_capi.cpp …`) und schlägt fehl, wenn eine
 Funktion der C-API, die `fuzz_capi` aufruft, von keiner Eingabe erreicht wird; jede fehlende Funktion steht als
 `C API function not reached by any input: wp_…` im Protokoll, dazu `N of M C API functions reached`.
 
@@ -703,7 +703,7 @@ Funktion der C-API, die `fuzz_capi` aufruft, von keiner Eingabe erreicht wird; j
   feste Liste: Ein neuer Befehl (etwa für #85) wird automatisch mitgeprüft. Ein Aufruf `wp_…(` ohne
   `WP_FUZZ_CALL` lässt den Test ebenfalls fehlschlagen (`called without WP_FUZZ_CALL`), weil er nicht prüfbar wäre.
 - Schlägt der Test nach einem neuen Befehl fehl, braucht der Startkorpus ein Programm mit diesem Befehl
-  (`core/tools/make_fuzz_corpus.py`).
+  (`packages/audio-core/tools/make_fuzz_corpus.py`).
 
 Von Hand gezeigt (21.11.2026, nicht eingecheckt): Ohne den letzten Befehl (Wellenform) in `corpus/capi/encoded_wav`
 meldet der Test `wp_waveform` und `28 of 29`, ohne den letzten Befehl (Metronom aus) in `corpus/capi/metronome`
@@ -734,7 +734,7 @@ jedem Push auf `main`, ohne Pfadfilter.
 `fetch`, `XMLHttpRequest`, `EventSource`, `sendBeacon`, `RTCPeerConnection`). Die Anbietermodule für Google Drive
 (#54) und die direkte Verbindung (#56) legt #38 dort ab, auch den Loopback-Empfänger der Anmeldung
 am Desktop. Geprüft werden Dart, JavaScript und HTML in `app/lib/`, `app/packages/`, `app/web/` und die Dateien, die
-`build_web_core.sh` aus `core/web/` in die App kopiert; Kommentare zählen nicht, Build-Ordner und die erzeugte Kopie
+`build_web_core.sh` aus `packages/audio-core/web/` in die App kopiert; Kommentare zählen nicht, Build-Ordner und die erzeugte Kopie
 `app/web/wp_core/` werden übersprungen. Jeder Treffer nennt Datei und Zeile.
 
 Das Laden eigener Dateien der Seite per `fetch` (gleicher Ursprung) ist erlaubt, wenn die Zeile oder eine der zwei
@@ -747,8 +747,8 @@ Werbung, Fernkonfiguration, z. B. `firebase_analytics`, `sentry_flutter`, `ampli
 `google_mobile_ads`). Verglichen werden exakte Paketnamen; ein Paket mit ähnlichem Namen fällt nicht auf, ein neues
 Paket dieser Art kommt mit seinem Namen auf die Liste.
 
-**Kern.** `core/src/` und `core/include/` enthalten keine Netzwerkaufrufe und -header (`socket`, `connect`,
-`getaddrinfo`, `curl_*`, `sys/socket.h`, `NSURLSession`, Network.framework u. a.). `core/third_party/` wird nie gelesen.
+**Kern.** `packages/audio-core/src/` und `packages/audio-core/include/` enthalten keine Netzwerkaufrufe und -header (`socket`, `connect`,
+`getaddrinfo`, `curl_*`, `sys/socket.h`, `NSURLSession`, Network.framework u. a.). `packages/audio-core/third_party/` wird nie gelesen.
 
 **Content Security Policy der Web-App** (`app/web/index.html`, `<meta http-equiv>`, GitHub Pages erlaubt keine
 eigenen Header). `connect-src` enthält genau `'self'` und die API- und Anmelde-Hosts der Anbieter: Google
@@ -798,7 +798,7 @@ Regeln (#13/AK2, aus VivaPlan), geprüft in `app/test/ui_test_rules_test.dart`:
 - **Die Sprache ist fest:** Englisch über `startApp`, im Pseudo-Test die Pseudo-Sprache. Testaudio wird erzeugt
   (`sineWav` in `app/lib/app/smoke.dart`), jeder Test arbeitet in einem eigenen temporären Ordner.
 - **Ohne Audiogerät** (GitHubs macOS-Runner) läuft der Kern mit `WP_AUDIO_BACKEND=null` auf seinem stummen
-  Null-Gerät, im Echtzeittakt (`core/src/player.cpp`). Seit #99 ist das ein eigenes Gerät (miniaudio-Backend
+  Null-Gerät, im Echtzeittakt (`packages/audio-core/src/player.cpp`). Seit #99 ist das ein eigenes Gerät (miniaudio-Backend
   `custom`, Takt über `std::chrono::steady_clock`, Perioden zu 10 ms), weil das Null-Gerät von miniaudio auf dem
   iOS-Simulator nur in ganzen Sekunden weiterlief (Gefundene Fehler 38). Dieselben C-API-Fälle laufen in `ctest`
   auch so (`capi_null_backend_tests`), dort wird nichts übersprungen; `device_tests` prüft den Takt. Lokal nehmen
@@ -838,7 +838,7 @@ und Linux misst der Workflow `spike-bench.yml` (nur von Hand).
 
 | Job | Läuft | Inhalt |
 |---|---|---|
-| `checks` | Linux, jeder Push mit Code-Änderung (`core/`, `app/`, `tools/`, `Makefile`, Workflows), von Hand | `make format-check`, `make lint` (mit actionlint, #64), `make coverage-run`, Prüfung gegen `tools/coverage-min`, `coverage-diff`, Zusammenfassung |
+| `checks` | Linux, jeder Push mit Code-Änderung (`packages/audio-core/`, `app/`, `tools/`, `Makefile`, Workflows), von Hand | `make format-check`, `make lint` (mit actionlint, #64), `make coverage-run`, Prüfung gegen `tools/coverage-min`, `coverage-diff`, Zusammenfassung |
 | `web` | Linux, jeder Push mit Web-Änderung (`app/web/`, `*_web.dart`, Kern, Web-Build), von Hand | WASM-Kern, `make test-web` in Chrome, am Ende `make test-web-start`: einziger `flutter build web` des Jobs (Release, #83) und Start ohne gescheiterte Anfrage (#72) |
 | `sanitize` | Linux, Push mit Änderung am Kern, von Hand | ASan/UBSan (#57) |
 | `contract` | Linux, Push mit Änderung am Kern, von Hand | Vertrag nativ ↔ WASM (#77, #9/AK7): zuerst `make reference-native` (native Referenzfälle schreiben ihre Samples), danach `make test-wasm-compare` (WASM-Kern unter Node.js vergleicht, Toleranz 1e-6, gestreckte Tempo-Fälle 5e-2, jede Funktion der C-API) |
@@ -915,11 +915,11 @@ Bibliothek haben Grenzen, damit eine Verschlechterung auffällt, bevor sie hörb
 (Job `bench` in `test-quality.yml`, nur nach einem neuen Commit, von Hand mit `nightly=true`) und mit `make bench`,
 nicht bei jedem Push und nicht in `make test`:
 
-- Kern: `core/tests/bench_tests.cpp` wird immer gebaut (Formatierung, `-Werror`, clang-tidy), als ctest-Fall aber nur
-  mit `-DWP_BENCH=ON` angemeldet (Label `bench`, `ctest -L bench`, Release-Build in `core/build-bench`).
+- Kern: `packages/audio-core/tests/bench_tests.cpp` wird immer gebaut (Formatierung, `-Werror`, clang-tidy), als ctest-Fall aber nur
+  mit `-DWP_BENCH=ON` angemeldet (Label `bench`, `ctest -L bench`, Release-Build in `packages/audio-core/build-bench`).
 - Dart: `app/bench/library_bench_test.dart` (Tag `bench`, `app/dart_test.yaml`) liegt ausserhalb von `test/`;
   `flutter test` ohne Pfad erreicht es nicht.
-- `make bench` schreibt die Messwerte (Zeilen `BENCH …`) nach `core/build-bench/bench.txt`; der Workflow stellt sie
+- `make bench` schreibt die Messwerte (Zeilen `BENCH …`) nach `packages/audio-core/build-bench/bench.txt`; der Workflow stellt sie
   mit Rechner und Datum in die Zusammenfassung des Laufs. Eine überschrittene Grenze lässt den Lauf scheitern.
 
 | Fall | Was | Grenze |
@@ -1005,7 +1005,7 @@ VivaPlan als erkannt (Endlosschleife).
 
 | Teil | Werkzeug | Lizenz | Begründung |
 |---|---|---|---|
-| C++-Kern (`core/src`, `core/web`) | [Mull](https://github.com/mull-project/mull) 0.39.1: Compiler-Plugin `mull-ir-frontend-<LLVM>` und `mull-runner` | Apache-2.0 | nur als Werkzeug genutzt, nichts davon geht in die App; Apache-2.0 ist MIT-verträglich. Mutiert auf LLVM-IR-Ebene und schaltet die Mutanten zur Laufzeit um: ein Bau für alle Mutanten statt einem je Mutant. |
+| C++-Kern (`packages/audio-core/src`, `packages/audio-core/web`) | [Mull](https://github.com/mull-project/mull) 0.39.1: Compiler-Plugin `mull-ir-frontend-<LLVM>` und `mull-runner` | Apache-2.0 | nur als Werkzeug genutzt, nichts davon geht in die App; Apache-2.0 ist MIT-verträglich. Mutiert auf LLVM-IR-Ebene und schaltet die Mutanten zur Laufzeit um: ein Bau für alle Mutanten statt einem je Mutant. |
 | Dart-Logik (`app/lib`) | eigenes Werkzeug `app/tool/mutants.dart` | MIT (Projekt) | keine neue Abhängigkeit (ein Paket ist nicht freigegeben, Vorschlag im Issue); einfache Mutationen reichen für die Logik |
 
 Installation von Mull (Entwicklerrechner, nicht Teil der App): das offizielle Paket der GitHub-Releases passend zur
@@ -1017,8 +1017,8 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
 
 **C++-Kern mit Mull.**
 
-- Eigener Bau `core/build-mutants` (Debug mit `-O1`, Asserts an; ASan und UBSan wie `make sanitize`). Nur die eigenen Ziele laden das Plugin (`wp_mutate` in `core/CMakeLists.txt`), mutiert werden laut
-  `core/tests/mutants/mull.yml` nur `core/src/` und `core/web/`; `core/third_party/`, die Tests, `recorder_mac.mm`
+- Eigener Bau `packages/audio-core/build-mutants` (Debug mit `-O1`, Asserts an; ASan und UBSan wie `make sanitize`). Nur die eigenen Ziele laden das Plugin (`wp_mutate` in `packages/audio-core/CMakeLists.txt`), mutiert werden laut
+  `packages/audio-core/tests/mutants/mull.yml` nur `packages/audio-core/src/` und `packages/audio-core/web/`; `packages/audio-core/third_party/`, die Tests, `recorder_mac.mm`
   (Systemton-Aufnahme, braucht echten Ton und die Erlaubnis, #51), `miniaudio_impl.c` und `w0_bridge.cpp` nicht.
   Operatoren: Arithmetik, Vergleiche und Grenzen, Logik, Negation, `++`/`--`, `+=`/`-=`, Wegfall eines
   `void`-Aufrufs.
@@ -1034,12 +1034,12 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
   (`local/mutants/core-cache-<Prüfsumme>.db`) behält erkannte Mutanten auch nach einer Änderung des Testprogramms;
   nur die übrigen laufen erneut. `--fresh` beginnt neu. Mull kennt einen gespeicherten Mutanten nur an seiner
   Stelle (Mutator, Datei, Zeile, Spalte), nicht am Code dort. Darum gilt ein Zwischenspeicher nur für einen Stand von
-  `core/src`, `core/include` und `core/web` (SHA-256 im Namen); ändert sich dort etwas, beginnt ein neuer, und die
+  `packages/audio-core/src`, `packages/audio-core/include` und `packages/audio-core/web` (SHA-256 im Namen); ändert sich dort etwas, beginnt ein neuer, und die
   alten werden gelöscht (#138: vorher galten lokal gleichwertige Mutanten als erkannt, weil früher an derselben
   Stelle anderer Code stand und erkannt worden war).
 - **Schneller Schalter:** Mull fragt bei jedem Aufruf einer mutierten Funktion `getenv(<Mutant>)`, ob der Mutant
   aktiv ist. In den Render-Schleifen (je Sample) brauchten die Metronom-Tests so 65 s statt 0,7 s, die Engine-Tests
-  endeten nicht in 200 s. `core/tests/mutants/mutant_switch.cpp` ersetzt im Mutationsbau `getenv` und beantwortet die
+  endeten nicht in 200 s. `packages/audio-core/tests/mutants/mutant_switch.cpp` ersetzt im Mutationsbau `getenv` und beantwortet die
   Mutanten-Namen (Präfix `cxx_`) aus der beim Start gelesenen Umgebung; welcher Mutant läuft, ändert sich nicht.
 - Ein Mutant, der ausserhalb eines Puffers schreibt, wird von ASan erkannt wie im Workflow-Job `sanitize`. Lecks zählen
   nicht (`detect_leaks=0`, LeakSanitizer läuft auf macOS nicht; so ergeben beide Systeme dieselben Mutanten).
@@ -1079,12 +1079,12 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
 | | C++-Kern | Dart-Logik |
 |---|---|---|
 | Zeitlimit je Mutant | max(10 × Dauer des unveränderten Programms, 20 s) (`--minimum-timeout`); Aufwärm- und Basislauf 300 s | max(3 × Dauer des unveränderten Testlaufs der Datei, 60 s); dieser Basislauf läuft in allen `MUTANTS_JOBS` Kopien gleichzeitig, unter derselben Last wie die Mutanten, der langsamste zählt (#138) |
-| Speicher je Testprozess | 1024 MiB (`WP_TEST_MEMORY_LIMIT_MB`, `--memory-mib`): Wächter-Thread in jedem Testprogramm (`core/tests/mutants/memory_guard.cpp`) prüft alle 2 ms den physischen Speicher (macOS `phys_footprint`, Linux `/proc/self/statm`) und beendet das Programm mit Code 86 (zählt als erkannt). Eine Adressraumgrenze (`RLIMIT_AS`) gibt es im Mutationsbau nicht: ASan reserviert Terabytes Adressraum für seinen Schattenspeicher | 4096 MiB für `flutter test` mit allen Kindprozessen (Compiler, Test-VM), von aussen alle 250 ms über `ps` gemessen; darüber wird der ganze Prozessbaum beendet (zählt als erkannt, Vermerk «memory limit») |
+| Speicher je Testprozess | 1024 MiB (`WP_TEST_MEMORY_LIMIT_MB`, `--memory-mib`): Wächter-Thread in jedem Testprogramm (`packages/audio-core/tests/mutants/memory_guard.cpp`) prüft alle 2 ms den physischen Speicher (macOS `phys_footprint`, Linux `/proc/self/statm`) und beendet das Programm mit Code 86 (zählt als erkannt). Eine Adressraumgrenze (`RLIMIT_AS`) gibt es im Mutationsbau nicht: ASan reserviert Terabytes Adressraum für seinen Schattenspeicher | 4096 MiB für `flutter test` mit allen Kindprozessen (Compiler, Test-VM), von aussen alle 250 ms über `ps` gemessen; darüber wird der ganze Prozessbaum beendet (zählt als erkannt, Vermerk «memory limit») |
 | Parallele Prozesse | `MUTANTS_JOBS` Mutanten gleichzeitig (Vorgabe 4, `--workers`) | `MUTANTS_JOBS` Kopien, je `flutter test --concurrency 2` |
 | Grösster Speicherbedarf | 4 × 1 GiB | 4 × 4 GiB, gemessen je Lauf rund 1–1,7 GiB |
 
 macOS setzt `RLIMIT_AS` nicht durch (#59), deshalb messen beide Teile selbst. Ein Selbsttest beweist die Grenzen:
-`core/tests/mutants/selftest.cpp` hat zwei Schleifen, deren Mutant `i += 1` → `i -= 1` endlos läuft, einmal mit
+`packages/audio-core/tests/mutants/selftest.cpp` hat zwei Schleifen, deren Mutant `i += 1` → `i -= 1` endlos läuft, einmal mit
 wachsendem Vektor, einmal ohne Speicher; `make mutants` verlangt «erkannt» (Speicherwächter) und «Zeitüberschreitung»
 (5 s), sonst bricht es ab. Für Dart prüfen `app/tool/mutants_test.dart` (`#11/AK4`) Endlosschleife und wachsenden
 Speicher in einem Kindprozess.
@@ -1135,10 +1135,10 @@ mit den Änderungen von #11, `make mutants` mit 4 parallelen Mutanten:
 | Dart-Logik | 1022 | 651 | 26 | 74 | 12 | 259 | 72 min |
 
 Vor #11 erkannte der Kern im ersten Lauf (ohne ASan) rund 170 Mutanten nicht, die Dart-Logik 312. Dazugekommen sind
-Tests in `core/tests/engine_tests.cpp`, `metronome_tests.cpp`, `waveform_tests.cpp`, `player_tests.cpp`,
+Tests in `packages/audio-core/tests/engine_tests.cpp`, `metronome_tests.cpp`, `waveform_tests.cpp`, `player_tests.cpp`,
 `reference_tests.cpp` (Fall «#11 browser entry points at their limits») sowie `app/test/player_service_test.dart`
 (Gruppe «#11 PlayerService …») und `app/test/mutation_cases_test.dart`, alle mit `#11` im Namen oder Kommentar; dazu
-zwei `assert` an den Puffergrenzen von `core/src/engine.cpp`. Was dabei auffiel, steht unter «Gefundene Fehler» (21,
+zwei `assert` an den Puffergrenzen von `packages/audio-core/src/engine.cpp`. Was dabei auffiel, steht unter «Gefundene Fehler» (21,
 22).
 
 **Grenze von Mull:** Einige Mutanten «Aufruf entfernen» schaltet Mull nicht wirksam: Mit gesetzter Umgebungsvariable
@@ -1178,7 +1178,7 @@ er belegt) oder `#61`:
 | `library.dart` | `app/test/library_rules_test.dart` | Benachrichtigung bei jedem Laden, fehlende Dateien, Stempel nach Laden und Abgleich, Abwesenheit von Dateien, Audio aus der Cloud, Speichern (Entprellen mit der Testuhr von `testWidgets`, `flush`, `dispose`), Import, Ordner, Verschieben, Titel und Dauer |
 | `sync_engine.dart` | `app/test/sync_rules_test.dart` | Zeitgeber (Testuhr), Wiederholungen ohne Verbindung, Abgleich während eines Abgleichs, Status, Audiodateien, Konflikte, Inhalt der Gerätedatei, `dispose` |
 | übrige Dart-Dateien | `app/test/app_controller_rules_test.dart`, `migration_rules_test.dart`, `support_rules_test.dart`, `mutation_cases_test.dart` | Meldungen und `dispose` des AppController, Titel nur auf einem anderen Gerät, Migration, natürliche Sortierung, Geräte-ID, Dateispeicher, Plattformkanal, Wellenform im Browser, Cloud im Speicher, Metronom nach `restore` |
-| Kern | `core/tests/device_tests.cpp` (neu), `core/tests/player_tests.cpp` | Gerätehülle von innen: `player.cpp` wird in das Testprogramm übersetzt, Meldungen von miniaudio und Neustart des Null-Geräts; Reservierung beim Laden aus Datei und Speicher (grösste einzelne Reservierung, stilles FLAC mit falscher oder unplausibler Länge), Fortschritt nach dem Laden, kein Speicher für den Lade-Thread (nativ und im WASM-Build, der wie der Browser-Kern mit `-fwasm-exceptions` übersetzt ist, #93), Stille und Metronom-Rate bei nicht unterstützter Rate |
+| Kern | `packages/audio-core/tests/device_tests.cpp` (neu), `packages/audio-core/tests/player_tests.cpp` | Gerätehülle von innen: `player.cpp` wird in das Testprogramm übersetzt, Meldungen von miniaudio und Neustart des Null-Geräts; Reservierung beim Laden aus Datei und Speicher (grösste einzelne Reservierung, stilles FLAC mit falscher oder unplausibler Länge), Fortschritt nach dem Laden, kein Speicher für den Lade-Thread (nativ und im WASM-Build, der wie der Browser-Kern mit `-fwasm-exceptions` übersetzt ist, #93), Stille und Metronom-Rate bei nicht unterstützter Rate |
 
 Ausgeschlossen mit Begründung (Auswahl): im Kern gibt `collectGarbage` bzw. `ma_data_converter_uninit` nur Speicher
 frei (Speicherfreigabe), `data.reserve`, `setSampleRate` im Konstruktor und `loader_.join` schaltet Mull nicht wirksam
@@ -1200,7 +1200,7 @@ in `.gitignore`). Das Werkzeug ist in Dart ohne Paket geschrieben (`app/tool/rep
 |---|---|
 | JUnit des Kerns | `make test-core` und `make coverage-core`: `ctest --output-junit local/test-quality/junit/core.xml` |
 | Ergebnisse der App und der Werkzeuge | `make test-app`, `make test-tools`, `make coverage-app`: `flutter test --file-reporter json:local/test-quality/flutter/app.json` bzw. `tools.json`; `make report` wandelt sie in `junit/app.xml` und `junit/tools.xml` um |
-| Abdeckung je Teil | `app/coverage/lcov.info`, `core/build-cov/lcov.info` (`make coverage-run`), Untergrenze `tools/coverage-min`, Teile wie `coverage_check` (#8); dazu die Abdeckung der geänderten Zeilen gegenüber `--base` (Vorgabe `DIFF_BASE`, sonst `origin/main`) |
+| Abdeckung je Teil | `app/coverage/lcov.info`, `packages/audio-core/build-cov/lcov.info` (`make coverage-run`), Untergrenze `tools/coverage-min`, Teile wie `coverage_check` (#8); dazu die Abdeckung der geänderten Zeilen gegenüber `--base` (Vorgabe `DIFF_BASE`, sonst `origin/main`) |
 | Mutationen | `local/mutants/full/results.json` (`make mutants`) für den Status, `local/mutants/diff/results.json` (`make mutants-diff`) als Zusatz (#11) |
 | Issues und Kommentare | `gh issue list --state all --json …`, nur beim Erzeugen der Seite (nicht die App) |
 
@@ -1221,11 +1221,11 @@ erscheinen nur, wenn ein Test eine Wiederholung erlaubt; sonst zählen sie als f
 wird nur gezeigt.
 
 **Zuordnung der Tests (Schicht 3):** Ein Test belegt ein Kriterium mit `#nn/AKn` im Testnamen oder in einem Kommentar
-(Dart, C++ unter `core/tests/`), führende Nullen zählen nicht (`#08/AK4` = `#8/AK4`). Steht ein Dart-Test in einer
+(Dart, C++ unter `packages/audio-core/tests/`), führende Nullen zählen nicht (`#08/AK4` = `#8/AK4`). Steht ein Dart-Test in einer
 `group(...)`, deren Titel genau eine Issue-Nummer nennt, genügt `AKn` im eigenen Namen; ohne `AKn` erbt er das
 Kriterium der Gruppe (`group('#22/AK2 …')`). Nennt der Titel mehrere Nummern, zählt `AKn` im Testnamen nicht.
 `AKn` ist das n-te Kriterium der Häkchen-Liste des Issues. Gelesen werden `app/test/`, `app/integration_test/`,
-`app/bench/`, `app/tool/*_test.dart`, `app/packages/*/test/` und `core/tests/`.
+`app/bench/`, `app/tool/*_test.dart`, `app/packages/*/test/` und `packages/audio-core/tests/`.
 
 **Arten je Kriterium**, in dieser Rangfolge: *mit Test* (gekennzeichneter Test), *geprüft* (Prüfung nach `CLAUDE.md`),
 *nur manuell* (abgehakt ohne Test und ohne Prüfung, etwa bei einer Abnahme durch den Anwender), *ohne*. Als Prüfung
@@ -1335,7 +1335,7 @@ auf 10 Kernen), alle grün; MacBook Pro M1 Pro, macOS 26.7.
 `capi_tests` und `capi_null_backend_tests` sind dasselbe Programm und laufen in `ctest -j` parallel. Beide legten die
 Testdatei im festen Ordner `$TMPDIR/wp_capi_tests_105` an und löschten ihn am Ende; der früher fertige Lauf nahm dem
 anderen die Datei weg, `wp_load` scheiterte. Nachgestellt mit
-`ctest --test-dir core/build-asan -R "^capi_(null_backend_)?tests$" -j 2 --repeat until-fail:30` (rot), einzeln
+`ctest --test-dir packages/audio-core/build-asan -R "^capi_(null_backend_)?tests$" -j 2 --repeat until-fail:30` (rot), einzeln
 10 Mal grün. Behoben: Jeder Lauf nutzt einen eigenen Ordner (`wp_capi_tests_105_<Zufall>_<Zeit>`), wie
 `player_tests` und `recorder_tests`. Regel: Ein Kerntest schreibt nie in einen festen Pfad unter `$TMPDIR`, den ein
 anderer ctest-Fall auch beschreibt.
@@ -1362,7 +1362,7 @@ der Fuzzer oder ein anderer Test findet, bekommt hier einen Eintrag mit Nummer N
 Korrektur einen benannten Test, der die verkleinerte Eingabe lesbar im Code enthält (z. B. `moveTracks` mit Zeile
 −1, Geschwindigkeit `1e400` in einer Gerätedatei) und ohne die Korrektur fehlschlägt. Name oder Kommentar nennen
 `#<Issue> regression (found bug N)`, der Eintrag nennt den Test. Ein Startwert in `regressions.json` oder eine Datei
-in `core/tests/fuzz/regressions/` läuft zusätzlich weiter, dokumentiert den Fund aber nicht. Deckt ein vorhandener
+in `packages/audio-core/tests/fuzz/regressions/` läuft zusätzlich weiter, dokumentiert den Fund aber nicht. Deckt ein vorhandener
 benannter Test genau diesen Fund schon ab, gibt es keinen zweiten (#126), nur den Verweis. Speicherfehler und
 undefiniertes Verhalten, die nur ein Sanitizer sieht, zeigt der Test unter `make sanitize`. Zufallsfälle, die nur
 eine falsch formulierte Invariante des Tests trafen, sind keine Funde und kommen nicht in `regressions.json`.
@@ -1397,7 +1397,7 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
    der nach dem Umbruch durch `dart format` nichts mehr fand. Der Test erlaubt jetzt einen Zeilenumbruch nach
    `WpException(`.
 2. 19.11.2026, #7, clang-tidy: tote Zuweisung in `player_tests.cpp`, `atof` ohne Fehlerprüfung in
-   `core/tools/wp_render.cpp` (jetzt `strtod`), Zuweisungen in `if`-Bedingungen in `recorder_mac.mm`, unnötige
+   `packages/audio-core/tools/wp_render.cpp` (jetzt `strtod`), Zuweisungen in `if`-Bedingungen in `recorder_mac.mm`, unnötige
    Kopie des Pfads in `Player::runLoad`. Kein Fehlverhalten der App.
 3. 19.11.2026, #7: Im vollen, parallelen Lauf von `flutter test` schlugen `home_page_test.dart` («#17/AK1 Liste
    Sortierung umstellen», Tippen ging daneben) und `recording_test.dart` (#4/AK3) in zwei von sechs Läufen
@@ -1497,9 +1497,9 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
     Kern nimmt erst ab `WP_MIN_SAMPLE_RATE` (8000 Hz) an; darunter bleibt der Player stumm, und jedes Laden (auch
     Dekodieren und Wandeln in einen Track) meldet `WP_ERR_UNSUPPORTED_SAMPLE_RATE`, die App zeigt dazu
     `loadUnsupportedSampleRate`. Regressionstest: Referenzfall «#76/AK1 #76/AK2 sample rate lower limit»
-    (`core/tests/reference_tests.cpp`, `sampleRateLowerLimit`, 8000 Hz, 7999 Hz, 1 Hz, 0 und −1), nativ (`make test`)
+    (`packages/audio-core/tests/reference_tests.cpp`, `sampleRateLowerLimit`, 8000 Hz, 7999 Hz, 1 Hz, 0 und −1), nativ (`make test`)
     und im WASM-Kern (`make test-wasm`). Mit #81 schützen sich auch Engine und Metronom selbst: Die Engine
-    konfiguriert den Time-Stretch mit mindestens `wp::kMinSampleRate` (`core/src/sample_rate.hpp`, einzige Stelle
+    konfiguriert den Time-Stretch mit mindestens `wp::kMinSampleRate` (`packages/audio-core/src/sample_rate.hpp`, einzige Stelle
     der Untergrenze), das Metronom hebt die Rate darauf an. Tests `stretchRateHasALowerLimit` (`engine_tests.cpp`)
     und `sampleRateHasALowerLimit` (`metronome_tests.cpp`), je 8000 Hz, 7999 Hz, 1 Hz, 0 und −1.
 22. 20.11.2026, #11, Mutationstests: Mehrere Regeln waren ausgeführt, aber nicht geprüft und sind jetzt getestet
@@ -1537,7 +1537,7 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
     fest: `minstd_rand` (Faktor 48271) in libc++ (macOS, iOS, Emscripten), `minstd_rand0` (16807) in libstdc++
     (Linux). Gleicher Startwert 42, andere Zahlenfolge. Nachgestellt auf macOS mit Clang und den Headern von libstdc++
     (Homebrew GCC 14): genau 9,83e-01 und 1,07e-02. Der Kern nennt den Generator jetzt selbst
-    (`SignalsmithStretch<float, std::minstd_rand>`, `core/src/engine.cpp`); die Ausgabe unter macOS bleibt bitgleich,
+    (`SignalsmithStretch<float, std::minstd_rand>`, `packages/audio-core/src/engine.cpp`); die Ausgabe unter macOS bleibt bitgleich,
     der libstdc++-Bau ist danach in allen Tempo-Fällen bitgleich zu libc++. x86_64 unter Rosetta war schon vorher
     bitgleich zu arm64, die Architektur spielt keine Rolle. Ursache 2, nur mittelbar belegt: Der Stretch reagiert auf
     1 ulp in `sincosf`. Setzt man die 168 von 320 532 Ergebnissen, die Apples libm nicht korrekt rundet, auf den korrekt
@@ -1584,7 +1584,7 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
     und `bench_tests` ersetzen `operator new`/`delete`, die statisch gelinkte TSan-Laufzeit
     (`libclang_rt.tsan_cxx`) definiert dieselben Funktionen: «multiple definition of `operator delete`». Unter macOS
     lädt TSan seine Laufzeit dynamisch, deshalb lief `make sanitize-thread` dort. Die Ersetzung entfällt jetzt unter
-    TSan (`core/tests/replace_new.hpp`, auch in `engine_tests` und `realtime_tests`), die davon abhängigen Prüfungen
+    TSan (`packages/audio-core/tests/replace_new.hpp`, auch in `engine_tests` und `realtime_tests`), die davon abhängigen Prüfungen
     werden dort übersprungen. Hätte gefangen werden müssen vom TSan-Job, der vorher nie lief.
 33. 21.11.2026, #102 (aus #59): Der Selbsttest `bench_memory_limit` (#59/AK4) scheiterte im ersten nächtlichen Lauf
     unter Linux mit `FAILED raw == nullptr`. Nicht das Limit war falsch, sondern der Test: clang -O2 entfernt das
@@ -1605,14 +1605,14 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
 35. 21.11.2026, #97 (aus #85), Fuzzing der übrigen Web-API: Der Kern nahm jede Abtastrate ab `WP_MIN_SAMPLE_RATE` bis
     `INT_MAX` an. `wp_web_track_decode` mit einer kurzen WAV-Datei und `INT_MAX` Hz reservierte Speicher für Milliarden
     Frames (unter `make fuzz` ein Speicherfund über 2 GB); `fuzz_capi` umging das bis dahin mit einer Hilfsbegrenzung.
-    Jetzt gilt die Obergrenze `WP_MAX_SAMPLE_RATE` (192 000 Hz), wie die Untergrenze nur in `core/src/sample_rate.hpp`
+    Jetzt gilt die Obergrenze `WP_MAX_SAMPLE_RATE` (192 000 Hz), wie die Untergrenze nur in `packages/audio-core/src/sample_rate.hpp`
     festgelegt (`wp::kMaxSampleRate`, `wp::sampleRateSupported`). Darüber bleibt der Player stumm, und Laden,
     Dekodieren und Wandeln (Ziel- und Quellrate) melden `WP_ERR_UNSUPPORTED_SAMPLE_RATE`; genau 192 000 Hz wird
     angenommen. Damit ein schnelleres Ausgabegerät (z. B. 384 kHz) den Player nicht stumm macht, legt `wp_create`
     das Gerät dann mit 192 kHz an (`wp::outputRate`, miniaudio wandelt), und die Web-App ersetzt einen solchen
     `AudioContext` durch einen mit 192 kHz (`WebAudioCore.supportedContext`, der Browser wandelt). Der Text
     `loadUnsupportedSampleRate` nennt den Bereich 8–192 kHz (aus `WpSampleRate`, statt «zu niedrig»).
-    Regressionstests: Referenzfall «#97/AK1 #97/AK2 #97/AK3 sample rate upper limit» (`core/tests/reference_tests.cpp`,
+    Regressionstests: Referenzfall «#97/AK1 #97/AK2 #97/AK3 sample rate upper limit» (`packages/audio-core/tests/reference_tests.cpp`,
     `sampleRateUpperLimit`, 192 000 Hz, 192 001 Hz und `INT_MAX`), nativ und im WASM-Kern;
     `unsupportedRateRendersSilence` und `outputRateIsCappedAtTheLimit` (`player_tests.cpp`),
     `createdPlayerRateIsSupported` (`device_tests.cpp`), «#97/AK6 an AudioContext faster than the core …»
@@ -1645,12 +1645,12 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
     Null-Geräts löste dort nur ganze Sekunden auf. Folge: Nach Play meldete der Kern erst nach bis zu einer Sekunde
     «spielt», die App fiel nach ihrer Kulanzzeit auf «pausiert» zurück, und der Rauchtest hing. Auf macOS lief es
     fliessend. Das Null-Gerät ist jetzt ein eigenes miniaudio-Backend mit `std::chrono::steady_clock` als Takt
-    (`core/src/player.cpp`), auf allen Plattformen gleich. Hätte gefangen werden müssen von einem Kerntest auf das
-    Tempo des Null-Geräts. Regressionstest: `nullDevicePacesInSmallSteps` in `core/tests/device_tests.cpp`, dazu der
+    (`packages/audio-core/src/player.cpp`), auf allen Plattformen gleich. Hätte gefangen werden müssen von einem Kerntest auf das
+    Tempo des Null-Geräts. Regressionstest: `nullDevicePacesInSmallSteps` in `packages/audio-core/tests/device_tests.cpp`, dazu der
     Lauf von `app_smoke_test.dart` auf dem iOS-Simulator (`make test-ios`).
 39. 21.11.2026, #105, `fuzz_capi` (nächtlicher Lauf, Linux): AddressSanitizer meldete einen Stack-Pufferüberlauf in
     `ma_path_extension` (miniaudio), aufgerufen von `ma_decoder_init_file` aus `wp::fileDuration`
-    (`core/src/player_core.cpp`) für `wp_file_duration(".")`. Die Endungsprüfung von miniaudio liest bei jedem Pfad,
+    (`packages/audio-core/src/player_core.cpp`) für `wp_file_duration(".")`. Die Endungsprüfung von miniaudio liest bei jedem Pfad,
     der auf einen Punkt endet (der Ordner `.`, aber auch eine Datei `lied.`), über das Ende der Zeichenkette hinaus;
     `ma_decoder_init_vfs` ebenso. Unter Linux lag der kurze Pfad im 16-Byte-Puffer der `std::string` auf dem Stack,
     auf dem Mac (libc++, 22 Byte) blieb der Lesezugriff im Objekt und ASan sah nichts; im WASM-Kern gibt es keinen
@@ -1659,7 +1659,7 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
     gilt für `wp_load`, `wp_load_async` und `wp_file_duration`. Seither gibt `make fuzz` bei einem Fund den ganzen
     Bericht mit Stack aus statt der letzten 40 Zeilen. Hätte gefangen werden müssen von einem C-API-Test mit einem
     solchen Pfad. Regressionsfall `regressions/capi/path_ending_in_dot` (nativ und im WASM-Kern), Test
-    `pathEndingInDot` in `core/tests/capi_tests.cpp` (unter `make sanitize` auch auf dem Mac ohne Behebung rot).
+    `pathEndingInDot` in `packages/audio-core/tests/capi_tests.cpp` (unter `make sanitize` auch auf dem Mac ohne Behebung rot).
 40. 21.11.2026, #104 (gefunden bei #98): Ein Gerät, das zum ersten Mal abglich, verlor eigene Titel und Ordner, die es
     vor dem Bereinigungs-Horizont der Cloud zuletzt geändert hatte, samt Audiodatei. `SharedState.merge` setzte jeden
     Eintrag, den nur eine Seite kannte, gegen den Horizont der anderen Seite, auch Einträge, die nie geteilt waren;

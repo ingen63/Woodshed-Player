@@ -1,5 +1,5 @@
-// #28/AK6: the Dart binding returns the core's waveform. Runs against the library from core/build
-// (cmake --build core/build) and is skipped with the reason if it is missing or there is no audio
+// #28/AK6: the Dart binding returns the core's waveform. Runs against the library from packages/audio-core/build
+// (cmake --build packages/audio-core/build) and is skipped with the reason if it is missing or there is no audio
 // device; WP_MACOS_CORE_REQUIRED=1 and WP_AUDIO_DEVICE_REQUIRED=1 (nightly job «macos» on the null
 // device, #125) make that a failure.
 import 'dart:io';

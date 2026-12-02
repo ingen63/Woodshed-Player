@@ -1,1 +1,1 @@
-#include "../../../../../core/src/cli.cpp"
+#include "../../../../../packages/audio-core/src/cli.cpp"

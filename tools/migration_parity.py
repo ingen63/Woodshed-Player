@@ -27,8 +27,8 @@ TEST_SOURCES = [
     ("app/test", re.compile(r"\.dart$")),
     ("app/integration_test", re.compile(r"\.dart$")),
     ("app/tool", re.compile(r"_test\.dart$")),
-    ("core/tests", re.compile(r"\.(cpp|hpp|h|mm|cmake|txt)$")),
-    ("core/web", re.compile(r"test.*\.(mjs|js|html)$")),
+    ("packages/audio-core/tests", re.compile(r"\.(cpp|hpp|h|mm|cmake|txt)$")),
+    ("packages/audio-core/web", re.compile(r"test.*\.(mjs|js|html)$")),
     ("tools", re.compile(r"^(smoke_.*|ios_sim_test)\.sh$")),
     (".claude/hooks", re.compile(r"test.*")),
 ]
@@ -84,9 +84,9 @@ REPO_NAMES = re.compile(
 def area_of(path):
     """The area of the new stack a test file belongs to."""
     name = os.path.basename(path)
-    if path.startswith("core/tests"):
+    if path.startswith("packages/audio-core/tests"):
         return "core"
-    if path.startswith("core/web") or "/web/wp_core" in path or "web_core" in name or "wasm" in name:
+    if path.startswith("packages/audio-core/web") or "/web/wp_core" in path or "web_core" in name or "wasm" in name:
         return "web-core"
     if path.startswith(("tools/", ".claude/")):
         return "integration" if name.startswith("smoke_") else "repo"
@@ -220,7 +220,7 @@ def status_of(issue, checked, tests, text, gone):
         return "entfällt (verworfen)"
     if not tests and gone:
         return "entfällt (E3)"
-    if tests and all(t.startswith("core/") for t in tests):
+    if tests and all(t.startswith("packages/audio-core/") for t in tests):
         return "bleibt (Kern)"
     native_ios_tests = tests and all("ios" in t for t in tests)
     if IOS_ONLY.search(text) and not NOT_IOS.search(text) and (not tests or native_ios_tests):

@@ -43,27 +43,27 @@ void main() {
     test('lcov paths become repository paths, hits are merged per line', () {
       final data = parseLcov(
         'SF:lib/a.dart\nDA:1,0\nDA:2,5\nDA:1,2\nend_of_record\n'
-        'SF:/repo/core/src/e.cpp\nDA:7,0\nend_of_record\n',
+        'SF:/repo/packages/audio-core/src/e.cpp\nDA:7,0\nend_of_record\n',
         root: '/repo',
         prefix: 'app/',
       );
-      expect(data.keys, ['app/lib/a.dart', 'core/src/e.cpp']);
+      expect(data.keys, ['app/lib/a.dart', 'packages/audio-core/src/e.cpp']);
       expect(data['app/lib/a.dart'], {1: 2, 2: 5}); // line 1: max(0, 2)
-      expect(data['core/src/e.cpp'], {7: 0});
+      expect(data['packages/audio-core/src/e.cpp'], {7: 0});
     });
 
     test('llvm-cov counters beyond 64 bits count as run', () {
       final data = parseLcov(
-        'SF:/r/core/src/q.hpp\nDA:3,18446744073709550127\n',
+        'SF:/r/packages/audio-core/src/q.hpp\nDA:3,18446744073709550127\n',
         root: '/r',
       );
-      expect(data['core/src/q.hpp']![3], greaterThan(0));
+      expect(data['packages/audio-core/src/q.hpp']![3], greaterThan(0));
       expect(() => parseLcov('SF:x\nDA:3,abc\n'), throwsFormatException);
     });
 
     test('files are sorted into parts', () {
-      expect(classify('core/src/engine.cpp', ''), Part.core);
-      expect(classify('core/include/wp_core.h', ''), Part.core);
+      expect(classify('packages/audio-core/src/engine.cpp', ''), Part.core);
+      expect(classify('packages/audio-core/include/wp_core.h', ''), Part.core);
       expect(
         classify('app/lib/library/library.dart', _logicSource),
         Part.dartLogic,
@@ -162,7 +162,7 @@ void main() {
       final e = evaluate(
         min: 80,
         coverage: {
-          'core/src/e.cpp': _hits(9, 10),
+          'packages/audio-core/src/e.cpp': _hits(9, 10),
           'app/lib/a.dart': _hits(17, 20),
           'app/lib/ui/v.dart': _hits(1, 4),
         },
@@ -176,7 +176,7 @@ void main() {
       final text = report(e);
       expect(
         _squash(text),
-        contains('C++ core (core/) 90.0 % (9 of 10 lines) ok'),
+        contains('C++ core (packages/audio-core/) 90.0 % (9 of 10 lines) ok'),
       );
       expect(
         _squash(text),
@@ -215,7 +215,10 @@ void main() {
       Map<String, String> extraSources = const {},
     }) => evaluate(
       min: min,
-      coverage: {'core/src/e.cpp': core, 'app/lib/a.dart': logic},
+      coverage: {
+        'packages/audio-core/src/e.cpp': core,
+        'app/lib/a.dart': logic,
+      },
       sources: {'app/lib/a.dart': _logicSource, ...extraSources},
     );
 
@@ -234,7 +237,7 @@ void main() {
       () {
         final core = _hits(7, 10);
         expect(eval(core: core, logic: _hits(10, 10)).failures, [
-          'C++ core (core/): 70.0 % is below 80.0 %',
+          'C++ core (packages/audio-core/): 70.0 % is below 80.0 %',
         ]);
         expect(
           eval(core: core, logic: _hits(10, 10), min: 70).failures,
@@ -247,7 +250,7 @@ void main() {
       final e = evaluate(
         min: 80,
         coverage: {
-          'core/src/e.cpp': _hits(1, 1),
+          'packages/audio-core/src/e.cpp': _hits(1, 1),
           'app/lib/a.dart': _hits(1, 1),
           'app/lib/ui/v.dart': _hits(0, 50),
         },
@@ -281,7 +284,7 @@ void main() {
         coverage: {'app/lib/a.dart': _hits(1, 1)},
         sources: {'app/lib/a.dart': _logicSource},
       );
-      expect(e.failures, ['C++ core (core/): no coverage data']);
+      expect(e.failures, ['C++ core (packages/audio-core/): no coverage data']);
     });
 
     group(
@@ -299,7 +302,10 @@ void main() {
           File('${root.path}/$coreLcov')
             ..createSync(recursive: true)
             ..writeAsStringSync(
-              _lcov('${root.path}/core/src/e.cpp', _hits(coreCovered, 10)),
+              _lcov(
+                '${root.path}/packages/audio-core/src/e.cpp',
+                _hits(coreCovered, 10),
+              ),
             );
           File('${root.path}/app/lib/a.dart')
             ..createSync(recursive: true)
@@ -324,7 +330,9 @@ void main() {
           expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
           expect(
             _squash(r.stdout),
-            contains('C++ core (core/) 80.0 % (8 of 10 lines) ok'),
+            contains(
+              'C++ core (packages/audio-core/) 80.0 % (8 of 10 lines) ok',
+            ),
           );
           expect(
             _squash(r.stdout),
@@ -346,7 +354,7 @@ void main() {
           );
           expect(
             '${r.stdout}',
-            contains('C++ core (core/): 80.0 % is below 85.0 %'),
+            contains('C++ core (packages/audio-core/): 80.0 % is below 85.0 %'),
           );
         });
 
@@ -381,13 +389,13 @@ diff --git a/app/lib/a.dart b/app/lib/a.dart
 +a
 +b
 +c
-diff --git a/core/src/gone.cpp b/core/src/gone.cpp
---- a/core/src/gone.cpp
+diff --git a/packages/audio-core/src/gone.cpp b/packages/audio-core/src/gone.cpp
+--- a/packages/audio-core/src/gone.cpp
 +++ /dev/null
 @@ -1,2 +0,0 @@
-diff --git a/core/src/e.cpp b/core/src/e.cpp
---- a/core/src/e.cpp
-+++ b/core/src/e.cpp
+diff --git a/packages/audio-core/src/e.cpp b/packages/audio-core/src/e.cpp
+--- a/packages/audio-core/src/e.cpp
++++ b/packages/audio-core/src/e.cpp
 @@ -5,2 +4,0 @@
 ''';
       expect(changedLines(diff), {
@@ -404,12 +412,12 @@ diff --git a/core/src/e.cpp b/core/src/e.cpp
       final text = diffReport(
         {
           'app/lib/a.dart': {1, 2, 3, 4, 9},
-          'core/src/e.cpp': {20},
+          'packages/audio-core/src/e.cpp': {20},
         },
         {
           // line 4 is not executable (no DA), 9 is a comment outside the data
           'app/lib/a.dart': {1: 1, 2: 0, 3: 0, 5: 1},
-          'core/src/e.cpp': {20: 4},
+          'packages/audio-core/src/e.cpp': {20: 4},
         },
         base: 'origin/main',
       );
@@ -425,7 +433,7 @@ diff --git a/core/src/e.cpp b/core/src/e.cpp
         ),
       );
       expect(text, contains('- `app/lib/a.dart`: 2–3'));
-      expect(text, isNot(contains('core/src/e.cpp`:')));
+      expect(text, isNot(contains('packages/audio-core/src/e.cpp`:')));
     });
 
     test('everything covered, nothing executable, nothing changed', () {
@@ -479,7 +487,7 @@ diff --git a/core/src/e.cpp b/core/src/e.cpp
         git(['config', 'user.name', 'Test']);
         git(['config', 'commit.gpgsign', 'false']);
         write('app/lib/a.dart', 'l1\nl2\nl3\n');
-        write('core/src/e.cpp', 'c1\nc2\n');
+        write('packages/audio-core/src/e.cpp', 'c1\nc2\n');
         write('docs/x.md', 'text\n');
         git(['add', '-A']);
         git(['commit', '-q', '-m', 'Start (#1)']);
@@ -492,12 +500,15 @@ diff --git a/core/src/e.cpp b/core/src/e.cpp
         () {
           // Committed: line 2 of a.dart and line 3 (new) of e.cpp; uncommitted: line 4 of a.dart.
           write('app/lib/a.dart', 'l1\nL2\nl3\n');
-          write('core/src/e.cpp', 'c1\nc2\nc3\n');
+          write('packages/audio-core/src/e.cpp', 'c1\nc2\nc3\n');
           write('docs/x.md', 'changed\n');
           git(['commit', '-q', '-am', 'Change (#1)']);
           write('app/lib/a.dart', 'l1\nL2\nl3\nl4\n');
           write(dartLcov, _lcov('lib/a.dart', {1: 1, 2: 1, 3: 1, 4: 0}));
-          write(coreLcov, _lcov('${root.path}/core/src/e.cpp', {1: 1, 3: 0}));
+          write(
+            coreLcov,
+            _lcov('${root.path}/packages/audio-core/src/e.cpp', {1: 1, 3: 0}),
+          );
           final r = _dart([
             '$_tool/coverage_diff.dart',
             '--base',
@@ -510,7 +521,10 @@ diff --git a/core/src/e.cpp b/core/src/e.cpp
           expect('${r.stdout}', contains('**33.3 %**'));
           expect('${r.stdout}', contains('(1 of 3)'));
           expect('${r.stdout}', contains('- `app/lib/a.dart`: 4'));
-          expect('${r.stdout}', contains('- `core/src/e.cpp`: 3'));
+          expect(
+            '${r.stdout}',
+            contains('- `packages/audio-core/src/e.cpp`: 3'),
+          );
           expect('${r.stdout}', isNot(contains('docs/x.md')));
         },
       );

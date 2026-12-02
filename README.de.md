@@ -158,7 +158,7 @@ Datenschutzerklärung: <https://ingen63.github.io/Woodshed-Player/datenschutz.ht
 ## Unter der Haube
 
 - **App:** [Flutter](https://flutter.dev) für macOS, Windows, Linux und das Web, in [`app/`](app/). iPhone und iPad nutzen die Web-App.
-- **Audio-Kern:** C++17 in [`core/`](core/) mit C-API, mit [miniaudio](https://miniaud.io), [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) und libFLAC. Nativ über `dart:ffi`, im Browser als WebAssembly in einem AudioWorklet.
+- **Audio-Kern:** C++17 in [`packages/audio-core/`](packages/audio-core/) mit C-API, mit [miniaudio](https://miniaud.io), [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) und libFLAC. Nativ über `dart:ffi`, im Browser als WebAssembly in einem AudioWorklet.
 - **Gründlich getestet:** Unit- und Oberflächentests, Sanitizer, Untergrenzen für die Abdeckung, Mutationstests und eine Prüfung, dass sich der WASM-Kern genau wie der native verhält. Siehe [`docs/TESTS.md`](docs/TESTS.md).
 - **Ältere Version:** Die ursprüngliche SwiftUI-App liegt weiter in [`WoodshedPlayer/`](WoodshedPlayer/).
 

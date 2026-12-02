@@ -2,7 +2,7 @@
 // actionlint) are skipped with a reason in the output. In the CI job that provides the resource, a
 // variable WP_<RESOURCE>_REQUIRED=1 turns the skip into a failure. Unset or empty: skip; 1: required;
 // any other value: failure that names the variable and the allowed value. The C++ side:
-// core/tests/test_required.hpp. Variables, tests and jobs: docs/TESTS.md «Pflicht-Variablen (#125)».
+// packages/audio-core/tests/test_required.hpp. Variables, tests and jobs: docs/TESTS.md «Pflicht-Variablen (#125)».
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,10 +56,10 @@ bool needs(
 /// Whether python3 is on the path.
 bool get hasPython => Process.runSync('which', ['python3']).exitCode == 0;
 
-/// The core library from core/build for the FFI tests; [coreAvailable] and [coreMissing] go to
+/// The core library from packages/audio-core/build for the FFI tests; [coreAvailable] and [coreMissing] go to
 /// [needs] with [macosCoreRequired].
-final coreLibrary = File('../core/build/libwp_core.dylib');
+final coreLibrary = File('../packages/audio-core/build/libwp_core.dylib');
 bool get coreAvailable => Platform.isMacOS && coreLibrary.existsSync();
 String get coreMissing => Platform.isMacOS
-    ? 'core library missing (cmake --build core/build)'
+    ? 'core library missing (cmake --build packages/audio-core/build)'
     : 'the FFI tests need macOS';

@@ -1,5 +1,5 @@
 // #125: the variables WP_<RESOURCE>_REQUIRED (required_resource.dart). The C++ side is tested in
-// core/tests/capi_tests.cpp (requiredVariable).
+// packages/audio-core/tests/capi_tests.cpp (requiredVariable).
 import 'package:flutter_test/flutter_test.dart';
 
 import 'required_resource.dart';

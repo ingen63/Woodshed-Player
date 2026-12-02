@@ -9,7 +9,7 @@ Tempo ohne Tonhöhenänderung, Loops und Metronom müssen auf allen Plattformen 
 
 ## Entscheid
 
-Ein C++17-Kern (`core/`, ab M2 `packages/audio-core/`) mit C-API `wp_core.h`; nativ über FFI bzw. Tauri-Plugin, im Browser mit Emscripten in einem AudioWorklet. Portierung nach Rust ist ein späterer, eigener Plan.
+Ein C++17-Kern (`packages/audio-core/`, ab M2 `packages/audio-core/`) mit C-API `wp_core.h`; nativ über FFI bzw. Tauri-Plugin, im Browser mit Emscripten in einem AudioWorklet. Portierung nach Rust ist ein späterer, eigener Plan.
 
 ## Folgen
 

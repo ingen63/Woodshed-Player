@@ -1,7 +1,7 @@
 // #147: the armed practice recording (PracticeRecording) with a fake recorder and a temporary library:
 // start with lead-in, end after a pause with a 1 s tail, end with the space bar, several takes in a row,
 // names and folders, the settings per device, and the lock of the record button and the command line.
-// The detection of sound and silence itself is tested in the core (core/tests/sound_gate_tests.cpp).
+// The detection of sound and silence itself is tested in the core (packages/audio-core/tests/sound_gate_tests.cpp).
 import 'dart:async';
 import 'dart:io';
 

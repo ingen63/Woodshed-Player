@@ -13,7 +13,7 @@ Runs, die bleiben:
 
 Lokal gelöscht werden:
   - .DS_Store und __pycache__ im ganzen Projekt (ohne .git und Build-Ordner),
-  - die Build-Ordner ganz: Xcode-DerivedData dieses Projekts, build/, app/build/, app/.dart_tool/, core/build/.
+  - die Build-Ordner ganz: Xcode-DerivedData dieses Projekts, build/, app/build/, app/.dart_tool/, packages/audio-core/build/.
 """
 
 import json
@@ -134,7 +134,7 @@ def local_targets():
         for f in files:
             if f == ".DS_Store":
                 junk.append(Path(dirpath) / f)
-    builds = [p for p in (ROOT / "build", ROOT / "app" / "build", ROOT / "app" / ".dart_tool", ROOT / "core" / "build")
+    builds = [p for p in (ROOT / "build", ROOT / "app" / "build", ROOT / "app" / ".dart_tool", ROOT / "packages" / "audio-core" / "build")
               if p.exists()]
     if DERIVED.is_dir():
         builds += sorted(p for p in DERIVED.glob("WoodshedPlayer-*") if p.is_dir())

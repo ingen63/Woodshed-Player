@@ -135,7 +135,7 @@ jobs:
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh" >/dev/null
           app/tool/build_web_core.sh
       - name: Test WASM core under Node.js (as pages.yml)
-        run: node core/web/wp_core_web_test.mjs app/web/wp_core/wp_core_web.wasm core/tests/audio
+        run: node packages/audio-core/web/wp_core_web_test.mjs app/web/wp_core/wp_core_web.wasm packages/audio-core/tests/audio
       - name: Flutter tests (as pages.yml)
         working-directory: app
         run: |

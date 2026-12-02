@@ -1,7 +1,7 @@
-// #141/AK10, AK12, AK16: the Dart binding of the MP3 export, against the core from core/build and LAME
+// #141/AK10, AK12, AK16: the Dart binding of the MP3 export, against the core from packages/audio-core/build and LAME
 // from local/lame (tools/build-lame.sh) or WP_LAME_PATH. Skipped with the reason if one is missing;
 // WP_MACOS_CORE_REQUIRED=1 and WP_LAME_REQUIRED=1 make that a failure (#125). The encoding itself is
-// tested in core/tests/mp3_export_tests.cpp.
+// tested in packages/audio-core/tests/mp3_export_tests.cpp.
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';

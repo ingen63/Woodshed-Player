@@ -1,5 +1,5 @@
 // #116: trimming a track in the library and across devices. The library gets a fake trimmer that marks the
-// bytes with the range (the real cut is tested in core/tests/trim_tests.cpp and wp_trim_ffi_test.dart);
+// bytes with the range (the real cut is tested in packages/audio-core/tests/trim_tests.cpp and wp_trim_ffi_test.dart);
 // libraries live in memory, syncs go through the InMemoryProvider.
 import 'dart:convert';
 import 'dart:math';

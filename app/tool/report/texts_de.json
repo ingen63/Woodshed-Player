@@ -11,7 +11,7 @@
   "noData": "keine Daten",
   "asOf": "Stand {date}",
   "unknown": "?",
-  "part.core": "C++-Kern (core/)",
+  "part.core": "C++-Kern (packages/audio-core/)",
   "part.dartLogic": "Dart-Logik (app/lib)",
   "part.dartUi": "Dart-Oberfläche (app/lib)",
 
@@ -44,7 +44,7 @@
   "fit.lines": "Zeilen",
   "fit.noMin": "ohne",
   "fit.unloaded": "Von keinem Test geladen: {files}",
-  "fit.noCoverage": "Keine Daten: keine Abdeckung. «make coverage» erzeugt sie (app/coverage/lcov.info, core/build-cov/lcov.info).",
+  "fit.noCoverage": "Keine Daten: keine Abdeckung. «make coverage» erzeugt sie (app/coverage/lcov.info, packages/audio-core/build-cov/lcov.info).",
   "fit.diff": "Abdeckung des geänderten Codes gegenüber {base}: {percent} ({covered} von {total} ausführbaren Zeilen). Ein Hinweis, keine Sperre; die Zeilen nennt «make coverage-diff».",
   "fit.diffNone": "Abdeckung des geänderten Codes gegenüber {base}: keine geänderten ausführbaren Zeilen.",
   "fit.diffNoData": "Abdeckung des geänderten Codes: keine Daten (Basis {base} nicht gefunden).",

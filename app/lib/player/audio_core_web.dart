@@ -1,4 +1,4 @@
-// AudioCore im Browser (#34): der WASM-Kern (core/web, #33) läuft im AudioWorklet «wp-core». Steuerung geht
+// AudioCore im Browser (#34): der WASM-Kern (packages/audio-core/web, #33) läuft im AudioWorklet «wp-core». Steuerung geht
 // als Nachricht ans Worklet, Zustand (Position, Pegel, Loop-Durchgänge, Metronom) kommt etwa alle 10 ms als
 // Nachricht zurück. Die Getter der Schnittstelle sind synchron und lesen deshalb den zuletzt gemeldeten
 // Zustand. Die Wellenform holt die Anbindung einmal nach dem Laden (siehe WaveformSummary).

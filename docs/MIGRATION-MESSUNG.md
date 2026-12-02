@@ -5,7 +5,7 @@ Schritt M1 des Umbaus auf Tauri 2 (`docs/UMBAUPLAN-TAURI.md`): Ein Wegwerf-Proto
 ## Aufbau
 
 - **Tauri-Spike** (`apps/spike/src-tauri/`): Rust baut den Kern mit dessen eigenem CMake (Crate `cmake`, BP1) als geteilte Bibliothek `wp_core` und ruft fünf Funktionen der C-API auf: laden, abspielen, Tempo, Loop, Position (dazu Pause und Seek für die Messung). Die Seite (TypeScript, Vite, ohne Framework) ruft sie über `invoke` auf. CSP gesetzt, keine Berechtigungen in der Capability, kein Asset-Protokoll.
-- **Web** (dieselbe Seite ohne Tauri): AudioWorklet `wp-core` mit dem WASM-Kern der heutigen Web-App (`core/web/wp_worklet.js`), ausgeliefert mit COOP/COEP.
+- **Web** (dieselbe Seite ohne Tauri): AudioWorklet `wp-core` mit dem WASM-Kern der heutigen Web-App (`packages/audio-core/web/wp_worklet.js`), ausgeliefert mit COOP/COEP.
 - **Flutter** (heutige App): Messmodus `WP_SMOKE=bench` (`app/lib/app/bench_smoke.dart`) mit denselben Schritten, auf einer temporären Bibliothek.
 - **Testdatei:** 30 s Sinus 440 Hz, Stereo, 44,1 kHz, 16 Bit, erzeugt (keine fremden Audiodateien).
 - **Messskript:** `tools/spike_bench.py` startet das Programm, wartet auf «BENCH ready» und «BENCH result» und gibt eine JSON-Zeile aus.

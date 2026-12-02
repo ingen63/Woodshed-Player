@@ -2,7 +2,7 @@
 // The first group runs everywhere with paths as strings (the library takes the file name from either
 // separator); the second one works with real files and runs on Windows, where WP_WINDOWS_REQUIRED=1
 // (CI job «windows») turns its skip into a failure. The core opens such paths in
-// core/tests/capi_tests.cpp («unicodePath»). The tests never touch the real library.
+// packages/audio-core/tests/capi_tests.cpp («unicodePath»). The tests never touch the real library.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';

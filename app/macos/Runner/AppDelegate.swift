@@ -22,7 +22,7 @@ class AppDelegate: FlutterAppDelegate {
 }
 
 /// #140: the command line of the desktop app. Arguments, help and the conversation with the app are
-/// in the core (`wp_cli_main`, core/src/cli.cpp, the same on Windows and Linux later); this file only
+/// in the core (`wp_cli_main`, packages/audio-core/src/cli.cpp, the same on Windows and Linux later); this file only
 /// gives it the socket file and a way to start the app.
 enum CommandLineTool {
   /// Socket file of the command line in the app's container: the same for the app and its program

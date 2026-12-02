@@ -547,7 +547,8 @@ void main() {
   });
 
   test('#113/AK6: the stub core has no microphone recording (#157: the browser records)', () async {
-    final stub = File('../core/src/recorder_stub.cpp').readAsStringSync();
+    final stub = File('../packages/audio-core/src/recorder_stub.cpp')
+        .readAsStringSync();
     expect(stub, contains('int wp_rec_source_available(int) { return 0; }'));
     expect(
       stub,
@@ -566,7 +567,8 @@ void main() {
   });
 
   test('#4/AK6: no recording without a recorder (#157: in the browser where it can)', () {
-    final stub = File('../core/src/recorder_stub.cpp').readAsStringSync();
+    final stub = File('../packages/audio-core/src/recorder_stub.cpp')
+        .readAsStringSync();
     expect(stub, contains('int wp_rec_available(void) { return 0; }'));
     final native = File('lib/app/platform_native.dart').readAsStringSync();
     expect(

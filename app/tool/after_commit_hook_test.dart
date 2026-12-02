@@ -47,8 +47,8 @@ class _Repo {
     for (final p in [
       'app/lib/main.dart',
       'app/test/main_test.dart',
-      'core/src/engine.cpp',
-      'core/tests/engine_tests.cpp',
+      'packages/audio-core/src/engine.cpp',
+      'packages/audio-core/tests/engine_tests.cpp',
       'WoodshedPlayer/Audio/AudioPlayer.swift',
       'docs/TESTS.md',
     ]) {
@@ -154,7 +154,10 @@ void main() {
     );
 
     test('C++ change with test: core build, ctest, Dart checks and the macOS build', () async {
-      r.change(['core/src/engine.cpp', 'core/tests/engine_tests.cpp']);
+      r.change([
+        'packages/audio-core/src/engine.cpp',
+        'packages/audio-core/tests/engine_tests.cpp',
+      ]);
       r.commit('Core change (#7)');
       final res = await r.runHook();
       expect(res.calls.map((c) => c.split(' ').take(2).join(' ')), [
@@ -189,11 +192,11 @@ void main() {
     );
 
     test('C++ logic without test also requests the test-agent', () async {
-      r.change(['core/src/engine.cpp']);
+      r.change(['packages/audio-core/src/engine.cpp']);
       r.commit('Core logic only (#7)');
       final res = await r.runHook();
       expect(res.blocked, isTrue);
-      expect(res.reason, contains('core/src/engine.cpp'));
+      expect(res.reason, contains('packages/audio-core/src/engine.cpp'));
       expect(res.reason, contains('test-agent'));
     });
 
@@ -215,7 +218,10 @@ void main() {
     );
 
     test('failing core build: no further steps', () async {
-      r.change(['core/src/engine.cpp', 'core/tests/engine_tests.cpp']);
+      r.change([
+        'packages/audio-core/src/engine.cpp',
+        'packages/audio-core/tests/engine_tests.cpp',
+      ]);
       r.commit('Breaks the core (#7)');
       final res = await r.runHook(fail: 'cmake --build');
       expect(res.calls, hasLength(2));

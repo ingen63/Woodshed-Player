@@ -1,5 +1,5 @@
 // #140: command line of the desktop app, its parts outside the app: the shell script, the README and
-// the exit codes of the program (core/include/wp_cli.h).
+// the exit codes of the program (packages/audio-core/include/wp_cli.h).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -48,7 +48,8 @@ void main() {
   );
 
   test('#140: the exit codes are those of wp_cli.h', () {
-    final header = File('../core/include/wp_cli.h').readAsStringSync();
+    final header = File('../packages/audio-core/include/wp_cli.h')
+        .readAsStringSync();
     for (final (name, value) in [
       ('OK', CliExit.ok),
       ('FAILED', CliExit.failed),

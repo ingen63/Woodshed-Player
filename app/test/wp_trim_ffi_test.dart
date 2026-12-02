@@ -1,7 +1,7 @@
-// #116/AK4: the Dart binding cuts files with the core. Runs against the library from core/build
-// (cmake --build core/build) and is skipped with the reason if it is missing; WP_MACOS_CORE_REQUIRED=1
+// #116/AK4: the Dart binding cuts files with the core. Runs against the library from packages/audio-core/build
+// (cmake --build packages/audio-core/build) and is skipped with the reason if it is missing; WP_MACOS_CORE_REQUIRED=1
 // (nightly job «macos», #125) makes that a failure. The formats themselves are tested in
-// core/tests/trim_tests.cpp.
+// packages/audio-core/tests/trim_tests.cpp.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -80,7 +80,8 @@ void main() {
       ('clicks3.m4a', 'mp4a'),
       ('clicks3_alac.m4a', 'alac'),
     ]) {
-      final m4a = File('../core/tests/audio/$name').readAsBytesSync();
+      final m4a = File('../packages/audio-core/tests/audio/$name')
+          .readAsBytesSync();
       final r = wpTrim(m4a, 0.7, 2.2);
       expect(r.code, WpCode.ok, reason: name);
       expect((r.start - 0.7).abs(), lessThanOrEqualTo(0.05), reason: name);

@@ -1,6 +1,6 @@
 // #45/AK5: Developer texts (exceptions, logs, check output) in code are English.
 //
-// Scans the string literals of app/lib, app/packages, app/tool, app/web (index.html, manifest.json), app/pubspec.yaml and core/
+// Scans the string literals of app/lib, app/packages, app/tool, app/web (index.html, manifest.json), app/pubspec.yaml and packages/audio-core/
 // (without third_party and the closed W0 feasibility test) for umlauts, «ß» and common German words. In app/test
 // only `reason:` texts are scanned, because test names and test data may stay German. UI texts live in the ARB
 // files and are not scanned. Run again with: cd app && flutter test test/english_dev_texts_test.dart
@@ -79,13 +79,13 @@ const _allowed = <(String, String)>{
   ),
   ('app/tool/report/report.dart', r"'^(?:❌|nicht|offen|teilweise|überholt)$'"),
   // German words that the English error texts must not contain (#46).
-  ('core/tests/player_tests.cpp', '"datei"'),
-  ('core/tests/player_tests.cpp', '"fehler"'),
-  ('core/tests/player_tests.cpp', '"nicht"'),
-  ('core/tests/player_tests.cpp', '"kein"'),
-  ('core/tests/player_tests.cpp', '"laden"'),
-  ('core/tests/player_tests.cpp', '"gefunden"'),
-  ('core/tests/player_tests.cpp', '"bitte"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"datei"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"fehler"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"nicht"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"kein"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"laden"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"gefunden"'),
+  ('packages/audio-core/tests/player_tests.cpp', '"bitte"'),
 };
 
 const _roots = [
@@ -95,7 +95,7 @@ const _roots = [
   'web/index.html',
   'web/manifest.json',
   'pubspec.yaml',
-  '../core',
+  '../packages/audio-core',
 ];
 const _extensions = [
   '.dart',
@@ -212,8 +212,8 @@ String _repoPath(String path) =>
     path.startsWith('../') ? path.substring(3) : 'app/$path';
 
 void main() {
-  // slow: scans every source file of app/lib, app/packages, app/tool and core/
-  test('#45/AK5: no German string literals in app/lib, app/packages, app/tool and core/', () {
+  // slow: scans every source file of app/lib, app/packages, app/tool and packages/audio-core/
+  test('#45/AK5: no German string literals in app/lib, app/packages, app/tool and packages/audio-core/', () {
     final hits = <String>[];
     for (final root in _roots) {
       for (final file in _files(root)) {

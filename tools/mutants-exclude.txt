@@ -11,142 +11,142 @@
 # whitespace squashed, so the entry survives changes above it; if the line itself changes, the
 # mutant shows up again and is judged anew. A full run lists entries that no longer match anything.
 
-# ---- core/src/command_queue.hpp ----
+# ---- packages/audio-core/src/command_queue.hpp ----
 # gleichwertig: push() und pop() prüfen diff == 0 im Zweig davor; im else-if ist diff nie 0, also
 # ist «diff < 0» dort gleich «diff <= 0».
-core/src/command_queue.hpp | cxx_lt_to_le | } else if (diff < 0) {
+packages/audio-core/src/command_queue.hpp | cxx_lt_to_le | } else if (diff < 0) {
 
-# ---- core/src/engine.cpp ----
+# ---- packages/audio-core/src/engine.cpp ----
 # gleichwertig: applyCommands() wird nur am Anfang von render() aufgerufen, und render() ruft am
 # Ende in jedem Fall publish(); die veröffentlichten Werte sind dieselben.
-core/src/engine.cpp | cxx_remove_void_call | publish(); | 5
+packages/audio-core/src/engine.cpp | cxx_remove_void_call | publish(); | 5
 # gleichwertig: Mutanten in den Bedingungen der beiden assert(): Im unveränderten Code ist der
 # Puffer immer grösser als nötig (configure() legt 2 Frames Reserve an, die Gleichheit kommt nicht
 # vor), eine schwächere oder strengere Bedingung schlägt also ebenso nie an.
-core/src/engine.cpp | cxx_le_to_lt | assert(static_cast<size_t>(nIn) <= inStride && inStride * ch <= inPlanar_.size());
+packages/audio-core/src/engine.cpp | cxx_le_to_lt | assert(static_cast<size_t>(nIn) <= inStride && inStride * ch <= inPlanar_.size());
 # gleichwertig: Ohne Loop ist loopB_ = 0, dann ist «before < loopB_» für jeden Lesekopf (>= 0)
 # falsch; «loopB_ >= 0» statt «> 0» ändert das Ergebnis nicht. Und readPos_ == before kommt mit
 # Loop nicht vor: readNext() rückt immer um einen Frame vor oder springt zum Loop-Anfang, der
 # mindestens 1 s vor dem Loop-Ende liegt.
-core/src/engine.cpp | cxx_gt_to_ge | if (loopB_ > 0 && before < loopB_ && readPos_ < before) | 20
-core/src/engine.cpp | cxx_lt_to_le | if (loopB_ > 0 && before < loopB_ && readPos_ < before) | 55
+packages/audio-core/src/engine.cpp | cxx_gt_to_ge | if (loopB_ > 0 && before < loopB_ && readPos_ < before) | 20
+packages/audio-core/src/engine.cpp | cxx_lt_to_le | if (loopB_ > 0 && before < loopB_ && readPos_ < before) | 55
 # gleichwertig: Ein Play mit einem Seek auf 0 im selben Block: «at» ist dann 0 (Seek-Ziel) bzw. die
 # Position; nur am Dateiende ändert das etwas, und dort setzt der Zweig das Seek-Ziel ohnehin auf 0.
-core/src/engine.cpp | cxx_ge_to_gt | const double at = seekTarget >= 0 ? seekTarget * sampleRate_ : playhead_;
+packages/audio-core/src/engine.cpp | cxx_ge_to_gt | const double at = seekTarget >= 0 ? seekTarget * sampleRate_ : playhead_;
 # Grenzfall: Ein Loop-Anfang genau bei kMaxSeconds (1e6 s, 11,6 Tage) liegt hinter jedem Titel.
-core/src/engine.cpp | cxx_le_to_lt | if (b >= a + kMinLoopSeconds && a >= 0 && a <= kMaxSeconds) {
+packages/audio-core/src/engine.cpp | cxx_le_to_lt | if (b >= a + kMinLoopSeconds && a >= 0 && a <= kMaxSeconds) {
 # gleichwertig: Gemessen, Mull schaltet diesen Mutanten nicht wirksam (Grenze des Werkzeugs, siehe
 # docs/TESTS.md): mit aktivem Mutanten verhält sich das Programm unverändert, obwohl ein Test sicher
 # scheitern müsste (Engine ohne configure() kann nicht gedehnt abspielen, defaultEngineTakesATitle…).
-core/src/engine.cpp | cxx_remove_void_call | Engine::Engine() : stretch_(std::make_unique<Stretch>()) { configure(2, 44100); }
+packages/audio-core/src/engine.cpp | cxx_remove_void_call | Engine::Engine() : stretch_(std::make_unique<Stretch>()) { configure(2, 44100); }
 # Grenzfall: Ein Tempo von genau 1 ± 1e-6 läuft direkt statt gedehnt; der Unterschied liegt unter
 # einem Millionstel und ist nicht hörbar (setRate lässt jeden Wert von 0,1 bis 2,0 zu).
-core/src/engine.cpp | cxx_gt_to_ge | const bool wantStretch = std::fabs(r - 1.0) > 1e-6;
+packages/audio-core/src/engine.cpp | cxx_gt_to_ge | const bool wantStretch = std::fabs(r - 1.0) > 1e-6;
 
-# ---- core/src/metronome.cpp ----
+# ---- packages/audio-core/src/metronome.cpp ----
 # gleichwertig: Beim Start setzt applyCommands() direkt danach alles zurück, was ein Neubeginn der
 # Steigerung setzen würde (Takte seit Wechsel 0; Runde: das Tempo ist beim Start die Start-BPM,
 # also k = 0 und Rundenbeginn 0 = now_). Ohne Steigerung wird der Wert nicht gelesen.
-core/src/metronome.cpp | cxx_remove_void_call | rampRestart_.store(false);
+packages/audio-core/src/metronome.cpp | cxx_remove_void_call | rampRestart_.store(false);
 # gleichwertig: k == Unterteilung heisst, der nächste Klick ist der nächste Schlag. Im else-Zweig
 # wird daraus sub_ = Unterteilung (bzw. der Schlag des letzten Klicks); scheduleTick() schaltet dann
 # auf den nächsten Schlag weiter, an dieselbe Position nextTick_ = beatStart_ + Intervall · k.
-core/src/metronome.cpp | cxx_ge_to_gt | if (k >= subdiv) {
+packages/audio-core/src/metronome.cpp | cxx_ge_to_gt | if (k >= subdiv) {
 # gleichwertig: Bei Ziel = Start ist die Stufe k immer 0 (keine Stufen), start + 0 = start - 0.
-core/src/metronome.cpp | cxx_ge_to_gt | bpm_.store(target >= start ? start + k : start - k);
+packages/audio-core/src/metronome.cpp | cxx_ge_to_gt | bpm_.store(target >= start ? start + k : start - k);
 # gleichwertig: Zwei Klicks beginnen nie im selben Frame (kürzester Abstand 2205 Frames bei 300 BPM
 # mit 4 Unterteilungen), also hat bei der Wahl der Stimme keine ein Alter von 0 und keine zwei
 # dasselbe Alter.
-core/src/metronome.cpp | cxx_lt_to_le | if (cand.age < 0) {
-core/src/metronome.cpp | cxx_gt_to_ge | if (cand.age > v->age)
+packages/audio-core/src/metronome.cpp | cxx_lt_to_le | if (cand.age < 0) {
+packages/audio-core/src/metronome.cpp | cxx_gt_to_ge | if (cand.age > v->age)
 # Grenzfall: Ein Taktanfang genau auf dem Ende einer Runde der Steigerung nach Zeit (Gleichheit
 # zweier gerechneter Frame-Positionen); dann gilt die letzte Stufe einen Takt länger.
-core/src/metronome.cpp | cxx_ge_to_gt | if (frame - cycleStart_ >= round)
+packages/audio-core/src/metronome.cpp | cxx_ge_to_gt | if (frame - cycleStart_ >= round)
 # Grenzfall: Ein Klick dauert 50 ms; das sind für jede Klangstufe (1600, 1250, 1000, 700 Hz) ganze
 # oder halbe Perioden, das Sample nach 50 ms ist 0 bis auf Rundung (~1e-14). Ein Sample länger
 # ändert die Ausgabe nicht hörbar.
-core/src/metronome.cpp | cxx_ge_to_gt | if (++v.age >= clickLen)
+packages/audio-core/src/metronome.cpp | cxx_ge_to_gt | if (++v.age >= clickLen)
 # Grenzfall: Die Lautstärke nähert sich dem Zielwert ohnehin bis auf Rundung; ob sie bei weniger
 # als 1e-5 Abstand auf ihn springt, ändert die Ausgabe um weniger als 1e-5.
-core/src/metronome.cpp | cxx_sub_to_add | if (std::fabs(target - gain_) < 1e-5f)
-core/src/metronome.cpp | cxx_lt_to_le | if (std::fabs(target - gain_) < 1e-5f)
+packages/audio-core/src/metronome.cpp | cxx_sub_to_add | if (std::fabs(target - gain_) < 1e-5f)
+packages/audio-core/src/metronome.cpp | cxx_lt_to_le | if (std::fabs(target - gain_) < 1e-5f)
 
-# ---- core/src/waveform.cpp ----
+# ---- packages/audio-core/src/waveform.cpp ----
 # gleichwertig: Mit «+ 1» statt «- 1» entsteht bei einer Länge mit Rest 0 oder 31 (in Frames, je
 # 32er-Block) ein zusätzlicher leerer Block mit Minimum und Maximum 0. Jeder Block beginnt mit 0 als
 # Minimum und Maximum, eine Abfrage, die den leeren Block mitnimmt, ändert ihr Ergebnis also nicht.
-core/src/waveform.cpp | cxx_sub_to_add | const long long blocks = (frames_ + kBlockFrames - 1) / kBlockFrames;
+packages/audio-core/src/waveform.cpp | cxx_sub_to_add | const long long blocks = (frames_ + kBlockFrames - 1) / kBlockFrames;
 # gleichwertig: Die Klammern greifen nie. Jeder Abschnitt beginnt vor dem Ende des Titels, also ist
 # b0 = floor(a / 32) höchstens blocks - 1; und sein Ende z liegt nach dem Anfang a, also ist
 # b1 = ceil(z / 32) mindestens b0 + 1.
-core/src/waveform.cpp | cxx_sub_to_add | b0 = std::clamp(b0, 0LL, blocks - 1);
-core/src/waveform.cpp | cxx_add_to_sub | b1 = std::clamp(b1, b0 + 1, blocks);
+packages/audio-core/src/waveform.cpp | cxx_sub_to_add | b0 = std::clamp(b0, 0LL, blocks - 1);
+packages/audio-core/src/waveform.cpp | cxx_add_to_sub | b1 = std::clamp(b1, b0 + 1, blocks);
 # gleichwertig: Gemessen, Mulls Mutant an dieser Stelle lässt die Grösse der Vektoren
 # unverändert; mit aktivem Mutanten laufen alle Wellenform-Tests grün und ohne Fund von ASan. Leere
 # Vektoren liessen schon das erste Schreiben im Konstruktor abstürzen.
-core/src/waveform.cpp | cxx_remove_void_call | min_.resize(static_cast<size_t>(blocks));
-core/src/waveform.cpp | cxx_remove_void_call | max_.resize(static_cast<size_t>(blocks));
+packages/audio-core/src/waveform.cpp | cxx_remove_void_call | min_.resize(static_cast<size_t>(blocks));
+packages/audio-core/src/waveform.cpp | cxx_remove_void_call | max_.resize(static_cast<size_t>(blocks));
 
-# ---- core/src/player_core.cpp ----
+# ---- packages/audio-core/src/player_core.cpp ----
 # gleichwertig: Eine leere Datei meldet danach der Decoder: ma_decoder_init_file scheitert, decodeFile
 # und fileDuration geben dasselbe kErrUnsupportedFormat zurück.
-core/src/player_core.cpp | cxx_eq_to_ne | if (ri == MA_SUCCESS && info.sizeInBytes == 0)
+packages/audio-core/src/player_core.cpp | cxx_eq_to_ne | if (ri == MA_SUCCESS && info.sizeInBytes == 0)
 # gleichwertig: Nur die Grösse der Vorab-Reservierung ändert sich (mehr, weniger oder keine); der
 # Vektor wächst beim Einfügen ohnehin, Inhalt und Länge des Titels bleiben gleich.
-core/src/player_core.cpp | cxx_mul_to_div | const ma_uint64 cap = static_cast<ma_uint64>(dec.outputSampleRate) * 300;
-core/src/player_core.cpp | cxx_gt_to_le | if (total > 0)
-core/src/player_core.cpp | cxx_gt_to_ge | if (total > 0)
-core/src/player_core.cpp | cxx_remove_void_call | out.data.reserve(static_cast<size_t>((std::min(total, cap) + kBlock) * Player::kChannels));
-core/src/player_core.cpp | cxx_mul_to_div | out.data.reserve(static_cast<size_t>((std::min(total, cap) + kBlock) * Player::kChannels));
-core/src/player_core.cpp | cxx_ne_to_eq | &expected) != MA_SUCCESS)
-core/src/player_core.cpp | cxx_remove_void_call | out.data.reserve(static_cast<size_t>(expected + 16) * Player::kChannels);
-core/src/player_core.cpp | cxx_mul_to_div | out.data.reserve(static_cast<size_t>(expected + 16) * Player::kChannels);
+packages/audio-core/src/player_core.cpp | cxx_mul_to_div | const ma_uint64 cap = static_cast<ma_uint64>(dec.outputSampleRate) * 300;
+packages/audio-core/src/player_core.cpp | cxx_gt_to_le | if (total > 0)
+packages/audio-core/src/player_core.cpp | cxx_gt_to_ge | if (total > 0)
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | out.data.reserve(static_cast<size_t>((std::min(total, cap) + kBlock) * Player::kChannels));
+packages/audio-core/src/player_core.cpp | cxx_mul_to_div | out.data.reserve(static_cast<size_t>((std::min(total, cap) + kBlock) * Player::kChannels));
+packages/audio-core/src/player_core.cpp | cxx_ne_to_eq | &expected) != MA_SUCCESS)
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | out.data.reserve(static_cast<size_t>(expected + 16) * Player::kChannels);
+packages/audio-core/src/player_core.cpp | cxx_mul_to_div | out.data.reserve(static_cast<size_t>(expected + 16) * Player::kChannels);
 # gleichwertig: Alle Aufrufer (Laden im Hintergrund, wp_web_load_encoded, wp_web_track_decode,
 # wp_web_track_convert, wp_web_load_pcm) übergeben einen neuen, leeren Titel; nach einem Fehler
 # verwerfen sie ihn, ohne ihn zu lesen. Leeren vorher und nach einem Fehler ändert also nichts.
-core/src/player_core.cpp | cxx_remove_void_call | out.data.clear();
-core/src/player_core.cpp | cxx_remove_void_call | out.data.shrink_to_fit();
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | out.data.clear();
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | out.data.shrink_to_fit();
 # gleichwertig: Hat das Lesen ohne einen Frame mit einem Fehler (oder am Ende) aufgehört, setzt
 # die Prüfung danach (frames == 0) dasselbe kErrUnsupportedFormat.
-core/src/player_core.cpp | cxx_ne_to_eq | if (r != MA_SUCCESS && r != MA_AT_END && frames == 0) | 15
-core/src/player_core.cpp | cxx_ne_to_eq | if (r != MA_SUCCESS && r != MA_AT_END && frames == 0) | 34
+packages/audio-core/src/player_core.cpp | cxx_ne_to_eq | if (r != MA_SUCCESS && r != MA_AT_END && frames == 0) | 15
+packages/audio-core/src/player_core.cpp | cxx_ne_to_eq | if (r != MA_SUCCESS && r != MA_AT_END && frames == 0) | 34
 # gleichwertig: Ein geöffneter Decoder hat nie die Samplerate 0 (miniaudio lehnt das beim Öffnen ab).
-core/src/player_core.cpp | cxx_le_to_lt | if (r != MA_SUCCESS || frames == 0 || rate <= 0)
+packages/audio-core/src/player_core.cpp | cxx_le_to_lt | if (r != MA_SUCCESS || frames == 0 || rate <= 0)
 # gleichwertig: waitForLoad gibt für den Zustand 0 (kOk = kLoadIdle) in beiden Zweigen 0 zurück.
-core/src/player_core.cpp | cxx_lt_to_le | return s < 0 ? s : kOk;
+packages/audio-core/src/player_core.cpp | cxx_lt_to_le | return s < 0 ? s : kOk;
 # gleichwertig: Die Umrechnung liefert aus mindestens einem Frame immer mindestens einen (gemessen
 # auch für 1 Frame von 48 kHz auf 1 kHz); der Fall «kOk mit 0 Frames» tritt nicht ein.
-core/src/player_core.cpp | cxx_eq_to_ne | if (result == kOk && out.frames == 0)
+packages/audio-core/src/player_core.cpp | cxx_eq_to_ne | if (result == kOk && out.frames == 0)
 
-# ---- core/src/recorder_core.cpp ----
+# ---- packages/audio-core/src/recorder_core.cpp ----
 # gleichwertig: Ist der Block-Pegel gleich dem gespeicherten, schreibt «>=» denselben Wert noch einmal.
-core/src/recorder_core.cpp | cxx_gt_to_ge | if (blockPeak > peak_.load())
+packages/audio-core/src/recorder_core.cpp | cxx_gt_to_ge | if (blockPeak > peak_.load())
 # gleichwertig: Mit left == 0 fordert «>=» 0 Frames an; der Ringpuffer liefert dann 0 Frames (oder
 # einen Fehler), die Schleife bricht ab, ohne etwas zu schreiben.
-core/src/recorder_core.cpp | cxx_gt_to_ge | while (left > 0) {
+packages/audio-core/src/recorder_core.cpp | cxx_gt_to_ge | while (left > 0) {
 # gleichwertig: Ohne die Pause wartet der Schreib-Thread aktiv auf Daten; geschrieben werden dieselben
 # Frames in derselben Reihenfolge, nur mit mehr Rechenzeit.
-core/src/recorder_core.cpp | cxx_remove_void_call | std::this_thread::sleep_for(std::chrono::milliseconds(10));
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | std::this_thread::sleep_for(std::chrono::milliseconds(10));
 # gleichwertig: Gemessen, Mull schaltet diese Mutanten in Destruktoren nicht wirksam (Grenze des
 # Werkzeugs, docs/TESTS.md). Von Hand entfernt erkennen die Tests jeden: ohne close() in ~Capture
 # endet captureDestructorFinishesRecording mit std::terminate, ohne close() in ~WavFile scheitert
 # wavReleasesFileHandles (Grenze 64 offene Dateien), ohne uninit() in ~FrameRing steigt
 # ringReleasesMemory auf 1,38 GB (Speicherwächter 1024 MiB).
-core/src/recorder_core.cpp | cxx_remove_void_call | FrameRing::~FrameRing() { uninit(); }
-core/src/recorder_core.cpp | cxx_remove_void_call | WavFile::~WavFile() { close(); }
-core/src/recorder_core.cpp | cxx_remove_void_call | Capture::~Capture() { close(); }
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | FrameRing::~FrameRing() { uninit(); }
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | WavFile::~WavFile() { close(); }
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | Capture::~Capture() { close(); }
 
-# ---- core/web/wp_core_web.cpp ----
+# ---- packages/audio-core/web/wp_core_web.cpp ----
 # gleichwertig: Die Begrenzung auf 1 … WP_WEB_MAX_BLOCK Frames: bei genau 1 bzw. genau
 # WP_WEB_MAX_BLOCK setzt die Zuweisung denselben Wert.
-core/web/wp_core_web.cpp | cxx_lt_to_le | if (frames < 1)
-core/web/wp_core_web.cpp | cxx_gt_to_ge | if (frames > WP_WEB_MAX_BLOCK)
+packages/audio-core/web/wp_core_web.cpp | cxx_lt_to_le | if (frames < 1)
+packages/audio-core/web/wp_core_web.cpp | cxx_gt_to_ge | if (frames > WP_WEB_MAX_BLOCK)
 # gleichwertig: Nur die Vorab-Reservierung; append prüft die Länge gegen pendingFrames, nicht gegen
 # die Kapazität, der Titel bleibt derselbe.
-core/web/wp_core_web.cpp | cxx_remove_void_call | s->data.reserve(static_cast<size_t>(frames) * wp::Player::kChannels); // no zero fill
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | s->data.reserve(static_cast<size_t>(frames) * wp::Player::kChannels); // no zero fill
 # gleichwertig: Ein Track hat immer eine Samplerate ab 1 (wp_web_track_decode und _convert lehnen
 # kleinere ab), «> 0» und «>= 0» sind dort gleich.
-core/web/wp_core_web.cpp | cxx_gt_to_ge | return t && t->sampleRate > 0 ? static_cast<double>(t->source.frames) / t->sampleRate : 0.0;
+packages/audio-core/web/wp_core_web.cpp | cxx_gt_to_ge | return t && t->sampleRate > 0 ? static_cast<double>(t->source.frames) / t->sampleRate : 0.0;
 
 # ---- app/lib/player/player_service.dart ----
 # gleichwertig: Ohne Titel ist die Dauer 0 (unload, Start) und mit Titel liefert der Kern bei Dauer 0
@@ -181,16 +181,16 @@ app/lib/time_format.dart | dart_lt_to_le | (seconds - seconds.roundToDouble()).a
 # wäre falsch), loadAsync ohne cancelLoad() endete im zweiten Laden mit std::terminate, ohne
 # cancel_.store(true) dauerte das Abbrechen; mit aktivem Mutanten bleiben alle Tests grün. Der
 # Eintrag für cancelLoad() trifft auch den gleich lautenden Aufruf in Player::~Player (dort ebenfalls gemessen: alle Tests grün).
-core/src/player_core.cpp | cxx_remove_void_call | engine_.configure(kChannels, configured);
-core/src/player_core.cpp | cxx_remove_void_call | cancelLoad(); | 3
-core/src/player_core.cpp | cxx_remove_void_call | engine_.collectGarbage();
-core/src/player_core.cpp | cxx_remove_void_call | cancel_.store(true);
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | engine_.configure(kChannels, configured);
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | cancelLoad(); | 3
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | engine_.collectGarbage();
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | cancel_.store(true);
 # gleichwertig: Gemessen wie oben: ohne die Zuweisung des Ausgabepuffers schriebe wp_web_render ins
 # Leere, ohne setVolume bliebe das Metronom in reference_tests hörbar, ohne pending.reset() nähme
 # append ein verworfenes Stück an; mit aktivem Mutanten bleiben alle Tests grün.
-core/web/wp_core_web.cpp | cxx_remove_void_call | p->out.assign(static_cast<size_t>(WP_WEB_MAX_BLOCK) * wp::Player::kChannels, 0.0f);
-core/web/wp_core_web.cpp | cxx_remove_void_call | p->core->metronome().setVolume(v);
-core/web/wp_core_web.cpp | cxx_remove_void_call | p->pending.reset();
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | p->out.assign(static_cast<size_t>(WP_WEB_MAX_BLOCK) * wp::Player::kChannels, 0.0f);
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | p->core->metronome().setVolume(v);
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | p->pending.reset();
 
 # ---- app/lib/library/metadata.dart (#61) ----
 # Grenzfall: Nur wenn die gesuchte Kennung genau am Ende der Daten steht. Dann folgt nichts Lesbares:
@@ -232,58 +232,58 @@ app/lib/library/metadata.dart | dart_lt_to_le | if (eq < 0) continue;
 app/lib/library/metadata.dart | dart_le_to_lt | while (p + 8 <= b.length) {
 app/lib/library/metadata.dart | dart_le_to_lt | while (q + 8 <= end) {
 
-# ---- core (#61) ----
+# ---- packages/audio-core (#61) ----
 # gleichwertig: Das Ende einer Unterbrechung löst in Player::onDeviceEvent nichts aus (es pausiert
 # nicht und ist kein Start des Geräts); ohne den Aufruf ändert sich also nichts.
-core/src/player.cpp | cxx_remove_void_call | p->core->onDeviceEvent(wp::DeviceEvent::InterruptionEnded);
+packages/audio-core/src/player.cpp | cxx_remove_void_call | p->core->onDeviceEvent(wp::DeviceEvent::InterruptionEnded);
 # gleichwertig: Der in wp_create gesetzte Zustand wird nie gelesen, bevor refreshDevice ihn neu setzt:
 # Nur loadAsync liest ihn, und wp_load_async ruft vorher immer refreshDevice. Mit Gerät steht
 # ausserdem schon der Vorgabewert true da.
-core/src/player.cpp | cxx_remove_void_call | p->core->setDeviceAvailable(ready && ma_device_start(&p->device) == MA_SUCCESS);
+packages/audio-core/src/player.cpp | cxx_remove_void_call | p->core->setDeviceAvailable(ready && ma_device_start(&p->device) == MA_SUCCESS);
 # gleichwertig: Direkt danach zerstört «delete p» den Player-Kern ohnehin, in derselben Reihenfolge
 # (nach ma_device_uninit und ma_context_uninit, die Mitglieder davor sind nur Daten).
-core/src/player.cpp | cxx_remove_void_call | p->core.reset();
+packages/audio-core/src/player.cpp | cxx_remove_void_call | p->core.reset();
 # Grenzfall: Ein Titel von genau 5 Minuten (Länge = Vorab-Reservierung) bzw. eine Länge genau an der
 # Grenze der Plausibilität (Dateigrösse / 500 Bytes je Sekunde): nur ob die Länge einmal reserviert
 # wird, ändert sich, nicht der Titel.
-core/src/player_core.cpp | cxx_gt_to_ge | const bool reserveTotal = total > cap && static_cast<double>(total) <= plausibleFrames;
-core/src/player_core.cpp | cxx_le_to_lt | const bool reserveTotal = total > cap && static_cast<double>(total) <= plausibleFrames;
+packages/audio-core/src/player_core.cpp | cxx_gt_to_ge | const bool reserveTotal = total > cap && static_cast<double>(total) <= plausibleFrames;
+packages/audio-core/src/player_core.cpp | cxx_le_to_lt | const bool reserveTotal = total > cap && static_cast<double>(total) <= plausibleFrames;
 # Grenzfall: Nur wenn der nächste Block den reservierten Platz genau füllt; dann reserviert «>=» die
 # Länge einen Block früher, der Titel und die Grösse der Reservierung bleiben gleich.
-core/src/player_core.cpp | cxx_gt_to_ge | if (reserveTotal && !reserveTried && out.data.size() + n > out.data.capacity()) {
+packages/audio-core/src/player_core.cpp | cxx_gt_to_ge | if (reserveTotal && !reserveTried && out.data.size() + n > out.data.capacity()) {
 # Grenzfall: Nur ohne Längenangabe (total 0, z. B. FLAC mit 0 Frames in STREAMINFO) zeigt der
 # Fortschritt während des Ladens 1 statt 0; das Ergebnis und der Fortschritt danach (1, Test
 # progressIsCompleteAfterLoad) bleiben gleich.
-core/src/player_core.cpp | cxx_gt_to_ge | if (progress && total > 0)
+packages/audio-core/src/player_core.cpp | cxx_gt_to_ge | if (progress && total > 0)
 # gleichwertig: Gemessen (FLAC, MP3 und WAV, ganz, abgeschnitten nach 30, 60 und 90 % und verfälscht):
 # Die Decoder von miniaudio beenden das Lesen immer mit MA_AT_END, nie mit einem anderen Fehler;
 # der Zweig «Fehler nach den ersten Frames» kommt nicht vor.
-core/src/player_core.cpp | cxx_eq_to_ne | if (r != MA_SUCCESS && r != MA_AT_END && frames == 0)
+packages/audio-core/src/player_core.cpp | cxx_eq_to_ne | if (r != MA_SUCCESS && r != MA_AT_END && frames == 0)
 # Speicherfreigabe: Gibt nur den Wandler frei (ein Leck, Lecks zählen im Mutationslauf nicht);
 # das Ergebnis der Umwandlung ist schon fertig.
-core/src/player_core.cpp | cxx_remove_void_call | ma_data_converter_uninit(&conv, nullptr);
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | ma_data_converter_uninit(&conv, nullptr);
 # Mull-Grenze: Von Hand gemessen, die Tests erkennen jeden dieser Aufrufe (ohne data.reserve scheitern
 # longTitleReservesHeaderLength und longTitleFromFileReservesOnce, ohne setSampleRate
 # metronomeRunsAtThePlayerRate, ohne loader_.join() 79 Prüfungen in player_tests und 3 in
 # device_tests); Mull schaltet sie nicht wirksam (Konstruktor, try-Block, lock_guard, docs/TESTS.md).
-core/src/player_core.cpp | cxx_remove_void_call | data.reserve(count);
-core/src/player_core.cpp | cxx_remove_void_call | metronome_.setSampleRate(configured);
-core/src/player_core.cpp | cxx_remove_void_call | loader_.join();
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | data.reserve(count);
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | metronome_.setSampleRate(configured);
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | loader_.join();
 # Speicherfreigabe: Gibt ersetzte Titel frei, nichts sonst ändert sich (Lecks zählen im
 # Mutationslauf nicht): im Destruktor der Engine und vor dem Laden im Browser-Kern.
-core/src/engine.cpp | cxx_remove_void_call | collectGarbage();
-core/web/wp_core_web.cpp | cxx_remove_void_call | p->core->engine().collectGarbage();
-core/web/wp_core_web.cpp | cxx_remove_void_call | p->core->engine().collectGarbage(); // frees replaced titles before the new one needs the memory
+packages/audio-core/src/engine.cpp | cxx_remove_void_call | collectGarbage();
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | p->core->engine().collectGarbage();
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | p->core->engine().collectGarbage(); // frees replaced titles before the new one needs the memory
 # Speicherfreigabe: Gibt Speicher frei, den der Browser-Teil mit wp_web_alloc geholt hat.
-core/web/wp_core_web.cpp | cxx_remove_void_call | void wp_web_free(void *ptr) { std::free(ptr); }
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | void wp_web_free(void *ptr) { std::free(ptr); }
 
-# ---- core (#108) ----
+# ---- packages/audio-core (#108) ----
 # gleichwertig: Nur bei genau kMaxSampleRate gibt «>=» die Grenze statt der eigenen Rate zurück,
 # und beide sind dann derselbe Wert.
-core/src/sample_rate.hpp | cxx_gt_to_ge | return deviceRate > kMaxSampleRate ? kMaxSampleRate : deviceRate;
+packages/audio-core/src/sample_rate.hpp | cxx_gt_to_ge | return deviceRate > kMaxSampleRate ? kMaxSampleRate : deviceRate;
 # Speicherfreigabe: Gibt nur den eingelesenen Inhalt einer Datei mit Punkt am Ende frei (#105), ein
 # Leck, Lecks zählen im Mutationslauf nicht; der Decoder ist zu dem Zeitpunkt schon freigegeben.
-core/src/player_core.cpp | cxx_remove_void_call | ~DecoderFile() { ma_free(bytes_, nullptr); }
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | ~DecoderFile() { ma_free(bytes_, nullptr); }
 
 # ---- app/lib/library/stamps.dart (#61) ----
 # gleichwertig: b ist immer mindestens a + 1 (indexOf ab a + 1). Die Grenzfälle a == 0 («-2-d») und
@@ -385,171 +385,171 @@ app/lib/player/player_service.dart | dart_remove_negation | } else if (next.loop
 # entfernt und removed ist leer; das Ergebnis ist dasselbe.
 app/lib/library/library.dart | dart_le_to_lt | if (total <= cacheLimit) return const [];
 
-# ---- core/src/flac_writer.cpp (#113) ----
+# ---- packages/audio-core/src/flac_writer.cpp (#113) ----
 # Speicherfreigabe: Gibt nur das Encoder-Objekt frei (ein Leck, Lecks zählen im Mutationslauf nicht).
 # Die Datei ist zu diesem Zeitpunkt schon fertig geschrieben (finish), die Ausgabe ist dieselbe.
-core/src/flac_writer.cpp | cxx_remove_void_call | FLAC__stream_encoder_delete(encoder_);
+packages/audio-core/src/flac_writer.cpp | cxx_remove_void_call | FLAC__stream_encoder_delete(encoder_);
 # Speicherfreigabe: Gibt nur den Encoder frei, dessen Start (init) gescheitert ist; open() meldet in
 # beiden Fällen false, es entsteht keine Datei (#138: nur in CI gemeldet, lokal hielt Mulls
 # Zwischenspeicher einen alten Treffer an derselben Stelle).
-core/src/flac_writer.cpp | cxx_remove_void_call | FLAC__stream_encoder_delete(e);
+packages/audio-core/src/flac_writer.cpp | cxx_remove_void_call | FLAC__stream_encoder_delete(e);
 
-# ---- core/src/recorder_core.cpp (#113) ----
+# ---- packages/audio-core/src/recorder_core.cpp (#113) ----
 # Grenzfall: Ohne close() im Destruktor läuft das miniaudio-Gerät auf
 # dem freigegebenen Speicher des MicInput weiter. Was dann geschieht (Absturz, weitere Frames oder
 # nichts), hängt vom Speicher ab; ein Test darauf wäre nicht verlässlich. Das Schliessen selbst prüft
 # micStopsOnReopenAndDestruction über close() bzw. ein zweites open().
-core/src/recorder_core.cpp | cxx_remove_void_call | MicInput::~MicInput() { close(); }
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | MicInput::~MicInput() { close(); }
 
-# ---- core/src/trim.cpp, core/src/flac_writer.cpp (#116) ----
+# ---- packages/audio-core/src/trim.cpp, packages/audio-core/src/flac_writer.cpp (#116) ----
 # Grenzfall: Schranken gegen Lesen über das Ende der Datei (Tags, Chunks, Blöcke, Frame-Köpfe). Ein
 # vertauschtes Rechenzeichen oder «>=» statt «>» ändert nur, ob eine Datei verworfen wird, die genau an
 # dieser Stelle endet oder abgeschnitten ist; die Prüfung danach (Signatur, Länge, gültiger Kopf, der
 # nächste Frame) lehnt dieselben Eingaben ab. Fuzzing (fuzz_trim) findet dabei keinen Absturz.
-core/src/trim.cpp | cxx_le_to_lt | return pos <= size && size - pos >= n && std::memcmp(data + pos, tag, n) == 0;
-core/src/trim.cpp | cxx_ge_to_gt | return pos <= size && size - pos >= n && std::memcmp(data + pos, tag, n) == 0;
-core/src/trim.cpp | cxx_ge_to_gt | while (tagAt(data, size, p, "ID3") && size - p >= 10) {
-core/src/trim.cpp | cxx_sub_to_add | if (end - from >= 128 && tagAt(data, size, end - 128, "TAG"))
-core/src/trim.cpp | cxx_ge_to_gt | if (end - from >= 128 && tagAt(data, size, end - 128, "TAG"))
-core/src/trim.cpp | cxx_sub_to_add | if (end - from >= 15 && tagAt(data, size, end - 9, "LYRICS200")) {
-core/src/trim.cpp | cxx_ge_to_gt | if (end - from >= 15 && tagAt(data, size, end - 9, "LYRICS200")) {
-core/src/trim.cpp | cxx_sub_to_add | if (digits && end - from >= len + 15)
-core/src/trim.cpp | cxx_ge_to_gt | if (digits && end - from >= len + 15)
-core/src/trim.cpp | cxx_add_to_sub | if (digits && end - from >= len + 15)
-core/src/trim.cpp | cxx_sub_to_add | if (end - from >= 32 && tagAt(data, size, end - 32, "APETAGEX")) {
-core/src/trim.cpp | cxx_ge_to_gt | if (end - from >= 32 && tagAt(data, size, end - 32, "APETAGEX")) {
-core/src/trim.cpp | cxx_sub_to_add | if (len >= 32 && end - from >= len)
-core/src/trim.cpp | cxx_ge_to_gt | if (len >= 32 && end - from >= len)
-core/src/trim.cpp | cxx_le_to_lt | while (p <= size && size - p >= 8) {
-core/src/trim.cpp | cxx_sub_to_add | while (p <= size && size - p >= 8) {
-core/src/trim.cpp | cxx_ge_to_gt | while (p <= size && size - p >= 8) {
-core/src/trim.cpp | cxx_sub_to_add | if (tagAt(data, size, p, "fmt ") && len >= 16 && size - p - 8 >= 16)
-core/src/trim.cpp | cxx_ge_to_gt | if (tagAt(data, size, p, "fmt ") && len >= 16 && size - p - 8 >= 16) | 67
-core/src/trim.cpp | cxx_sub_to_add | else if (tagAt(data, size, p, "fact") && len >= 4 && size - p - 8 >= 4)
-core/src/trim.cpp | cxx_ge_to_gt | else if (tagAt(data, size, p, "fact") && len >= 4 && size - p - 8 >= 4) | 71
-core/src/trim.cpp | cxx_sub_to_add | if (size - p - 8 < size_t{len} + (len & 1))
-core/src/trim.cpp | cxx_lt_to_le | if (size - p - 8 < size_t{len} + (len & 1))
-core/src/trim.cpp | cxx_add_to_sub | if (size - p - 8 < size_t{len} + (len & 1))
-core/src/trim.cpp | cxx_ge_to_gt | if (tag == 0xFFFE && fmtLen >= 26 && size - fmt >= 26)
-core/src/trim.cpp | cxx_lt_to_le | if (p > size || size - p < 4)
-core/src/trim.cpp | cxx_sub_to_add | if (size - p - 4 < len)
-core/src/trim.cpp | cxx_lt_to_le | if (size - p - 4 < len)
-core/src/trim.cpp | cxx_add_to_sub | const size_t head = 4 + (crc ? 2 : 0) + static_cast<size_t>(sideInfo);
-core/src/trim.cpp | cxx_gt_to_ge | return len > head ? len - head : 0;
-core/src/trim.cpp | cxx_gt_to_ge | if (p > size || size - p < 4)
-core/src/trim.cpp | cxx_lt_to_le | while (p < to) {
-core/src/trim.cpp | cxx_gt_to_ge | const bool ok = mp3Header(data, to, p, f) && f.mainData() > 0 && f.len <= to - p &&
-core/src/trim.cpp | cxx_sub_to_add | const bool ok = mp3Header(data, to, p, f) && f.mainData() > 0 && f.len <= to - p &&
-core/src/trim.cpp | cxx_ge_to_gt | if (f.len >= 40 && std::memcmp(b + 36, "VBRI", 4) == 0) {
-core/src/trim.cpp | cxx_lt_to_le | if (f.crc || f.len < xing + 8 ||
-core/src/trim.cpp | cxx_add_to_sub | if (f.crc || f.len < xing + 8 ||
-core/src/trim.cpp | cxx_lt_to_le | if (f.len < lame + kLameTag)
-core/src/trim.cpp | cxx_add_to_sub | if (f.len < lame + kLameTag)
-core/src/trim.cpp | cxx_gt_to_ge | if (p > size || size - p < 7)
-core/src/trim.cpp | cxx_lt_to_le | if (p > size || size - p < 7)
-core/src/trim.cpp | cxx_lt_to_le | for (size_t p = audio; p < tags;) {
-core/src/trim.cpp | cxx_le_to_lt | if (adtsHeader(data, tags, p, f, ri) && f.len <= tags - p &&
-core/src/trim.cpp | cxx_sub_to_add | if (adtsHeader(data, tags, p, f, ri) && f.len <= tags - p &&
-core/src/trim.cpp | cxx_lt_to_le | (rateIndex < 0 || ri == rateIndex)) {
+packages/audio-core/src/trim.cpp | cxx_le_to_lt | return pos <= size && size - pos >= n && std::memcmp(data + pos, tag, n) == 0;
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | return pos <= size && size - pos >= n && std::memcmp(data + pos, tag, n) == 0;
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | while (tagAt(data, size, p, "ID3") && size - p >= 10) {
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (end - from >= 128 && tagAt(data, size, end - 128, "TAG"))
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (end - from >= 128 && tagAt(data, size, end - 128, "TAG"))
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (end - from >= 15 && tagAt(data, size, end - 9, "LYRICS200")) {
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (end - from >= 15 && tagAt(data, size, end - 9, "LYRICS200")) {
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (digits && end - from >= len + 15)
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (digits && end - from >= len + 15)
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | if (digits && end - from >= len + 15)
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (end - from >= 32 && tagAt(data, size, end - 32, "APETAGEX")) {
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (end - from >= 32 && tagAt(data, size, end - 32, "APETAGEX")) {
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (len >= 32 && end - from >= len)
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (len >= 32 && end - from >= len)
+packages/audio-core/src/trim.cpp | cxx_le_to_lt | while (p <= size && size - p >= 8) {
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | while (p <= size && size - p >= 8) {
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | while (p <= size && size - p >= 8) {
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (tagAt(data, size, p, "fmt ") && len >= 16 && size - p - 8 >= 16)
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (tagAt(data, size, p, "fmt ") && len >= 16 && size - p - 8 >= 16) | 67
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | else if (tagAt(data, size, p, "fact") && len >= 4 && size - p - 8 >= 4)
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | else if (tagAt(data, size, p, "fact") && len >= 4 && size - p - 8 >= 4) | 71
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (size - p - 8 < size_t{len} + (len & 1))
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | if (size - p - 8 < size_t{len} + (len & 1))
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | if (size - p - 8 < size_t{len} + (len & 1))
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (tag == 0xFFFE && fmtLen >= 26 && size - fmt >= 26)
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | if (p > size || size - p < 4)
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (size - p - 4 < len)
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | if (size - p - 4 < len)
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | const size_t head = 4 + (crc ? 2 : 0) + static_cast<size_t>(sideInfo);
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | return len > head ? len - head : 0;
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | if (p > size || size - p < 4)
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | while (p < to) {
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | const bool ok = mp3Header(data, to, p, f) && f.mainData() > 0 && f.len <= to - p &&
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | const bool ok = mp3Header(data, to, p, f) && f.mainData() > 0 && f.len <= to - p &&
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (f.len >= 40 && std::memcmp(b + 36, "VBRI", 4) == 0) {
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | if (f.crc || f.len < xing + 8 ||
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | if (f.crc || f.len < xing + 8 ||
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | if (f.len < lame + kLameTag)
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | if (f.len < lame + kLameTag)
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | if (p > size || size - p < 7)
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | if (p > size || size - p < 7)
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | for (size_t p = audio; p < tags;) {
+packages/audio-core/src/trim.cpp | cxx_le_to_lt | if (adtsHeader(data, tags, p, f, ri) && f.len <= tags - p &&
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (adtsHeader(data, tags, p, f, ri) && f.len <= tags - p &&
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | (rateIndex < 0 || ri == rateIndex)) {
 
 # gleichwertig: reserve() legt nur Speicher an; Inhalt und Grösse des Ergebnisses bleiben gleich.
-core/src/trim.cpp | cxx_remove_void_call | r.bytes.reserve(dataHeader + 8 + keep + 1 + (size - afterData));
-core/src/trim.cpp | cxx_remove_void_call | r.bytes.reserve(audio + info.size() + bytes.size() + (size - tags));
-core/src/trim.cpp | cxx_add_to_sub | r.bytes.reserve(dataHeader + 8 + keep + 1 + (size - afterData));
-core/src/trim.cpp | cxx_sub_to_add | r.bytes.reserve(dataHeader + 8 + keep + 1 + (size - afterData));
-core/src/trim.cpp | cxx_add_to_sub | r.bytes.reserve(audio + info.size() + bytes.size() + (size - tags));
-core/src/trim.cpp | cxx_sub_to_add | r.bytes.reserve(audio + info.size() + bytes.size() + (size - tags));
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | r.bytes.reserve(dataHeader + 8 + keep + 1 + (size - afterData));
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | r.bytes.reserve(audio + info.size() + bytes.size() + (size - tags));
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | r.bytes.reserve(dataHeader + 8 + keep + 1 + (size - afterData));
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | r.bytes.reserve(dataHeader + 8 + keep + 1 + (size - afterData));
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | r.bytes.reserve(audio + info.size() + bytes.size() + (size - tags));
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | r.bytes.reserve(audio + info.size() + bytes.size() + (size - tags));
 
 # gleichwertig: (#138) An dieser Stelle gibt es fmt- und data-Chunk, und der data-Chunk folgt hinter dem
 # ganzen fmt-Chunk (die Schleife springt um 8 + fmtLen weiter, ihr Kopf liegt ganz in der Datei). Also ist
 # size − fmt mindestens fmtLen + 8, bei fmtLen >= 26 immer über 26; die Prüfung schlägt nie an.
-core/src/trim.cpp | cxx_sub_to_add | if (tag == 0xFFFE && fmtLen >= 26 && size - fmt >= 26)
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | if (tag == 0xFFFE && fmtLen >= 26 && size - fmt >= 26)
 
 # gleichwertig: (#138) sampleRange() bekommt nie die Rate 0: WAV verwirft rate == 0, MP3 und ADTS nehmen sie
 # aus ihren Tabellen (alle > 0), FLAC verlangt, dass der Decoder dieselbe Rate meldet, MP4 verwirft
 # timescale 0. «rate >= 0» statt «> 0» ändert also nichts.
-core/src/trim.cpp | cxx_gt_to_ge | if (!(rate > 0) || total <= 0 || std::isnan(start) || std::isnan(end))
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | if (!(rate > 0) || total <= 0 || std::isnan(start) || std::isnan(end))
 
 # Grenzfall: (#138) Nur ein Datenstrom aus genau einem MP3-Frame endet mit dem ersten Frame
 # (p + f.len == to). Er dauert höchstens 72 ms und ist für das Kürzen (mindestens 1 s) ohnehin zu
 # kurz; mit dem Mutanten lautet der Fehler «unbekanntes Format» statt «ungültiger Bereich».
-core/src/trim.cpp | cxx_add_to_sub | const bool confirmed = ok && (!frames.empty() || p + f.len == to ||
+packages/audio-core/src/trim.cpp | cxx_add_to_sub | const bool confirmed = ok && (!frames.empty() || p + f.len == to ||
 
 # gleichwertig: sampleRange() wird nur mit einer Länge > 0 erreicht, wo sie 0 ist, bleibt ohnehin weniger
 # als 1 s; dr_flac meldet MA_AT_END nur zusammen mit 0 Frames (die Bedingung prüft got == 0 zuerst);
 # libFLAC schreibt genau zwei Blöcke (Stream-Info und Vorbis-Kommentar), «--i» statt «++i» besucht
 # dieselben; FlacWriter: «>=» beim Vergrössern und beim Springen ans Ende ergibt dieselben Bytes.
-core/src/flac_writer.cpp | cxx_gt_to_ge | if (offset > w->memory_->size())
-core/src/flac_writer.cpp | cxx_gt_to_ge | if (w->memoryPos_ + bytes > out.size())
-core/src/trim.cpp | cxx_le_to_lt | if (!(rate > 0) || total <= 0 || std::isnan(start) || std::isnan(end))
-core/src/trim.cpp | cxx_ne_to_eq | if (got == 0 || (rr != MA_SUCCESS && rr != MA_AT_END))
-core/src/trim.cpp | cxx_pre_inc_to_pre_dec | for (size_t i = 1; i < fresh.size(); ++i)
+packages/audio-core/src/flac_writer.cpp | cxx_gt_to_ge | if (offset > w->memory_->size())
+packages/audio-core/src/flac_writer.cpp | cxx_gt_to_ge | if (w->memoryPos_ + bytes > out.size())
+packages/audio-core/src/trim.cpp | cxx_le_to_lt | if (!(rate > 0) || total <= 0 || std::isnan(start) || std::isnan(end))
+packages/audio-core/src/trim.cpp | cxx_ne_to_eq | if (got == 0 || (rr != MA_SUCCESS && rr != MA_AT_END))
+packages/audio-core/src/trim.cpp | cxx_pre_inc_to_pre_dec | for (size_t i = 1; i < fresh.size(); ++i)
 
 # gleichwertig: Bit-Reservoir und Grenzen der MP3-Frames: k0 und last liegen schon vorher innerhalb der
 # Frames (min/clamp greifen nie); «want» bestimmt nur, wie viele Bytes Reservoir der leere Frame trägt,
 # mehr als nötig ändert die Ausgabe nicht, und bei den erzeugten Dateien reicht schon das Reservoir von
 # k0 − 1; in mainDataBefore() ändern «have <= n» und «j >= 0» nichts, weil want hier nie grösser ist
 # als die Bytes davor; bitrateFor() findet für Layer III immer einen Index unter 14.
-core/src/trim.cpp | cxx_lt_to_le | for (int index = 1; index < 15; ++index)
-core/src/trim.cpp | cxx_ge_to_gt | if (static_cast<size_t>(frameLength(a.version, index, a.rate, 0)) >=
-core/src/trim.cpp | cxx_lt_to_le | while (have < n && j > 0) {
-core/src/trim.cpp | cxx_gt_to_ge | while (have < n && j > 0) {
-core/src/trim.cpp | cxx_sub_to_add | const auto k0 = static_cast<size_t>(std::min(n - 1, r0 / spf));
-core/src/trim.cpp | cxx_sub_to_add | const auto last = static_cast<size_t>(std::clamp((r1 + spf - 1) / spf - 1, 0LL, n - 1));
-core/src/trim.cpp | cxx_sub_to_add | const size_t before = frames[k0 - 1].mainData();
-core/src/trim.cpp | cxx_sub_to_add | const size_t want = std::max(mainDataBegin(data, frames[k0 - 1]),
-core/src/trim.cpp | cxx_sub_to_add | mainDataBegin(data, frames[k0]) -
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | for (int index = 1; index < 15; ++index)
+packages/audio-core/src/trim.cpp | cxx_ge_to_gt | if (static_cast<size_t>(frameLength(a.version, index, a.rate, 0)) >=
+packages/audio-core/src/trim.cpp | cxx_lt_to_le | while (have < n && j > 0) {
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | while (have < n && j > 0) {
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | const auto k0 = static_cast<size_t>(std::min(n - 1, r0 / spf));
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | const auto last = static_cast<size_t>(std::clamp((r1 + spf - 1) / spf - 1, 0LL, n - 1));
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | const size_t before = frames[k0 - 1].mainData();
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | const size_t want = std::max(mainDataBegin(data, frames[k0 - 1]),
+packages/audio-core/src/trim.cpp | cxx_sub_to_add | mainDataBegin(data, frames[k0]) -
 
 # Grenzfall: Liegt das gewünschte Sample genau in der Mitte zwischen zwei ADTS-Frame-Grenzen, nimmt «>=»
 # die frühere statt der späteren Grenze; beide liegen eine halbe Frame-Länge (12 ms) daneben.
-core/src/trim.cpp | cxx_gt_to_ge | return (it == at.end() || *it - s > s - at[i - 1]) ? i - 1 : i;
+packages/audio-core/src/trim.cpp | cxx_gt_to_ge | return (it == at.end() || *it - s > s - at[i - 1]) ? i - 1 : i;
 # Mull-Grenze: Von Hand gemessen (Mutant im Quelltext angewandt, nativ gebaut): trim_tests,
 # fuzz_trim_replay oder reference_tests scheitern an jedem dieser Mutanten, etwa weil eine Datei dann
 # leer, ohne Kopf oder ohne Audio ist. Im Mutationsbau lässt Mull sie wirkungslos (mit gesetzter
 # Mutanten-Variable laufen die Tests unverändert durch), wie bei den übrigen Aufrufen in docs/TESTS.md.
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data, dataHeader + 4);
-core/src/trim.cpp | cxx_remove_void_call | r.bytes.resize(r.bytes.size() + 4);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + body + static_cast<size_t>(first) * align, keep);
-core/src/trim.cpp | cxx_remove_void_call | r.bytes.push_back(0);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + afterData, size - afterData);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data, pos + 4); // ID3v2 before the stream (if any) and «fLaC»
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, encoded.data() + freshFrames, encoded.size() - freshFrames);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, keep[i].first, keep[i].second);
-core/src/flac_writer.cpp | cxx_remove_void_call | out.resize(w->memoryPos_ + bytes);
-core/src/trim.cpp | cxx_remove_void_call | append(bytes, empty.data(), empty.size());
-core/src/trim.cpp | cxx_remove_void_call | out.push_back(empty.size());
-core/src/trim.cpp | cxx_remove_void_call | append(bytes, data + frames[i].pos, frames[i].len);
-core/src/trim.cpp | cxx_remove_void_call | out.push_back(frames[i].len);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data, audio);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, info.data(), info.size());
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, bytes.data(), bytes.size());
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + tags, size - tags);
-core/src/trim.cpp | cxx_remove_void_call | frames.push_back(f);
-core/src/trim.cpp | cxx_remove_void_call | at.push_back(at.back() + f.samples);
-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + frames[i].pos, frames[i].len);
-core/src/trim_api.cpp | cxx_ne_to_eq | if (r.code != WP_OK)
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data, dataHeader + 4);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | r.bytes.resize(r.bytes.size() + 4);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + body + static_cast<size_t>(first) * align, keep);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | r.bytes.push_back(0);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + afterData, size - afterData);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data, pos + 4); // ID3v2 before the stream (if any) and «fLaC»
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, encoded.data() + freshFrames, encoded.size() - freshFrames);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, keep[i].first, keep[i].second);
+packages/audio-core/src/flac_writer.cpp | cxx_remove_void_call | out.resize(w->memoryPos_ + bytes);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(bytes, empty.data(), empty.size());
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | out.push_back(empty.size());
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(bytes, data + frames[i].pos, frames[i].len);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | out.push_back(frames[i].len);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data, audio);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, info.data(), info.size());
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, bytes.data(), bytes.size());
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + tags, size - tags);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | frames.push_back(f);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | at.push_back(at.back() + f.samples);
+packages/audio-core/src/trim.cpp | cxx_remove_void_call | append(r.bytes, data + frames[i].pos, frames[i].len);
+packages/audio-core/src/trim_api.cpp | cxx_ne_to_eq | if (r.code != WP_OK)
 
 
-# ---- core/src/trim_mp4.cpp (#120) ----
+# ---- packages/audio-core/src/trim_mp4.cpp (#120) ----
 # Grenzfall: Schranken gegen Lesen über das Ende einer Box oder der Datei (Boxköpfe, Tabellen,
 # Versionsbyte, iTunSMPB-Text, Sample-Lagen). «>» statt «>=», ein vertauschtes Rechenzeichen oder «*»
 # statt «/» ändert nur, ob eine Box verworfen wird, die genau dort endet oder zu kurz ist; die
 # Prüfungen danach (Zahl der Samples in stts, stsz, stsc und stco, die Lage im mdat) verwerfen dieselben
 # Dateien. trim_mp4_tests prüft abgeschnittene und widersprüchliche Dateien, Fuzzing (fuzz_trim mit den
 # M4A-Samen, auch gezielt nur mit ihnen, 550 000 Läufe) findet keinen Absturz.
-core/src/trim_mp4.cpp | cxx_lt_to_le | if (to - p < 16) | 18
-core/src/trim_mp4.cpp | cxx_ge_to_gt | return b.bodySize() >= v0 && b.bodySize() >= (b.body(d)[0] == 1 ? v1 : v0); | 23
-core/src/trim_mp4.cpp | cxx_ge_to_gt | return b.bodySize() >= v0 && b.bodySize() >= (b.body(d)[0] == 1 ? v1 : v0); | 45
-core/src/trim_mp4.cpp | cxx_sub_to_add | return t.count <= (b->bodySize() - countAt - 4) / width; | 36
-core/src/trim_mp4.cpp | cxx_div_to_mul | return t.count <= (b->bodySize() - countAt - 4) / width; | 51
-core/src/trim_mp4.cpp | cxx_lt_to_le | while (p < len && text[p] == ' ') | 14
-core/src/trim_mp4.cpp | cxx_lt_to_le | for (; p < len && text[p] != ' ' && text[p] != 0; ++p) { | 14
-core/src/trim_mp4.cpp | cxx_lt_to_le | if (!stsd || stsd->bodySize() < 16 || rd32(stsd->body(d) + 4) != 1) | 33
-core/src/trim_mp4.cpp | cxx_gt_to_ge | (fixedSize != 0 && n > size / fixedSize)) | 28
-core/src/trim_mp4.cpp | cxx_div_to_mul | (fixedSize != 0 && n > size / fixedSize)) | 35
-core/src/trim_mp4.cpp | cxx_lt_to_le | for (uint32_t c = 0, e = 0; c < chunkTable.count && i < n; ++c) { | 33
-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (o > size || len > size - o) | 13
-core/src/trim_mp4.cpp | cxx_ge_to_gt | const bool v1 = elst->bodySize() >= 4 && b[0] == 1; | 38
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | if (to - p < 16) | 18
+packages/audio-core/src/trim_mp4.cpp | cxx_ge_to_gt | return b.bodySize() >= v0 && b.bodySize() >= (b.body(d)[0] == 1 ? v1 : v0); | 23
+packages/audio-core/src/trim_mp4.cpp | cxx_ge_to_gt | return b.bodySize() >= v0 && b.bodySize() >= (b.body(d)[0] == 1 ? v1 : v0); | 45
+packages/audio-core/src/trim_mp4.cpp | cxx_sub_to_add | return t.count <= (b->bodySize() - countAt - 4) / width; | 36
+packages/audio-core/src/trim_mp4.cpp | cxx_div_to_mul | return t.count <= (b->bodySize() - countAt - 4) / width; | 51
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | while (p < len && text[p] == ' ') | 14
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | for (; p < len && text[p] != ' ' && text[p] != 0; ++p) { | 14
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | if (!stsd || stsd->bodySize() < 16 || rd32(stsd->body(d) + 4) != 1) | 33
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | (fixedSize != 0 && n > size / fixedSize)) | 28
+packages/audio-core/src/trim_mp4.cpp | cxx_div_to_mul | (fixedSize != 0 && n > size / fixedSize)) | 35
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | for (uint32_t c = 0, e = 0; c < chunkTable.count && i < n; ++c) { | 33
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (o > size || len > size - o) | 13
+packages/audio-core/src/trim_mp4.cpp | cxx_ge_to_gt | const bool v1 = elst->bodySize() >= 4 && b[0] == 1; | 38
 
 # Grenzfall: Vergleiche, die nur bei exakter Gleichheit anders ausgehen: Zeit genau 2^53, Länge der
 # Edit-List genau gleich dem Rest, Priming oder Rest genau gleich der Länge, gewünschtes Sample genau in
@@ -557,60 +557,60 @@ core/src/trim_mp4.cpp | cxx_ge_to_gt | const bool v1 = elst->bodySize() >= 4 && 
 # Version 0 oder 1, beide richtig), ein Sample der Dauer 0 am Anfang (nur dann gleicht der leere Zähler
 # dem Abstand) und die nächste Grenze zum Anfang erst am Dateiende (dazu müsste ein Sample länger als
 # 1 s sein).
-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (i == n || times[i] > kMaxTime) | 30
-core/src/trim_mp4.cpp | cxx_lt_to_le | if (segment != 0 && length < static_cast<double>(total - e0)) | 34
-core/src/trim_mp4.cpp | cxx_lt_to_le | const uint64_t to = count ? priming + count : (remainder < total ? total - remainder : 0); | 62
-core/src/trim_mp4.cpp | cxx_le_to_lt | if (priming < total && to > priming && to <= total) { | 47
-core/src/trim_mp4.cpp | cxx_gt_to_ge | return (it == times.end() || *it - m > m - times[k - 1]) ? k - 1 : k; | 42
-core/src/trim_mp4.cpp | cxx_sub_to_add | const size_t k0 = std::min(n - 1, nearest(e0 + static_cast<uint64_t>(s0))); | 32
-core/src/trim_mp4.cpp | cxx_gt_to_ge | mediaTime > static_cast<uint64_t>(std::numeric_limits<int32_t>::max()); | 39
-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (count > 0 && rd32(m.data() + m.size() - 4) == delta) { | 33
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (i == n || times[i] > kMaxTime) | 30
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | if (segment != 0 && length < static_cast<double>(total - e0)) | 34
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | const uint64_t to = count ? priming + count : (remainder < total ? total - remainder : 0); | 62
+packages/audio-core/src/trim_mp4.cpp | cxx_le_to_lt | if (priming < total && to > priming && to <= total) { | 47
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | return (it == times.end() || *it - m > m - times[k - 1]) ? k - 1 : k; | 42
+packages/audio-core/src/trim_mp4.cpp | cxx_sub_to_add | const size_t k0 = std::min(n - 1, nearest(e0 + static_cast<uint64_t>(s0))); | 32
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | mediaTime > static_cast<uint64_t>(std::numeric_limits<int32_t>::max()); | 39
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (count > 0 && rd32(m.data() + m.size() - 4) == delta) { | 33
 
 # gleichwertig: Die innere Schleife hört bei i == n ohnehin auf, eine weitere Runde der äusseren ändert
 # nichts; bei c == 0 ist «last» noch 0 und jeder Chunk hat mindestens ein Sample; der iTunSMPB-Text
 # liegt immer innerhalb seiner Box, nie an ihrem Ende.
-core/src/trim_mp4.cpp | cxx_lt_to_le | for (uint32_t c = 0, e = 0; c < chunkTable.count && i < n; ++c) { | 57
-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (c > 0 && chunks[c].samples == last) | 29
-core/src/trim_mp4.cpp | cxx_lt_to_le | if (smpb.pos && smpb.pos >= b.pos && smpb.pos < b.end()) | 53
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | for (uint32_t c = 0, e = 0; c < chunkTable.count && i < n; ++c) { | 57
+packages/audio-core/src/trim_mp4.cpp | cxx_gt_to_ge | if (c > 0 && chunks[c].samples == last) | 29
+packages/audio-core/src/trim_mp4.cpp | cxx_lt_to_le | if (smpb.pos && smpb.pos >= b.pos && smpb.pos < b.end()) | 53
 
 # Mull-Grenze: Von Hand gemessen (Aufruf im Quelltext abgeschaltet, nativ gebaut): trim_mp4_tests
 # oder fuzz_trim_replay scheitern an jedem dieser Mutanten, weil dann eine Box, ein Tabelleneintrag,
 # eine Dauer oder das Audio fehlt. Im Mutationsbau lässt Mull sie wirkungslos, wie bei trim.cpp (#116).
-core/src/trim_mp4.cpp | cxx_remove_void_call | chunks.push_back({offset[k], 0, 0}); | 7
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, wide ? 0x01000000u : 0); | 11
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 1); | 11
-core/src/trim_mp4.cpp | cxx_remove_void_call | put64(m, mediaTime); | 13
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(duration)); | 13
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(mediaTime)); | 13
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, elstAt); | 11
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, edtsAt); | 11
-core/src/trim_mp4.cpp | cxx_remove_void_call | withDuration(m, d, mb, 16, 24, mediaDuration); | 15
-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(m, d, nb); | 19
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 1); | 25
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, delta); | 25
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(c + 1)); | 23
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, last); | 23
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 1); | 23
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, fixedSize); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, sampleSize(k)); | 23
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(chunks.size())); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | m.resize(m.size() + chunks.size() * 4); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, minfAt); | 15
-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(m, d, mb); | 15
-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(m, d, b); | 7
-core/src/trim_mp4.cpp | cxx_remove_void_call | writeSmpb(m.data() + at + (smpb.pos - b.pos), smpb, mediaTime, times[k1] - m1, m1 - m0); | 9
-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, moovAt); | 3
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(r.bytes, static_cast<uint32_t>(payload + 8)); | 7
-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(r.bytes, fourcc("mdat")); | 7
-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(r.bytes, d, b); | 7
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | chunks.push_back({offset[k], 0, 0}); | 7
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, wide ? 0x01000000u : 0); | 11
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 1); | 11
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put64(m, mediaTime); | 13
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(duration)); | 13
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(mediaTime)); | 13
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, elstAt); | 11
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, edtsAt); | 11
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | withDuration(m, d, mb, 16, 24, mediaDuration); | 15
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(m, d, nb); | 19
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 1); | 25
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, delta); | 25
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(c + 1)); | 23
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, last); | 23
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 1); | 23
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, fixedSize); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, sampleSize(k)); | 23
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, 0); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(m, static_cast<uint32_t>(chunks.size())); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | m.resize(m.size() + chunks.size() * 4); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, at); | 21
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, minfAt); | 15
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(m, d, mb); | 15
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(m, d, b); | 7
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | writeSmpb(m.data() + at + (smpb.pos - b.pos), smpb, mediaTime, times[k1] - m1, m1 - m0); | 9
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | close(m, moovAt); | 3
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(r.bytes, static_cast<uint32_t>(payload + 8)); | 7
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | put32(r.bytes, fourcc("mdat")); | 7
+packages/audio-core/src/trim_mp4.cpp | cxx_remove_void_call | raw(r.bytes, d, b); | 7
 
 # ---- app/lib/library/library.dart (#116) ----
 # gleichwertig: current() folgt höchstens 16 Ersetzungen und dient nur als Schutz gegen einen Kreis in
@@ -668,34 +668,34 @@ app/lib/sync/providers/google_auth_desktop.dart | dart_true_to_false | await ser
 # gleichwertig: Bei from == to ergeben beide Zweige dasselbe Paar (#122).
 app/lib/app/track_selection.dart | dart_le_to_lt | final (a, b) = from <= to ? (from, to) : (to, from);
 
-# ---- core/src/recorder_core.cpp, core/src/sound_gate.cpp (#140) ----
+# ---- packages/audio-core/src/recorder_core.cpp, packages/audio-core/src/sound_gate.cpp (#140) ----
 # gleichwertig: Gemessen, Mull schaltet diese Mutanten nicht wirksam (Grenze des Werkzeugs, siehe
 # docs/TESTS.md; der Mutationsbuild mit -O1 bettet die kleinen Aufrufer ein): von Hand entfernt,
 # scheitern armedCaptureWritesOnlyTheSound bzw. jeder Test mit gespeicherten Frames (Exit-Code 1
 # oder Absturz beim Lesen der leeren Aufnahme).
-core/src/recorder_core.cpp | cxx_remove_void_call | gate_.feed(buf, n, sink);
-core/src/recorder_core.cpp | cxx_remove_void_call | writeFrames(buf, n);
-core/src/sound_gate.cpp | cxx_remove_void_call | sink.write(frames, count);
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | gate_.feed(buf, n, sink);
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | writeFrames(buf, n);
+packages/audio-core/src/sound_gate.cpp | cxx_remove_void_call | sink.write(frames, count);
 # gleichwertig: Der Puffer für die Stille nach dem Nachlauf wird nur grösser; belegt werden höchstens
 # silence_ - postroll_ - 1 Frames (eine Stille von silence_ Frames beendet die Aufnahme vorher).
-core/src/sound_gate.cpp | cxx_sub_to_add | pending_.assign(static_cast<size_t>(silence_ - postroll_) * channels_, 0.0f);
+packages/audio-core/src/sound_gate.cpp | cxx_sub_to_add | pending_.assign(static_cast<size_t>(silence_ - postroll_) * channels_, 0.0f);
 # Grenzfall: preroll_ = llround(Abtastrate) ist nur unter 0,5 Hz gleich 0; jede Abtastrate eines
 # Geräts liegt weit darüber.
-core/src/sound_gate.cpp | cxx_gt_to_ge | if (preroll_ > 0) {
+packages/audio-core/src/sound_gate.cpp | cxx_gt_to_ge | if (preroll_ > 0) {
 # gleichwertig: Nach der Schleife ist der Zustand nur dann «Recording», wenn sie mit i < count
 # abgebrochen hat; sonst ist i == count und der Zustand «Armed» (oder schon vorher «Recording»
 # mit i == 0, dann ist «<=» nur bei count == 0 anders, und ein leerer Block schreibt nichts).
-core/src/sound_gate.cpp | cxx_lt_to_le | if (i < count && state_.load() == GateState::Recording)
+packages/audio-core/src/sound_gate.cpp | cxx_lt_to_le | if (i < count && state_.load() == GateState::Recording)
 # gleichwertig: Nach «Done» liest niemand mehr pos_ (feed() tut nichts mehr, init() setzt es zurück,
 # firstSound() und lastSound() sind davon unabhängig).
-core/src/sound_gate.cpp | cxx_add_assign_to_sub_assign | pos_ += count - i;
-core/src/sound_gate.cpp | cxx_sub_to_add | pos_ += count - i;
+packages/audio-core/src/sound_gate.cpp | cxx_add_assign_to_sub_assign | pos_ += count - i;
+packages/audio-core/src/sound_gate.cpp | cxx_sub_to_add | pos_ += count - i;
 # gleichwertig: Beim Ende nach der Pause ist run entweder 0 (0 / channels_ ist auch 0) oder gleich i,
 # dann schreibt emit() null Frames und liest den Zeiger nicht. run wird nur nach dem Halten eines
 # stillen Frames (run = i + 1, der nächste Frame ist dann dieser i) oder vor einem lauten Frame
 # (run = i, danach kommt erst das Nachlaufen) grösser als 0; bis «quiet >= silence_» ist dann jeder
 # Frame gehalten worden.
-core/src/sound_gate.cpp | cxx_mul_to_div | emit(frames + static_cast<size_t>(run) * channels_, i - run, sink);
+packages/audio-core/src/sound_gate.cpp | cxx_mul_to_div | emit(frames + static_cast<size_t>(run) * channels_, i - run, sink);
 
 # ---- app/lib/app (#140) ----
 # gleichwertig: gone() tut beim zweiten Aufruf nichts; ohne cancelOnError folgt dem Fehler nur noch
@@ -716,45 +716,45 @@ app/lib/app/command_server.dart | dart_remove_void_call | File(path).deleteSync(
 # nichts (phase idle).
 app/lib/app/recording_controller.dart | dart_false_to_true | bool _armed = false;
 
-# ---- core/src/recorder_core.cpp, app/lib/app/recording_controller.dart (#147) ----
+# ---- packages/audio-core/src/recorder_core.cpp, app/lib/app/recording_controller.dart (#147) ----
 # Mull-Grenze: Von Hand gemessen (Aufruf im Quelltext abgeschaltet, nativ und mit ASan gebaut):
 # captureStoppedInAPauseEndsThere in sound_gate_tests scheitert (3 statt 5 s in der Datei). Mit
 # gesetzter Mutanten-Variable läuft der Mutationsbau unverändert durch (docs/TESTS.md).
-core/src/recorder_core.cpp | cxx_remove_void_call | gate_.finish(sink);
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | gate_.finish(sink);
 # gleichwertig: start() setzt _select vor jeder Aufnahme; _stop() liest es nur nach einem start().
 app/lib/app/recording_controller.dart | dart_true_to_false | bool _select = true;
 
-# ---- core/src/cli.cpp, core/src/cli_posix.cpp (#140) ----
+# ---- packages/audio-core/src/cli.cpp, packages/audio-core/src/cli_posix.cpp (#140) ----
 # gleichwertig: Gemessen, Mull schaltet diese Mutanten nicht wirksam (Grenze des Werkzeugs, siehe
 # oben): ohne push_back von Hand scheitern recordRequest und recordUsageErrors (Exit-Code 1).
-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&source);
-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&silence);
-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&threshold);
-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&year);
+packages/audio-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&source);
+packages/audio-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&silence);
+packages/audio-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&threshold);
+packages/audio-core/src/cli.cpp | cxx_remove_void_call | options.push_back(&year);
 # Grenzfall: Nur bei einer Teil-Schreibung oder einem Signal während write() bzw. read() anders.
 # Eine Zeile der Kommandozeile (wenige hundert Bytes) schreibt write() in einen lokalen Stream-Socket
 # im Ganzen; ein Signal (Ctrl-C) unterbricht poll(), das in der Wartezeit läuft, nicht write().
-core/src/cli_posix.cpp | cxx_add_to_sub | const ssize_t n = ::write(fd_, data.data() + done, data.size() - done);
-core/src/cli_posix.cpp | cxx_sub_to_add | const ssize_t n = ::write(fd_, data.data() + done, data.size() - done);
-core/src/cli_posix.cpp | cxx_lt_to_le | if (n < 0 && errno == EINTR)
-core/src/cli_posix.cpp | cxx_lt_to_ge | if (n < 0 && errno == EINTR)
-core/src/cli_posix.cpp | cxx_eq_to_ne | if (n < 0 && errno == EINTR)
-core/src/cli_posix.cpp | cxx_le_to_lt | if (n <= 0)
-core/src/cli_posix.cpp | cxx_add_assign_to_sub_assign | done += static_cast<size_t>(n);
+packages/audio-core/src/cli_posix.cpp | cxx_add_to_sub | const ssize_t n = ::write(fd_, data.data() + done, data.size() - done);
+packages/audio-core/src/cli_posix.cpp | cxx_sub_to_add | const ssize_t n = ::write(fd_, data.data() + done, data.size() - done);
+packages/audio-core/src/cli_posix.cpp | cxx_lt_to_le | if (n < 0 && errno == EINTR)
+packages/audio-core/src/cli_posix.cpp | cxx_lt_to_ge | if (n < 0 && errno == EINTR)
+packages/audio-core/src/cli_posix.cpp | cxx_eq_to_ne | if (n < 0 && errno == EINTR)
+packages/audio-core/src/cli_posix.cpp | cxx_le_to_lt | if (n <= 0)
+packages/audio-core/src/cli_posix.cpp | cxx_add_assign_to_sub_assign | done += static_cast<size_t>(n);
 # Grenzfall: Nur wenn poll() fehlschlägt oder errno von früher noch EINTR ist und poll() dann 0
 # meldet; beides gibt die nächste Wartezeit von 100 ms wieder gleich, die Tests sehen es nicht.
-core/src/cli_posix.cpp | cxx_lt_to_le | if (ready < 0 && errno == EINTR)
-core/src/cli_posix.cpp | cxx_lt_to_ge | if (ready < 0 && errno == EINTR)
-core/src/cli_posix.cpp | cxx_eq_to_ne | if (ready < 0 && errno == EINTR)
+packages/audio-core/src/cli_posix.cpp | cxx_lt_to_le | if (ready < 0 && errno == EINTR)
+packages/audio-core/src/cli_posix.cpp | cxx_lt_to_ge | if (ready < 0 && errno == EINTR)
+packages/audio-core/src/cli_posix.cpp | cxx_eq_to_ne | if (ready < 0 && errno == EINTR)
 # Grenzfall: Ein Pfad von genau 104 Bytes passt ohne abschliessende Null nicht in sun_path; mit «>»
 # schlüge connect() trotzdem fehl (kein Server kann ihn binden), nur das Kopieren liefe ein Byte über
 # das Feld hinaus, was make sanitize (ASan) meldet.
-core/src/cli_posix.cpp | cxx_ge_to_gt | if (path.empty() || path.size() >= sizeof addr.sun_path)
+packages/audio-core/src/cli_posix.cpp | cxx_ge_to_gt | if (path.empty() || path.size() >= sizeof addr.sun_path)
 # Grenzfall: socket() liefert 0 nur, wenn die Standardeingabe geschlossen ist.
-core/src/cli_posix.cpp | cxx_lt_to_le | if (fd < 0)
+packages/audio-core/src/cli_posix.cpp | cxx_lt_to_le | if (fd < 0)
 # gleichwertig: Gemessen, Mull schaltet diesen Mutanten im Signal-Handler nicht wirksam (Grenze des
 # Werkzeugs): ohne _exit von Hand scheitert secondCtrlCEndsTheCommand (Exit-Code 2 statt 130).
-core/src/cli_posix.cpp | cxx_remove_void_call | ::_exit(WP_CLI_EXIT_CANCELLED);
+packages/audio-core/src/cli_posix.cpp | cxx_remove_void_call | ::_exit(WP_CLI_EXIT_CANCELLED);
 
 # ---- app/lib/library/metadata.dart, M4A (#141) ----
 # gleichwertig: Ist der Inhalt von «data» kürzer als 8 Bytes, wirft sublist einen RangeError; mit «+»
@@ -776,10 +776,10 @@ app/lib/library/metadata.dart | dart_le_to_lt | while (p + 8 <= end) {
 app/lib/library/metadata.dart | dart_add_to_sub | if (p + 16 > end) return null;
 app/lib/library/metadata.dart | dart_gt_to_ge | if (p + 16 > end) return null;
 
-# ---- core/src/mp3_export.cpp, app/lib/app/track_export.dart, app/lib/library/id3_tag.dart (#141) ----
+# ---- packages/audio-core/src/mp3_export.cpp, app/lib/app/track_export.dart, app/lib/library/id3_tag.dart (#141) ----
 # gleichwertig: Bei genau zwei Kanälen öffnet «>=» den Decoder ein zweites Mal mit zwei Kanälen; das
 # Ergebnis ist derselbe Stereo-Strom.
-core/src/mp3_export.cpp | cxx_gt_to_ge | if (res == MA_SUCCESS && r->decoder.outputChannels > 2) {
+packages/audio-core/src/mp3_export.cpp | cxx_gt_to_ge | if (res == MA_SUCCESS && r->decoder.outputChannels > 2) {
 # gleichwertig: copy legt nur fest, ob BytesBuilder die hinzugefügten Listen kopiert; die Bytes sind
 # dieselben.
 app/lib/app/track_export.dart | dart_false_to_true | final out = BytesBuilder(copy: false)
@@ -792,7 +792,7 @@ app/lib/app/track_export.dart | dart_true_to_false | await File(target).writeAsB
 app/lib/app/track_export.dart | dart_remove_void_call | _remove(target);
 # Grenzfall: lame_encode_flush schreibt immer die letzten Frames (mindestens eines), gibt also nie 0
 # zurück; nur dann unterschiede sich «<=» von «<».
-core/src/mp3_export.cpp | cxx_lt_to_le | if (tail < 0)
+packages/audio-core/src/mp3_export.cpp | cxx_lt_to_le | if (tail < 0)
 
 # ---- app/lib/library/folder_tree.dart ----
 # gleichwertig: «done» spart in validFolderTree() nur Wege. Ohne den Eintrag läuft ein späterer Weg
@@ -809,34 +809,34 @@ app/lib/library/folder_tree.dart | dart_lt_to_le | return a.compareTo(b) < 0;
 # (falsch), solange _on noch falsch ist. Der Anfangswert erreicht so nie die Prüfung auf ein Ende.
 app/lib/app/practice_recording.dart | dart_false_to_true | bool _wasRunning = false;
 
-# ---- core/src/stream_recorder.cpp ----
+# ---- packages/audio-core/src/stream_recorder.cpp ----
 # gleichwertig: Eine Rückschreibung (Stream-Info beim Schliessen) liegt immer im Dateikopf. Der Kopf
 # entsteht beim Start vor dem ersten Frame und geht mit dem ersten take() ganz hinaus; danach ist
 # outOffset_ mindestens die Kopfgrösse, die Schleife läuft dann nicht. Läuft sie, ist outOffset_ 0,
 # und «i - 0» ist «i + 0».
-core/src/stream_recorder.cpp | cxx_sub_to_add | out_[static_cast<size_t>(i - outOffset_)] = data[i - offset];
+packages/audio-core/src/stream_recorder.cpp | cxx_sub_to_add | out_[static_cast<size_t>(i - outOffset_)] = data[i - offset];
 # gleichwertig: Nach dem Start enthält der Kopf neben «fLaC» und STREAMINFO (42 Bytes) immer den
 # VORBIS_COMMENT-Block von libFLAC, ist also grösser als 42; vorher ist er leer. Genau 42 Bytes kommen
 # nicht vor.
-core/src/stream_recorder.cpp | cxx_lt_to_le | if (header_.size() < kStreamInfoEnd)
+packages/audio-core/src/stream_recorder.cpp | cxx_lt_to_le | if (header_.size() < kStreamInfoEnd)
 # gleichwertig: Eine Rückschreibung kommt nur beim Schliessen und beginnt vor dem Ende des Stroms
 # (der Fall offset == end_ ist der Zweig davor), also nie bei end_. Sie betrifft nur STREAMINFO (endet
 # bei Byte 42), der Kopf ist wegen des VORBIS_COMMENT-Blocks immer länger; «to == header_.size()»
 # kommt nicht vor.
-core/src/stream_recorder.cpp | cxx_gt_to_ge | if (offset > end_ || to > header_.size()) | 14
-core/src/stream_recorder.cpp | cxx_gt_to_ge | if (offset > end_ || to > header_.size()) | 27
+packages/audio-core/src/stream_recorder.cpp | cxx_gt_to_ge | if (offset > end_ || to > header_.size()) | 14
+packages/audio-core/src/stream_recorder.cpp | cxx_gt_to_ge | if (offset > end_ || to > header_.size()) | 27
 
-# ---- core/src/flac_writer.cpp (#157) ----
+# ---- packages/audio-core/src/flac_writer.cpp (#157) ----
 # gleichwertig: libFLAC sucht beim Schreiben in einen Sink nur zurück an den Anfang der Stream-Info
 # (beim Schliessen), nie an das Ende des Stroms; «offset == sinkEnd_» kommt nicht vor.
-core/src/flac_writer.cpp | cxx_gt_to_ge | if (offset > (w->sink_ ? w->sinkEnd_ : w->memory_->size()))
+packages/audio-core/src/flac_writer.cpp | cxx_gt_to_ge | if (offset > (w->sink_ ? w->sinkEnd_ : w->memory_->size()))
 
-# ---- core/web/wp_core_web.cpp (#157) ----
+# ---- packages/audio-core/web/wp_core_web.cpp (#157) ----
 # gleichwertig: Gemessen, Mull schaltet diesen Mutanten im try-Block nicht wirksam (Grenze des
 # Werkzeugs, docs/TESTS.md): mit aktivem Mutanten bleiben alle Tests grün. Von Hand entfernt ist der
 # Eingabepuffer leer, wp_web_rec_input liefert nullptr und reference_tests endet mit einem Absturz
 # (Exit-Code 139) in webRecordingArmed.
-core/web/wp_core_web.cpp | cxx_remove_void_call | rec->in.assign(static_cast<size_t>(WP_WEB_MAX_BLOCK) * static_cast<size_t>(channels), 0.0f);
+packages/audio-core/web/wp_core_web.cpp | cxx_remove_void_call | rec->in.assign(static_cast<size_t>(WP_WEB_MAX_BLOCK) * static_cast<size_t>(channels), 0.0f);
 
 # ---- app/lib/app/drop_smoke.dart (#163) ----
 # gleichwertig: smokeDrop läuft einmal in runSmokeApp, danach endet der Prozess mit exit(); ein
@@ -851,28 +851,28 @@ app/lib/sync/providers/google_smoke.dart | dart_false_to_true | request.persiste
 # force geschlossen, die Anfrage des «Browsers» hat kein Keep-alive; close() ohne force endet gleich.
 app/lib/sync/providers/google_smoke.dart | dart_true_to_false | Future<void> close() => _server.close(force: true);
 
-# ---- core/src/recorder_core.cpp ----
+# ---- packages/audio-core/src/recorder_core.cpp ----
 # gleichwertig: MicSource::available() merkt sich, ob miniaudio ein Eingabegerät nennt (#162). Mit
 # «device_ <= 0» fragt es bei «kein Gerät» jedes Mal neu; die Antwort ist dieselbe, nur die gesparte
 # Abfrage fällt weg.
-core/src/recorder_core.cpp | cxx_lt_to_le | if (device_ < 0)
+packages/audio-core/src/recorder_core.cpp | cxx_lt_to_le | if (device_ < 0)
 # gleichwertig: Gemessen, Mull schaltet diesen Mutanten im Destruktor nicht wirksam (Grenze des
 # Werkzeugs, wie bei ~Capture oben). Von Hand entfernt erkennt ihn
 # simulatedInputStopsWhenRestartedOrDestroyed: der laufende Thread endet mit std::terminate.
-core/src/recorder_core.cpp | cxx_remove_void_call | SimulatedInput::~SimulatedInput() { close(); }
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | SimulatedInput::~SimulatedInput() { close(); }
 
-# ---- core/src/recorder_desktop.cpp (#162) ----
+# ---- packages/audio-core/src/recorder_desktop.cpp (#162) ----
 # Mull-Grenze: Von Hand gemessen, ohne den Aufruf scheitert silenceIsReportedAsSilence
 # (recorder_desktop_tests: nach der Aufnahme mit Ton meldet wp_rec_only_silence() weiter 0).
-core/src/recorder_desktop.cpp | cxx_remove_void_call | r.capture.meter().reset();
+packages/audio-core/src/recorder_desktop.cpp | cxx_remove_void_call | r.capture.meter().reset();
 # Mull-Grenze: Von Hand gemessen, ohne den Aufruf scheitert toneRecordsFlacWith24Bit
 # (recorder_desktop_tests: nach wp_rec_stop() nimmt der Kern weiter auf, wp_rec_is_recording() bleibt 1).
-core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r); | 3
+packages/audio-core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r); | 3
 # Speicherfreigabe: Nach einem gescheiterten Start schliesst teardown nur den schon geöffneten Eingang
 # (und eine schon angelegte Datei, wenn erst der Start des Eingangs scheitert). Rückgabe, Fehlertext
 # und wp_rec_is_recording() sind dieselben, und der nächste Start oder wp_rec_stop() schliesst beides
 # ebenso; bis dahin bleibt nur das Gerät geöffnet.
-core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r); | 5
+packages/audio-core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r); | 5
 
 # ---- app/lib/app/bench_smoke.dart ----
 # gleichwertig: Bei gap == longest setzt «>=» longest auf denselben Wert; das Ergebnis ist gleich.

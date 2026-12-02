@@ -25,7 +25,7 @@ Es bleiben immer: laufende oder wartende Runs, je Workflow der neueste abgeschlo
 1. Trockenlauf: `python3 .claude/skills/clean-up/clean_up.py local`
 2. Zusammenfassung zeigen: Systemmüll (`.DS_Store`, `__pycache__`) und Build-Ordner mit Grösse:
    Xcode-DerivedData dieses Projekts (`~/Library/Developer/Xcode/DerivedData/WoodshedPlayer-*`), `build/`,
-   später `app/build/`, `app/.dart_tool/`, `core/build/`. Dazu der Hinweis, dass der nächste Build länger dauert.
+   später `app/build/`, `app/.dart_tool/`, `packages/audio-core/build/`. Dazu der Hinweis, dass der nächste Build länger dauert.
 3. Meldet das Skript, dass gerade gebaut wird (`xcodebuild`, `flutter`, `dart`, `cmake`), nicht löschen, sondern melden und später erneut fragen.
 4. Mit `AskUserQuestion` bestätigen lassen (Optionen «Löschen» und «Abbrechen»).
 5. Nur nach «Löschen»: `python3 .claude/skills/clean-up/clean_up.py local --apply` und das Ergebnis melden.

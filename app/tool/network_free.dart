@@ -1,7 +1,7 @@
 // #58: checks that the app stays free of network access apart from the decided functions (CLAUDE.md
 // «Kein Netzwerk», README privacy section). Four checks, strategy in docs/TESTS.md:
 //   1. Dart and JavaScript of the app (app/lib, app/packages, app/web and the web core files shipped from
-//      core/web): only the provider modules in [providerDir] may import HTTP or socket packages or open
+//      packages/audio-core/web): only the provider modules in [providerDir] may import HTTP or socket packages or open
 //      connections (HttpClient, WebSocket, sockets, fetch, XMLHttpRequest, ...). Comments do not count.
 //      Loading the app's own files (same origin) is allowed on a line marked with [ownOriginMarker] and a
 //      reason, on that line or one of the two above. #140: a local Unix domain socket (the command line
@@ -10,8 +10,8 @@
 //      [localSocketFileProblem]).
 //   2. app/pubspec.lock contains no package from [blockedPackages] (analytics, crash reports, ads,
 //      remote configuration); exact package names.
-//   3. The C++ core (core/src, core/include) and the runners of Windows and Linux (#60) have no network
-//      calls or headers. core/third_party is never read.
+//   3. The C++ core (packages/audio-core/src, packages/audio-core/include) and the runners of Windows and Linux (#60) have no network
+//      calls or headers. packages/audio-core/third_party is never read.
 //      #140: the command line client connects to the app's Unix domain socket; lines marked with
 //      [localSocketMarker] are allowed in a file that uses AF_UNIX and nothing of IP.
 //   4. The web app (app/web/index.html) has a Content Security Policy whose connect-src is exactly
@@ -47,17 +47,17 @@ const appDirs = ['app/lib', 'app/packages', 'app/web'];
 
 /// Web core files that build_web_core.sh copies into the app (app/web/wp_core/ is the generated copy).
 const shippedWebFiles = [
-  'core/web/wp_core_web.mjs',
-  'core/web/wp_loader.js',
-  'core/web/wp_recorder.js',
-  'core/web/wp_worklet.js',
+  'packages/audio-core/web/wp_core_web.mjs',
+  'packages/audio-core/web/wp_loader.js',
+  'packages/audio-core/web/wp_recorder.js',
+  'packages/audio-core/web/wp_worklet.js',
 ];
 
 /// Folders of the C++ core that are checked; #60: also the runners of Windows and Linux (the command
 /// line's socket on Windows lives in the runner).
 const coreDirs = [
-  'core/src',
-  'core/include',
+  'packages/audio-core/src',
+  'packages/audio-core/include',
   'app/windows/runner',
   'app/linux/runner',
 ];

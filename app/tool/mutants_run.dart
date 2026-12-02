@@ -8,14 +8,14 @@
 // - Without --base: every mutant (make mutants), results in local/mutants/full/.
 //   With --base: only mutants on lines changed since the base (`git diff base...HEAD` and the
 //   working tree), results in local/mutants/diff/.
-// - core: builds core/build-mutants with Mull (Homebrew llvm or CC/CXX of the same major version as
+// - core: builds packages/audio-core/build-mutants with Mull (Homebrew llvm or CC/CXX of the same major version as
 //   the plugin) and ASan/UBSan like make sanitize, runs the self-test (#11/AK4) and every test
 //   program with mull-runner. Tools:
 //   MULL_RUNNER, MULL_PLUGIN or MULL_DIR (default ~/.local/opt/mull, docs/TESTS.md).
 // - dart: the Dart logic of app/lib; each mutant runs the tests that import its file in one of
 //   --jobs copies of app/ (local/mutants/<mode>/dart/ws<n>).
-// - --fresh forgets the Mull cache (local/mutants/core-cache-<hash>.db, one per state of core/src,
-//   core/include and core/web, #138): by default a killed mutant stays killed while these sources
+// - --fresh forgets the Mull cache (local/mutants/core-cache-<hash>.db, one per state of packages/audio-core/src,
+//   packages/audio-core/include and packages/audio-core/web, #138): by default a killed mutant stays killed while these sources
 //   stay the same (new tests only add kills), the others run again.
 // - --rerun (after new tests): the Dart mutants the previous run of the same mode detected or
 //   excluded keep their result (results.json); only the not detected and new ones run. The core
@@ -37,7 +37,7 @@ import 'mutants.dart';
 const coreMinimumTimeoutMs = 20000;
 const dartMinimumTimeout = Duration(seconds: 60);
 
-/// Test programs of the core and their arguments (ctest in core/CMakeLists.txt, without the
+/// Test programs of the core and their arguments (ctest in packages/audio-core/CMakeLists.txt, without the
 /// benchmarks). capi_tests and device_tests use miniaudio's null device, so parallel mutants open
 /// no audio device.
 List<(String, List<String>)> coreTestPrograms(String core) => [
@@ -332,7 +332,7 @@ Future<List<Mutant>> runCore(
   }
 
   final src = spaceFreeRoot();
-  final core = '$src/core';
+  final core = '$src/packages/audio-core';
   final build = '$core/build-mutants';
   final reports = Directory('$out/core');
   if (reports.existsSync()) reports.deleteSync(recursive: true);
@@ -341,7 +341,8 @@ Future<List<Mutant>> runCore(
   if (changed != null) {
     final lines = <String>[];
     changed.forEach((file, set) {
-      if (!RegExp(r'^core/(src|web)/.*\.(c|cc|cpp|h|hpp|mm)$').hasMatch(file)) {
+      if (!RegExp(r'^packages/audio-core/(src|web)/.*\.(c|cc|cpp|h|hpp|mm)$')
+          .hasMatch(file)) {
         return;
       }
       for (final n in set.toList()..sort()) {
@@ -349,7 +350,9 @@ Future<List<Mutant>> runCore(
       }
     });
     if (lines.isEmpty) {
-      notes.add('core: no changed lines in core/src or core/web');
+      notes.add(
+        'core: no changed lines in packages/audio-core/src or packages/audio-core/web',
+      );
       return [];
     }
     ranges = '${reports.path}/ranges.txt'.replaceFirst(root, src);
@@ -368,7 +371,7 @@ Future<List<Mutant>> runCore(
   }
 
   const flags = '-g -O1';
-  await step('cmake (core/build-mutants)', [
+  await step('cmake (packages/audio-core/build-mutants)', [
     'cmake',
     '-S',
     core,
@@ -390,7 +393,7 @@ Future<List<Mutant>> runCore(
     // every mutant linked into it; the cache keeps reruns short.
     '-DWP_COVERAGE=OFF',
   ]);
-  await step('build (core/build-mutants)', [
+  await step('build (packages/audio-core/build-mutants)', [
     'cmake',
     '--build',
     build,
@@ -400,7 +403,11 @@ Future<List<Mutant>> runCore(
 
   // #138: one cache per state of the mutated sources; caches of other states are removed
   final sources = <String, List<int>>{};
-  for (final dir in ['core/src', 'core/include', 'core/web']) {
+  for (final dir in [
+    'packages/audio-core/src',
+    'packages/audio-core/include',
+    'packages/audio-core/web',
+  ]) {
     final d = Directory('$src/$dir');
     if (!d.existsSync()) continue;
     for (final f in d.listSync(recursive: true).whereType<File>()) {

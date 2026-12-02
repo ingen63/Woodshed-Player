@@ -1,2 +1,2 @@
-// #116: trimming start and end of a file (core/src/trim.cpp).
-#include "../../../../../core/src/trim.cpp"
+// #116: trimming start and end of a file (packages/audio-core/src/trim.cpp).
+#include "../../../../../packages/audio-core/src/trim.cpp"

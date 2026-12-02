@@ -1,6 +1,6 @@
-# #60: the audio core (core/) as the library of the Flutter plugin on Windows and Linux. Built from
-# the sources in core/src like the podspecs of macOS and iOS, without tests and tools; the core's
-# own build with its tests is core/CMakeLists.txt. Windows: wp_core.dll (miniaudio plays through
+# #60: the audio core (packages/audio-core/) as the library of the Flutter plugin on Windows and Linux. Built from
+# the sources in packages/audio-core/src like the podspecs of macOS and iOS, without tests and tools; the core's
+# own build with its tests is packages/audio-core/CMakeLists.txt. Windows: wp_core.dll (miniaudio plays through
 # WASAPI), Linux: libwp_core.so (PulseAudio or ALSA, loaded by miniaudio at run time). #162: the
 # recording of the microphone (recorder_desktop.cpp); no MP3 export there: its C API is the stub.
 cmake_minimum_required(VERSION 3.14)
@@ -9,7 +9,7 @@ project(wp_core_library LANGUAGES C CXX)
 # The plugin folder is reached through a link (flutter/ephemeral/.plugin_symlinks); the core lies
 # next to the app, relative to the real folder.
 get_filename_component(WP_PLUGIN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.." REALPATH)
-get_filename_component(WP_CORE_DIR "${WP_PLUGIN_DIR}/../../../core" ABSOLUTE)
+get_filename_component(WP_CORE_DIR "${WP_PLUGIN_DIR}/../../../packages/audio-core" ABSOLUTE)
 set(WP_SRC "${WP_CORE_DIR}/src")
 set(WP_TP "${WP_CORE_DIR}/third_party")
 set(WP_FLAC "${WP_TP}/flac/src/libFLAC")

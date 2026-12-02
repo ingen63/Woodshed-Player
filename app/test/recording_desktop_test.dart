@@ -2,7 +2,7 @@
 // library: a microphone the system refuses (WP_REC_ERR_ACCESS_DENIED) gives the hint of the setting and
 // leaves nothing behind, the hints and the help name the settings of Windows and Linux, and the check of
 // the smoke test reads the bit depth of a FLAC file. The core itself is tested with its artificial input
-// (core/tests/recorder_desktop_tests.cpp); the built app in CI with tools/smoke_app.sh <app> record.
+// (packages/audio-core/tests/recorder_desktop_tests.cpp); the built app in CI with tools/smoke_app.sh <app> record.
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';

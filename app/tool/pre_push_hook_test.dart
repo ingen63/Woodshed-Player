@@ -27,7 +27,7 @@ if [ -f "$FAKE_DIR/dart.lcov" ]; then
   mkdir -p app/coverage && cp "$FAKE_DIR/dart.lcov" app/coverage/lcov.info
 fi
 if [ -f "$FAKE_DIR/core.lcov" ]; then
-  mkdir -p core/build-cov && cp "$FAKE_DIR/core.lcov" core/build-cov/lcov.info
+  mkdir -p packages/audio-core/build-cov && cp "$FAKE_DIR/core.lcov" packages/audio-core/build-cov/lcov.info
 fi
 exit 0
 ''';
@@ -85,8 +85,8 @@ class _Repo {
       '${r.repo.path}/tools/git-hooks/pre-push',
     ]);
     r.write('app/lib/logic.dart', 'int twice(int x) => 2 * x;\n');
-    r.write('core/src/engine.cpp', 'int f() { return 1; }\n');
-    r.write('.gitignore', 'app/coverage/\ncore/build-cov/\n');
+    r.write('packages/audio-core/src/engine.cpp', 'int f() { return 1; }\n');
+    r.write('.gitignore', 'app/coverage/\npackages/audio-core/build-cov/\n');
     r.git(['add', '-A']);
     r.git(['commit', '-q', '-m', 'Start (#1)']);
     return r;
@@ -104,8 +104,9 @@ class _Repo {
 
   /// Coverage that `make coverage-run` will write: core and Dart logic, covered of 10 lines.
   void stageCoverage({int core = 9, int dart = 9}) {
-    File('${fake.path}/core.lcov')
-        .writeAsStringSync(_lcov('${repo.path}/core/src/engine.cpp', core, 10));
+    File('${fake.path}/core.lcov').writeAsStringSync(
+      _lcov('${repo.path}/packages/audio-core/src/engine.cpp', core, 10),
+    );
     File('${fake.path}/dart.lcov')
         .writeAsStringSync(_lcov('lib/logic.dart', dart, 10));
   }
@@ -178,7 +179,7 @@ void main() {
         expect(res.exitCode, 1);
         expect(
           res.output,
-          contains('C++ core (core/): 70.0 % is below 80.0 %'),
+          contains('C++ core (packages/audio-core/): 70.0 % is below 80.0 %'),
         );
         expect(res.output, contains('a part is below the minimum of 80 %'));
         expect(res.output, contains('Push aborted.'));
@@ -249,7 +250,7 @@ void main() {
       expect(refused.exitCode, isNot(0));
       expect(
         '${refused.stdout}${refused.stderr}',
-        contains('C++ core (core/): 50.0 % is below 80.0 %'),
+        contains('C++ core (packages/audio-core/): 50.0 % is below 80.0 %'),
       );
       expect(remoteHead(), isEmpty);
 

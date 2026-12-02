@@ -1,6 +1,6 @@
 // #140, #60: the command line of the Windows app. WoodshedPlayer.com (a console program next to
 // WoodshedPlayer.exe, found first by cmd and PowerShell for «WoodshedPlayer play ...») runs
-// wp_cli_main of the core (core/src/cli.cpp, transport core/src/cli_win.cpp); the app itself listens
+// wp_cli_main of the core (packages/audio-core/src/cli.cpp, transport packages/audio-core/src/cli_win.cpp); the app itself listens
 // through command_bridge.cpp.
 #ifndef RUNNER_COMMAND_LINE_H_
 #define RUNNER_COMMAND_LINE_H_

@@ -103,25 +103,28 @@ void main() {
   final makefile = read('../Makefile');
 
   group('#57/AK1 ASan and UBSan', () {
-    test('make sanitize builds core/build-asan with address,undefined', () {
+    test('make sanitize builds packages/audio-core/build-asan with address,undefined', () {
       expect(makefile, contains('\nsanitize:\n'));
       expect(makefile, isNot(contains('sanitize:      ; \$(call not_yet')));
       expect(
         makefile,
         contains(
-          '-B core/build-asan -DCMAKE_BUILD_TYPE=Debug '
+          '-B packages/audio-core/build-asan -DCMAKE_BUILD_TYPE=Debug '
           '-DWP_SANITIZE=address,undefined',
         ),
       );
-      expect(makefile, contains('ctest --test-dir core/build-asan'));
+      expect(
+        makefile,
+        contains('ctest --test-dir packages/audio-core/build-asan'),
+      );
     });
 
-    test('runs on Linux on a push to main that changes core/, and by hand', () {
+    test('runs on Linux on a push to main that changes packages/audio-core/, and by hand', () {
       expect(workflow, contains('branches: [main]'));
       expect(workflow, contains('workflow_dispatch:'));
       final changes = job(workflow, 'changes');
       expect(changes, contains("if: github.event_name == 'push'"));
-      expect(changes, contains('^(core/|Makefile\$|'));
+      expect(changes, contains('^(packages/audio-core/|Makefile\$|'));
       final sanitize = job(workflow, 'sanitize');
       expect(sanitize, contains('runs-on: ubuntu-latest'));
       expect(sanitize, contains("needs.changes.outputs.core == 'true'"));
@@ -131,16 +134,19 @@ void main() {
   });
 
   group('#57/AK2 ThreadSanitizer', () {
-    test('make sanitize-thread builds core/build-tsan with thread', () {
-      expect(makefile, contains('\nsanitize-thread:\n'));
-      expect(
-        makefile,
-        contains(
-          '-B core/build-tsan -DCMAKE_BUILD_TYPE=Debug '
-          '-DWP_SANITIZE=thread',
-        ),
-      );
-    });
+    test(
+      'make sanitize-thread builds packages/audio-core/build-tsan with thread',
+      () {
+        expect(makefile, contains('\nsanitize-thread:\n'));
+        expect(
+          makefile,
+          contains(
+            '-B packages/audio-core/build-tsan -DCMAKE_BUILD_TYPE=Debug '
+            '-DWP_SANITIZE=thread',
+          ),
+        );
+      },
+    );
 
     test('runs nightly only after a new commit, and by hand', () {
       expect(workflow, contains('schedule:'));
@@ -158,7 +164,7 @@ void main() {
   });
 
   group('#10/AK4, AK9 fuzzing', () {
-    test('make fuzz builds core/build-fuzz with libFuzzer, ASan and UBSan', () {
+    test('make fuzz builds packages/audio-core/build-fuzz with libFuzzer, ASan and UBSan', () {
       expect(makefile, contains('\nfuzz: fuzz-build\n'));
       expect(makefile, isNot(contains('fuzz:          ; \$(call not_yet')));
       expect(makefile, contains('-DWP_SANITIZE=address,undefined'));
@@ -166,9 +172,11 @@ void main() {
       // regressions and the checked-in start corpus first, new corpus files in the build folder
       expect(
         makefile,
-        contains(r'$(FUZZ_DIR)/corpus/$$t core/tests/fuzz/regressions/$$t'),
+        contains(
+          r'$(FUZZ_DIR)/corpus/$$t packages/audio-core/tests/fuzz/regressions/$$t',
+        ),
       );
-      expect(makefile, contains('core/tests/fuzz/corpus/\$\$t'));
+      expect(makefile, contains('packages/audio-core/tests/fuzz/corpus/\$\$t'));
       expect(makefile, contains('-artifact_prefix='));
     });
 
@@ -180,7 +188,7 @@ void main() {
       expect(fuzz, contains('run: make fuzz FUZZ_SECONDS='));
       expect(fuzz, contains('if: failure()'));
       expect(fuzz, contains('actions/upload-artifact@'));
-      expect(fuzz, contains('core/build-fuzz/artifacts/'));
+      expect(fuzz, contains('packages/audio-core/build-fuzz/artifacts/'));
     });
   });
 
@@ -193,13 +201,13 @@ void main() {
 
     test('#67/AK1, AK3 the WASM build replays regressions and start corpus in make test-wasm', () {
       // the same replay tests as natively (fuzz_<target>_replay, regressions first, whole folders)
-      final web = read('../core/web/web.cmake');
+      final web = read('../packages/audio-core/web/web.cmake');
       expect(web, contains('include(tests/fuzz/fuzz.cmake)'));
       expect(
         web.indexOf('include(tests/fuzz/fuzz.cmake)'),
         greaterThan(web.indexOf('include(tests/reference.cmake)')),
       );
-      final fuzz = read('../core/tests/fuzz/fuzz.cmake');
+      final fuzz = read('../packages/audio-core/tests/fuzz/fuzz.cmake');
       expect(
         fuzz,
         contains(
@@ -207,12 +215,12 @@ void main() {
         ),
       );
       expect(
-        read('../core/tests/fuzz/replay_main.cpp'),
+        read('../packages/audio-core/tests/fuzz/replay_main.cpp'),
         contains('fs::directory_iterator(arg)'),
       );
       expect(
         recipe('test-wasm-compare'),
-        contains('ctest --test-dir core/build-wasm'),
+        contains('ctest --test-dir packages/audio-core/build-wasm'),
       );
     });
 
@@ -223,10 +231,13 @@ void main() {
         expect(target, startsWith('\nfuzz-wasm: fuzz-wasm-build\n'));
         expect(
           recipe('fuzz-wasm-build'),
-          contains('emcmake cmake -S core -B \$(FUZZ_WASM_DIR)'),
+          contains('emcmake cmake -S packages/audio-core -B \$(FUZZ_WASM_DIR)'),
         );
-        expect(target, contains('core/tests/fuzz/regressions/\$\$t'));
-        expect(target, contains('core/tests/fuzz/corpus/\$\$t'));
+        expect(
+          target,
+          contains('packages/audio-core/tests/fuzz/regressions/\$\$t'),
+        );
+        expect(target, contains('packages/audio-core/tests/fuzz/corpus/\$\$t'));
         // the corpus grown by make fuzz, if there is one
         expect(target, contains('\$(FUZZ_DIR)/corpus/\$\$t'));
         expect(target, contains('node "fuzz_\$\${t}_replay.js" "\$\$@"'));
@@ -246,7 +257,10 @@ void main() {
         expect(wasm, greaterThan(emsdk));
         expect(fuzz, contains('emsdk_env.sh'));
         expect(fuzz, isNot(contains('install latest')));
-        expect(fuzz, contains('core/build-wasm/fuzz_*_replay.log'));
+        expect(
+          fuzz,
+          contains('packages/audio-core/build-wasm/fuzz_*_replay.log'),
+        );
       },
     );
   });
@@ -269,7 +283,7 @@ void main() {
     late final fuzz = job(workflow, 'fuzz');
 
     test('#88/AK1 make fuzz-wasm-findings replays every input of '
-        'core/build-fuzz/artifacts/<target>/ on its own under Node.js', () {
+        'packages/audio-core/build-fuzz/artifacts/<target>/ on its own under Node.js', () {
       final target = recipe('fuzz-wasm-findings');
       expect(target, startsWith('\nfuzz-wasm-findings: fuzz-wasm-build\n'));
       expect(target, contains(r'for t in $(FUZZ_TARGETS); do'));
@@ -334,9 +348,15 @@ void main() {
       expect(target, contains(r'no inputs in $(FUZZ_DIR)/artifacts/'));
       final upload = step(fuzz, 'Inputs of the finding');
       expect(upload, contains('if: failure()'));
-      expect(upload, contains('core/build-wasm/fuzz_findings_wasm.txt'));
-      expect(upload, contains('core/build-wasm/fuzz_*_finding_*.log'));
-      expect(upload, contains('core/build-fuzz/artifacts/'));
+      expect(
+        upload,
+        contains('packages/audio-core/build-wasm/fuzz_findings_wasm.txt'),
+      );
+      expect(
+        upload,
+        contains('packages/audio-core/build-wasm/fuzz_*_finding_*.log'),
+      );
+      expect(upload, contains('packages/audio-core/build-fuzz/artifacts/'));
     });
 
     test('#88/AK3 the job stays red while the native finding exists', () {
@@ -399,16 +419,19 @@ void main() {
       expect(
         makefile,
         contains(
-          '-B core/build-bench -DCMAKE_BUILD_TYPE=Release -DWP_BENCH=ON',
+          '-B packages/audio-core/build-bench -DCMAKE_BUILD_TYPE=Release -DWP_BENCH=ON',
         ),
       );
-      expect(makefile, contains('ctest --test-dir core/build-bench -L bench'));
+      expect(
+        makefile,
+        contains('ctest --test-dir packages/audio-core/build-bench -L bench'),
+      );
       expect(
         makefile,
         contains('flutter test --tags bench --reporter expanded bench/'),
       );
       // make test never runs them: the core registers them only with WP_BENCH, the Dart cases are outside test/
-      final cmake = read('../core/CMakeLists.txt');
+      final cmake = read('../packages/audio-core/CMakeLists.txt');
       expect(cmake, contains('if(WP_BENCH)\n  add_test(NAME bench_stretch'));
       expect(
         cmake,
@@ -424,7 +447,7 @@ void main() {
       final bench = job(workflow, 'bench');
       expect(bench, contains("needs.nightly-gate.outputs.run == 'true'"));
       expect(bench, contains('run: make bench\n'));
-      expect(bench, contains('core/build-bench/bench.txt'));
+      expect(bench, contains('packages/audio-core/build-bench/bench.txt'));
       expect(bench, contains('date -u'));
       expect(bench, contains('lscpu'));
       expect(bench, contains('GITHUB_STEP_SUMMARY'));
@@ -519,7 +542,9 @@ void main() {
           expect(win, contains('runs-on: windows-latest'));
           expect(win, contains("WP_AUDIO_BACKEND: 'null'"));
           expect(win, contains("WP_WINDOWS_REQUIRED: '1'"));
-          final ctest = win.indexOf('ctest --test-dir core/build -C Release');
+          final ctest = win.indexOf(
+            'ctest --test-dir packages/audio-core/build -C Release',
+          );
           final dart = win.indexOf(
             'flutter test --reporter failures-only --exclude-tags repo',
           );
@@ -618,7 +643,7 @@ void main() {
       expect(
         changes,
         contains(
-          r'''echo "code=$(has '^(core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"''',
+          r'''echo "code=$(has '^(packages/audio-core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"''',
         ),
       );
       expect(changes, contains(r'app/lib/.*_web\.dart$'));
@@ -689,16 +714,16 @@ void main() {
       return target.substring(0, target.indexOf('\n\n'));
     }
 
-    test('#77/AK1 runs on Linux on a push that changes core/, and by hand', () {
+    test('#77/AK1 runs on Linux on a push that changes packages/audio-core/, and by hand', () {
       final contract = job(workflow, 'contract');
       expect(contract, contains('runs-on: ubuntu-latest'));
       expect(contract, contains('needs: changes'));
       expect(contract, contains("needs.changes.outputs.core == 'true'"));
       expect(contract, contains("github.event_name == 'workflow_dispatch'"));
-      // core/ is part of the core path filter of «changes»
+      // packages/audio-core/ is part of the core path filter of «changes»
       expect(
         job(workflow, 'changes'),
-        contains(r'''echo "core=$(has '^(core/|'''),
+        contains(r'''echo "core=$(has '^(packages/audio-core/|'''),
       );
     });
 
@@ -715,13 +740,24 @@ void main() {
       expect(
         recipe('reference-native'),
         contains(
-          'core/build/reference_tests --dump core/build/reference_native.bin',
+          'packages/audio-core/build/reference_tests --dump packages/audio-core/build/reference_native.bin',
         ),
       );
       final compare = recipe('test-wasm-compare');
-      expect(compare, contains('test -f core/build/reference_native.bin'));
-      expect(compare, contains('emcmake cmake -S core -B core/build-wasm'));
-      expect(compare, contains('ctest --test-dir core/build-wasm'));
+      expect(
+        compare,
+        contains('test -f packages/audio-core/build/reference_native.bin'),
+      );
+      expect(
+        compare,
+        contains(
+          'emcmake cmake -S packages/audio-core -B packages/audio-core/build-wasm',
+        ),
+      );
+      expect(
+        compare,
+        contains('ctest --test-dir packages/audio-core/build-wasm'),
+      );
       // locally the same order in one target
       expect(
         makefile,
@@ -735,7 +771,7 @@ void main() {
     test(
       '#77/AK2 the WASM run compares with 1e-6 and checks every C API function',
       () {
-        final reference = read('../core/tests/reference.cmake');
+        final reference = read('../packages/audio-core/tests/reference.cmake');
         expect(
           reference,
           contains(
@@ -747,7 +783,7 @@ void main() {
           contains('"\${CMAKE_CURRENT_SOURCE_DIR}/build/reference_native.bin"'),
         );
         expect(reference, contains('add_test(NAME reference_api_coverage'));
-        final cases = read('../core/tests/reference_tests.cpp');
+        final cases = read('../packages/audio-core/tests/reference_tests.cpp');
         expect(cases, contains('constexpr double kContractTolerance = 1e-6;'));
       },
     );
@@ -1109,7 +1145,7 @@ void main() {
         expect(step, contains("WP_MACOS_CORE_REQUIRED: '1'"));
         expect(step, contains("WP_AUDIO_DEVICE_REQUIRED: '1'"));
         expect(macos, contains("WP_AUDIO_BACKEND: 'null'"));
-        expect(step, contains('cmake --build core/build'));
+        expect(step, contains('cmake --build packages/audio-core/build'));
         expect(step, contains('--target wp_core'));
         expect(
           step,

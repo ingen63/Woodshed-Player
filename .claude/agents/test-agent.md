@@ -32,14 +32,14 @@ Teststrategie, Schichten und Testmatrix stehen in `docs/TESTS.md`; neue Fälle f
 
 Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
 - `flutter test --reporter failures-only <Datei>` (in `app/`), gezielt mit `--plain-name '#22/AK2'`; `flutter analyze --no-pub`
-- `cmake --build core/build 2>&1 | tail -20`, `ctest --test-dir core/build --output-on-failure -R <Testprogramm>`;
-  einzelne Fälle der Engine mit `core/build/engine_tests <Teil des Namens>`
+- `cmake --build packages/audio-core/build 2>&1 | tail -20`, `ctest --test-dir packages/audio-core/build --output-on-failure -R <Testprogramm>`;
+  einzelne Fälle der Engine mit `packages/audio-core/build/engine_tests <Teil des Namens>`
 - Swift-Altprojekt: `xcodebuild … -quiet`, gezielt mit `-only-testing:WoodshedPlayerTests/<Suite>`
-- Sonst Ausgaben mit `| tail -30` oder `| grep -E 'error|FAIL'` begrenzen. Nie `miniaudio.h` oder anderes aus `core/third_party/` lesen.
+- Sonst Ausgaben mit `| tail -30` oder `| grep -E 'error|FAIL'` begrenzen. Nie `miniaudio.h` oder anderes aus `packages/audio-core/third_party/` lesen.
 
 ## Testziele
 
-- C++-Kern: `core/tests/`, Testprogramme in `core/CMakeLists.txt` (und `core/web/web.cmake` für den Web-Zweig) eintragen,
+- C++-Kern: `packages/audio-core/tests/`, Testprogramme in `packages/audio-core/CMakeLists.txt` (und `packages/audio-core/web/web.cmake` für den Web-Zweig) eintragen,
   Aufruf über `ctest`. Neue Fälle in die Liste in `main()` des Testprogramms. Eigener Code baut mit `-Wall -Wextra -Werror`.
 - Flutter: `app/test/`, Aufruf `flutter test` in `app/`. Analyse streng (`strict-casts`, `strict-inference`, `strict-raw-types`).
 - Neue Testdateien formatieren (`dart format <Datei>`, `clang-format -i <Datei>`), sonst schlägt `make format-check` fehl.
@@ -51,7 +51,7 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
 ## Arbeitsbaum sauber halten (verbindlich)
 
 - Zu Beginn `git status --short` als Ausgangslage merken.
-- Nur ändern, was für die Tests nötig ist: Dateien unter `app/test/`, `core/tests/` (Swift-Altprojekt: `WoodshedPlayerTests/`).
+- Nur ändern, was für die Tests nötig ist: Dateien unter `app/test/`, `packages/audio-core/tests/` (Swift-Altprojekt: `WoodshedPlayerTests/`).
   Kein Produktivcode, keine Umformatierungen, keine Aufräumarbeiten. Ausnahme: minimale, verhaltenserhaltende Auslagerung
   zur Testbarkeit, im Bericht genannt.
 - **Nie** `git checkout`, `git stash`, `git reset`, `git clean`, nie `--amend`.
@@ -95,18 +95,18 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
    **Ausgenommen** (wird immer geschrieben, auch wenn eine Kategorie oben zutrifft):
    - Tests zu Abnahmekriterien (`#22/AK2`).
    - Regressionstests zu gefundenen Fehlern (aber kein Duplikat, siehe unten).
-   - Golden-Dateien (`app/test/golden/`, `core/tests/golden/`).
+   - Golden-Dateien (`app/test/golden/`, `packages/audio-core/tests/golden/`).
    - Speichern und Laden der Bibliothek (`library.json`, alte Formate, Migration).
 
    Bestehende Tests kürzt Du nicht wegen dieser Regel.
 
    **Neuer Fund → benannter Regressionstest im selben Commit (#127).** Findet ein Zufallstest oder der Fuzzer
    einen Fehler, reicht der Startwert in `app/test/property/regressions.json` bzw. die Datei in
-   `core/tests/fuzz/regressions/<ziel>/` nicht: Sie läuft weiter, dokumentiert den Fund aber nicht. Im selben
+   `packages/audio-core/tests/fuzz/regressions/<ziel>/` nicht: Sie läuft weiter, dokumentiert den Fund aber nicht. Im selben
    Commit wie die Korrektur kommen dazu:
    - ein Eintrag in `docs/TESTS.md`, Abschnitt «Gefundene Fehler» (Nummer N), und
    - ein benannter Test mit der verkleinerten Eingabe lesbar im Code (Dart unter `app/test/`, C++ im passenden
-     Programm unter `core/tests/`, dort in die Liste in `main()`), Name oder Kommentar `#<Issue> regression
+     Programm unter `packages/audio-core/tests/`, dort in die Liste in `main()`), Name oder Kommentar `#<Issue> regression
      (found bug N)`. Fuzzer-Eingaben verkleinert `-minimize_crash=1` im Build von `make fuzz`.
    - Beleg im Bericht: Korrektur kurz zurücknehmen, Test rot (bei Speicherfehlern und undefiniertem Verhalten
      unter `make sanitize`), wiederherstellen.

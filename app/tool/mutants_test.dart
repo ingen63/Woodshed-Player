@@ -158,8 +158,8 @@ void main() {
         '\n'
         '# gleichwertig: x is never negative here,\n'
         '# so both branches give 0.\n'
-        'core/src/a.cpp | cxx_lt_to_le | if (x < 0)\n'
-        'core/src/a.cpp | cxx_gt_to_ge | if (x > 0)\n'
+        'packages/audio-core/src/a.cpp | cxx_lt_to_le | if (x < 0)\n'
+        'packages/audio-core/src/a.cpp | cxx_gt_to_ge | if (x > 0)\n'
         '\n'
         '# Grenzfall: exactly 1 s.\n'
         'app/lib/b.dart | dart_ge_to_gt | if (d >= 1000) {\n',
@@ -180,15 +180,17 @@ void main() {
       () {
         final list = parseExclusions(
           '# Speicherfreigabe: frees a replaced title, nothing else changes.\n'
-          'core/src/a.cpp | cxx_remove_void_call | collectGarbage();\n'
+          'packages/audio-core/src/a.cpp | cxx_remove_void_call | collectGarbage();\n'
           '\n'
           '# Mull-Grenze: measured, the mutant has no effect.\n'
-          'core/src/a.cpp | cxx_remove_void_call | cancelLoad();\n',
+          'packages/audio-core/src/a.cpp | cxx_remove_void_call | cancelLoad();\n',
         );
         expect(list.first.reason, startsWith('Speicherfreigabe: frees'));
         expect(list.last.reason, startsWith('Mull-Grenze: measured'));
         expect(
-          () => parseExclusions('# Leck: no\ncore/src/a.cpp | m | free(p);\n'),
+          () => parseExclusions(
+            '# Leck: no\npackages/audio-core/src/a.cpp | m | free(p);\n',
+          ),
           throwsFormatException,
         );
       },
@@ -196,12 +198,14 @@ void main() {
 
     test('an entry without a reason is an error', () {
       expect(
-        () => parseExclusions('core/src/a.cpp | cxx_lt_to_le | if (x < 0)\n'),
+        () => parseExclusions(
+          'packages/audio-core/src/a.cpp | cxx_lt_to_le | if (x < 0)\n',
+        ),
         throwsFormatException,
       );
       expect(
         () => parseExclusions(
-          '# just a comment\ncore/src/a.cpp | cxx_lt_to_le | if (x < 0)\n',
+          '# just a comment\npackages/audio-core/src/a.cpp | cxx_lt_to_le | if (x < 0)\n',
         ),
         throwsFormatException,
       );
@@ -219,23 +223,29 @@ void main() {
     test('matched by file, mutator and source line, not by line number', () {
       final mutants = [
         _m(
-          'core/src/a.cpp',
+          'packages/audio-core/src/a.cpp',
           40,
           'cxx_lt_to_le',
           'if (x  <  0)',
           Outcome.survived,
         ),
         _m(
-          'core/src/a.cpp',
+          'packages/audio-core/src/a.cpp',
           41,
           'cxx_lt_to_le',
           'if (y < 0)',
           Outcome.survived,
         ),
-        _m('core/src/a.cpp', 42, 'cxx_lt_to_le', 'if (x < 0)', Outcome.killed),
+        _m(
+          'packages/audio-core/src/a.cpp',
+          42,
+          'cxx_lt_to_le',
+          'if (x < 0)',
+          Outcome.killed,
+        ),
       ];
       final ex = parseExclusions(
-        '# gleichwertig: x >= 0\ncore/src/a.cpp | cxx_lt_to_le | if (x < 0)\n',
+        '# gleichwertig: x >= 0\npackages/audio-core/src/a.cpp | cxx_lt_to_le | if (x < 0)\n',
       );
       expect(applyExclusions(mutants, ex), 1);
       expect(mutants.map((m) => m.outcome), [
@@ -252,13 +262,13 @@ void main() {
       () {
         final ex = parseExclusions(
           '# Grenzfall: only the second\n'
-          'core/src/a.cpp | cxx_lt_to_le | if (a < b || c < d) | 20\n',
+          'packages/audio-core/src/a.cpp | cxx_lt_to_le | if (a < b || c < d) | 20\n',
         );
         expect(ex.single.code, 'if (a < b || c < d)');
         expect(ex.single.column, 20);
         Mutant at(int column) => Mutant(
           part: 'core',
-          file: 'core/src/a.cpp',
+          file: 'packages/audio-core/src/a.cpp',
           line: 3,
           column: column,
           mutator: 'cxx_lt_to_le',
@@ -275,7 +285,7 @@ void main() {
   group('#11/AK1: Mull reports', () {
     String report(String status) => jsonEncode({
       'files': {
-        '/repo/core/src/engine.cpp': {
+        '/repo/packages/audio-core/src/engine.cpp': {
           'mutants': [
             {
               'mutatorName': 'cxx_lt_to_le',
@@ -294,8 +304,8 @@ void main() {
       final ms = parseMullReport(report('NoCoverage'), [
         '/repo',
       ], (f, l) => '$f@$l');
-      expect(ms.single.file, 'core/src/engine.cpp');
-      expect(ms.single.code, 'core/src/engine.cpp@7');
+      expect(ms.single.file, 'packages/audio-core/src/engine.cpp');
+      expect(ms.single.code, 'packages/audio-core/src/engine.cpp@7');
       expect(ms.single.outcome, Outcome.survived);
       expect(ms.single.note, 'not covered');
       expect(
@@ -572,25 +582,31 @@ void main() {
   group('#138/AK1: Mull cache per state of the core sources', () {
     test('a change of a source gives another cache, the order does not', () {
       final a = {
-        'core/src/trim.cpp': utf8.encode('if (a >= b)'),
-        'core/src/flac_writer.cpp': utf8.encode('x'),
+        'packages/audio-core/src/trim.cpp': utf8.encode('if (a >= b)'),
+        'packages/audio-core/src/flac_writer.cpp': utf8.encode('x'),
       };
       final name = coreCacheName(a);
       expect(name, matches(RegExp(r'^core-cache-[0-9a-f]{16}\.db$')));
       expect(
         coreCacheName({
-          'core/src/flac_writer.cpp': utf8.encode('x'),
-          'core/src/trim.cpp': utf8.encode('if (a >= b)'),
+          'packages/audio-core/src/flac_writer.cpp': utf8.encode('x'),
+          'packages/audio-core/src/trim.cpp': utf8.encode('if (a >= b)'),
         }),
         name,
       );
       expect(
-        coreCacheName({...a, 'core/src/trim.cpp': utf8.encode('if (a > b)')}),
+        coreCacheName({
+          ...a,
+          'packages/audio-core/src/trim.cpp': utf8.encode('if (a > b)'),
+        }),
         isNot(name),
         reason: 'other code at the same place',
       );
       expect(
-        coreCacheName({...a, 'core/src/new.cpp': utf8.encode('')}),
+        coreCacheName({
+          ...a,
+          'packages/audio-core/src/new.cpp': utf8.encode(''),
+        }),
         isNot(name),
       );
       // the same bytes split differently between path and content
@@ -702,13 +718,19 @@ void main() {
     test('counts per part and every not detected mutant', () {
       final ms = [
         _m(
-          'core/src/engine.cpp',
+          'packages/audio-core/src/engine.cpp',
           7,
           'cxx_lt_to_le',
           'if (a < b)',
           Outcome.survived,
         ),
-        _m('core/src/engine.cpp', 9, 'cxx_add_to_sub', 'x + 1', Outcome.killed),
+        _m(
+          'packages/audio-core/src/engine.cpp',
+          9,
+          'cxx_add_to_sub',
+          'x + 1',
+          Outcome.killed,
+        ),
         Mutant(
           part: 'dart',
           file: 'app/lib/time_format.dart',
@@ -728,7 +750,9 @@ void main() {
       expect(text, contains('dart: 1 mutants: 0 killed, 1 timeout'));
       expect(
         text,
-        contains('core/src/engine.cpp:7:5: cxx_lt_to_le | if (a < b)'),
+        contains(
+          'packages/audio-core/src/engine.cpp:7:5: cxx_lt_to_le | if (a < b)',
+        ),
       );
       expect(exitCodeFor(ms), 3);
       expect(exitCodeFor(ms.sublist(1)), 0);

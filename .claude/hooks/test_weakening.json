@@ -13,7 +13,7 @@
     "^\\.claude/",
     "(^|/)fuzz/(corpus|regressions)/",
     "(^|/)testdata/",
-    "^core/tests/audio/",
+    "^packages/audio-core/tests/audio/",
     "\\.(wav|mp3|m4a|flac|aac|ogg|bin|png|json)$"
   ]
 }

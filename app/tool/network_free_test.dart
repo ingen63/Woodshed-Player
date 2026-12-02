@@ -56,7 +56,8 @@ Directory _stage(Map<String, String> extra) {
     'app/pubspec.lock': _lock,
     'app/web/index.html': _html(),
     'app/lib/main.dart': "import 'dart:io';\n\nvoid main() {}\n",
-    'core/src/engine.cpp': '#include <cmath>\nint f() { return 1; }\n',
+    'packages/audio-core/src/engine.cpp':
+        '#include <cmath>\nint f() { return 1; }\n',
     ...extra,
   };
   files.forEach((rel, text) {
@@ -184,19 +185,20 @@ void main() {
         'app/lib/x/b.dart': 'final c = HttpClient();\n',
         'app/packages/p/lib/p.dart': 'final c = HttpClient();\n',
         'app/web/sw.js': "fetch('x');\n",
-        'core/web/wp_worklet.js': 'new WebSocket(u);\n',
+        'packages/audio-core/web/wp_worklet.js': 'new WebSocket(u);\n',
         // never scanned: build output, generated copies, other folders
         'app/build/web/main.dart.js': "fetch('x');\n",
         'app/.dart_tool/x.dart': 'HttpClient();\n',
         'app/web/wp_core/wp_worklet.js': 'new WebSocket(u);\n',
         'app/test/t.dart': 'HttpClient();\n',
-        'core/web/browser_test.html': "<script>fetch('x')</script>\n",
+        'packages/audio-core/web/browser_test.html':
+            "<script>fetch('x')</script>\n",
       });
       expect(_where(checkRepository(dir.path).findings), [
         'app/lib/x/b.dart:1',
         'app/packages/p/lib/p.dart:1',
         'app/web/sw.js:1',
-        'core/web/wp_worklet.js:1',
+        'packages/audio-core/web/wp_worklet.js:1',
       ]);
     });
   });
@@ -276,32 +278,45 @@ void main() {
           '  // network-free: local unix socket\n'
           '  return ::connect(fd, nullptr, 0);\n'
           '}\n';
-      expect(scanCoreSource('core/src/cli_posix.cpp', cpp), isEmpty);
+      expect(
+        scanCoreSource('packages/audio-core/src/cli_posix.cpp', cpp),
+        isEmpty,
+      );
       final inet = cpp.replaceFirst('AF_UNIX', 'AF_INET');
       expect(
-        scanCoreSource('core/src/cli_posix.cpp', inet).map((f) => f.what),
+        scanCoreSource(
+          'packages/audio-core/src/cli_posix.cpp',
+          inet,
+        ).map((f) => f.what),
         contains(contains('names no Unix address')),
       );
       final both =
           '$cpp int g() { return ::socket(AF_INET, SOCK_STREAM, 0); }\n';
-      final found = scanCoreSource('core/src/cli_posix.cpp', both);
+      final found = scanCoreSource(
+        'packages/audio-core/src/cli_posix.cpp',
+        both,
+      );
       expect(found.first.what, contains('also uses IP (AF_INET)'));
       // unmarked socket calls stay findings
       expect(
         _where(
           scanCoreSource(
-            'core/src/x.cpp',
+            'packages/audio-core/src/x.cpp',
             cpp.replaceAll('network-free: local unix socket', ''),
           ),
         ),
-        ['core/src/x.cpp:1', 'core/src/x.cpp:5', 'core/src/x.cpp:7'],
+        [
+          'packages/audio-core/src/x.cpp:1',
+          'packages/audio-core/src/x.cpp:5',
+          'packages/audio-core/src/x.cpp:7',
+        ],
       );
     });
 
     test('the files of the command line in this repository pass', () {
       for (final path in [
         'app/lib/app/command_server.dart',
-        'core/src/cli_posix.cpp',
+        'packages/audio-core/src/cli_posix.cpp',
       ]) {
         final text = File('$_repo/$path').readAsStringSync();
         expect(text, contains(localSocketMarker));
@@ -383,10 +398,13 @@ void main() {
           'CURL *c = curl_easy_init();\n'
           '#include "curl/curl.h"\n'
           'NSURLSession *s = [NSURLSession sharedSession];\n';
-      expect(scanCoreSource('core/src/net.cpp', src), hasLength(8));
       expect(
-        scanCoreSource('core/src/net.cpp', src).first.toString(),
-        'core/src/net.cpp:1: includes a network header (no network in the core)',
+        scanCoreSource('packages/audio-core/src/net.cpp', src),
+        hasLength(8),
+      );
+      expect(
+        scanCoreSource('packages/audio-core/src/net.cpp', src).first.toString(),
+        'packages/audio-core/src/net.cpp:1: includes a network header (no network in the core)',
       );
     });
 
@@ -397,19 +415,19 @@ void main() {
           'bool connected = reconnect_count > 0;\n'
           'NSURL *url = [NSURL fileURLWithPath:path];\n'
           '#include <cmath>\n';
-      expect(scanCoreSource('core/src/a.cpp', src), isEmpty);
+      expect(scanCoreSource('packages/audio-core/src/a.cpp', src), isEmpty);
     });
 
-    test('only core/src and core/include, never third_party', () {
+    test('only packages/audio-core/src and packages/audio-core/include, never third_party', () {
       final dir = _stage({
-        'core/include/wp.h': 'int connect(int);\n',
-        'core/src/a.mm': 'nw_connection_t c;\n',
-        'core/third_party/lib/net.c': 'socket(1, 2, 3);\n',
-        'core/tests/t.cpp': 'socket(1, 2, 3);\n',
+        'packages/audio-core/include/wp.h': 'int connect(int);\n',
+        'packages/audio-core/src/a.mm': 'nw_connection_t c;\n',
+        'packages/audio-core/third_party/lib/net.c': 'socket(1, 2, 3);\n',
+        'packages/audio-core/tests/t.cpp': 'socket(1, 2, 3);\n',
       });
       expect(_where(checkRepository(dir.path).findings), [
-        'core/src/a.mm:1',
-        'core/include/wp.h:1',
+        'packages/audio-core/src/a.mm:1',
+        'packages/audio-core/include/wp.h:1',
       ]);
     });
 

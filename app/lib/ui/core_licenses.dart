@@ -1,9 +1,9 @@
 // License texts of the libraries in the audio core for the app's license page (#119).
-// The assets are verbatim copies of the license files in core/third_party/; a test keeps them in sync.
+// The assets are verbatim copies of the license files in packages/audio-core/third_party/; a test keeps them in sync.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Library folder in core/third_party/ → (name on the license page, asset, license file in the folder).
+/// Library folder in packages/audio-core/third_party/ → (name on the license page, asset, license file in the folder).
 /// All four libraries are built into the core on every platform, the WASM core included.
 const coreLicenses = {
   'miniaudio': (

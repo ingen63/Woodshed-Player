@@ -5,7 +5,7 @@
 // directory (the pre-push hook and its tests rely on that).
 //
 // Parts (rules in docs/TESTS.md, section «Abdeckung»):
-// - C++ core: everything under core/src that the instrumented build compiles (llvm-cov).
+// - C++ core: everything under packages/audio-core/src that the instrumented build compiles (llvm-cov).
 // - Dart logic: app/lib without UI, web-only and generated files (flutter test --coverage).
 // - Dart UI: app/lib/ui, app/lib/main.dart and every file declaring a widget; shown, no threshold.
 // - Dart web only: *_web.dart or files importing package:web / dart:js_interop; the VM cannot
@@ -55,7 +55,7 @@ Map<String, LineHits> parseLcov(
 }
 
 enum Part {
-  core('C++ core (core/)', threshold: true),
+  core('C++ core (packages/audio-core/)', threshold: true),
   dartLogic('Dart logic (app/lib)', threshold: true),
   dartUi('Dart UI (app/lib)', threshold: false),
   dartWeb('Dart web only', threshold: false),
@@ -77,7 +77,8 @@ final _webImport = RegExp(
 
 /// Part of a file given its repository path and, for Dart, its source text.
 Part classify(String path, String source) {
-  if (path.startsWith('core/src/') || path.startsWith('core/include/')) {
+  if (path.startsWith('packages/audio-core/src/') ||
+      path.startsWith('packages/audio-core/include/')) {
     return Part.core;
   }
   if (!path.startsWith('app/lib/') || !path.endsWith('.dart')) {
@@ -349,7 +350,7 @@ Map<String, LineHits> merge(Iterable<Map<String, LineHits>> parts) {
 
 /// Coverage files of `make coverage-run`, relative to the repository [root].
 const dartLcov = 'app/coverage/lcov.info';
-const coreLcov = 'core/build-cov/lcov.info';
+const coreLcov = 'packages/audio-core/build-cov/lcov.info';
 
 /// Reads both coverage files below [root]; throws [FileSystemException] if one is missing.
 Map<String, LineHits> readCoverage(String root) {

@@ -42,7 +42,8 @@ void main() {
     expect(msg(en, WpRecCode.noOutput), isNot(contains('OSStatus')));
   });
 
-  final recorder = File('../core/src/recorder_mac.mm').readAsStringSync();
+  final recorder = File('../packages/audio-core/src/recorder_mac.mm')
+      .readAsStringSync();
 
   test('#44/AK3: aggregate device and tap have a language-neutral name', () {
     expect(
@@ -54,7 +55,8 @@ void main() {
   });
 
   test('#44/AK5: wp_rec_error is English and only meant for logs', () {
-    final stub = File('../core/src/recorder_stub.cpp').readAsStringSync();
+    final stub = File('../packages/audio-core/src/recorder_stub.cpp')
+        .readAsStringSync();
     final literals = RegExp(r'fail\(r, WP_REC_ERR_\w+, "([^"]*)"')
         .allMatches(recorder)
         .map((m) => m.group(1)!)

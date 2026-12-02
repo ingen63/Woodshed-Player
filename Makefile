@@ -1,6 +1,6 @@
-# Test and hygiene targets for the Flutter app (app/) and the C++ audio core (core/), #7.
+# Test and hygiene targets for the Flutter app (app/) and the C++ audio core (packages/audio-core/), #7.
 # Strategy and test matrix: docs/TESTS.md. Developer tools: Flutter, CMake, Homebrew llvm
-# (clang-format, clang-tidy), actionlint. core/third_party/ is never formatted, linted or read.
+# (clang-format, clang-tidy), actionlint. packages/audio-core/third_party/ is never formatted, linted or read.
 .PHONY: help lame test test-core test-wasm reference-native test-wasm-compare test-app test-hook test-tools test-k0 format format-check lint lint-dart \
         lint-core lint-workflows coverage coverage-run coverage-core coverage-app coverage-diff mutants \
         mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build property \
@@ -30,7 +30,7 @@ QA_DIRS  = mkdir -p "$(QA_DIR)/junit" "$(QA_DIR)/flutter"
 # Generated l10n files are excluded.
 LS_FILES   = git ls-files --cached --others --exclude-standard
 DART_FILES = $(LS_FILES) -- 'app/*.dart' 'tools/k0/*.dart' | grep -v '^app/lib/l10n/app_localizations'
-CPP_FILES  = $(LS_FILES) -- core | grep -v '^core/third_party/' | grep -E '\.(c|cc|cpp|h|hpp|mm)$$'
+CPP_FILES  = $(LS_FILES) -- packages/audio-core | grep -v '^packages/audio-core/third_party/' | grep -E '\.(c|cc|cpp|h|hpp|mm)$$'
 
 help:
 	@echo "make test           core (ctest), app (flutter test) and the hook tests"
@@ -83,34 +83,34 @@ clean-tmp:
 	@tools/clean-tmp.sh
 
 test-core:
-	cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
-	$(PIPEFAIL) cmake --build core/build -j 8 2>&1 | tail -20
+	cmake -S packages/audio-core -B packages/audio-core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build -j 8 2>&1 | tail -20
 	@$(QA_DIRS)
-	ctest --test-dir core/build --output-on-failure $(JUNIT)
+	ctest --test-dir packages/audio-core/build --output-on-failure $(JUNIT)
 
 # #57/AK3: the same tests in Debug (asserts on, no optimisation), same tolerances as Release.
-# Only time limits are skipped there (core/tests/test_timing.hpp).
+# Only time limits are skipped there (packages/audio-core/tests/test_timing.hpp).
 test-core-debug:
-	cmake -S core -B core/build-debug -DCMAKE_BUILD_TYPE=Debug >/dev/null
-	$(PIPEFAIL) cmake --build core/build-debug -j 8 2>&1 | tail -20
-	ctest --test-dir core/build-debug --output-on-failure -j 4
+	cmake -S packages/audio-core -B packages/audio-core/build-debug -DCMAKE_BUILD_TYPE=Debug >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build-debug -j 8 2>&1 | tail -20
+	ctest --test-dir packages/audio-core/build-debug --output-on-failure -j 4
 
 # #9/AK7: the WASM reference cases compare their samples with the native run
-# (core/build/reference_native.bin, tolerance 1e-6), so that one is rendered first. The workflow
+# (packages/audio-core/build/reference_native.bin, tolerance 1e-6), so that one is rendered first. The workflow
 # (#77) runs the two halves as separate steps: reference-native, then test-wasm-compare.
 test-wasm: reference-native
 	@$(MAKE) --no-print-directory test-wasm-compare
 
 reference-native:
-	cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
-	$(PIPEFAIL) cmake --build core/build -j 8 --target reference_tests 2>&1 | tail -20
-	$(PIPEFAIL) core/build/reference_tests --dump core/build/reference_native.bin | tail -2
+	cmake -S packages/audio-core -B packages/audio-core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build -j 8 --target reference_tests 2>&1 | tail -20
+	$(PIPEFAIL) packages/audio-core/build/reference_tests --dump packages/audio-core/build/reference_native.bin | tail -2
 
 test-wasm-compare:
-	@test -f core/build/reference_native.bin || { echo "core/build/reference_native.bin missing: run make reference-native first"; exit 1; }
-	emcmake cmake -S core -B core/build-wasm -DCMAKE_BUILD_TYPE=Release >/dev/null
-	$(PIPEFAIL) cmake --build core/build-wasm -j 8 2>&1 | tail -20
-	ctest --test-dir core/build-wasm --output-on-failure
+	@test -f packages/audio-core/build/reference_native.bin || { echo "packages/audio-core/build/reference_native.bin missing: run make reference-native first"; exit 1; }
+	emcmake cmake -S packages/audio-core -B packages/audio-core/build-wasm -DCMAKE_BUILD_TYPE=Release >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build-wasm -j 8 2>&1 | tail -20
+	ctest --test-dir packages/audio-core/build-wasm --output-on-failure
 
 test-app:
 	@$(QA_DIRS)
@@ -152,13 +152,13 @@ lint-dart:
 	cd app/packages/wp_core && flutter analyze --no-pub
 	cd tools/k0 && flutter analyze
 
-# The build uses -Wall -Wextra -Werror for our own targets (core/CMakeLists.txt) and writes
-# compile_commands.json for clang-tidy (core/.clang-tidy).
+# The build uses -Wall -Wextra -Werror for our own targets (packages/audio-core/CMakeLists.txt) and writes
+# compile_commands.json for clang-tidy (packages/audio-core/.clang-tidy).
 lint-core:
-	cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
-	$(PIPEFAIL) cmake --build core/build -j 8 2>&1 | tail -20
-	"$(RUN_TIDY)" -p core/build -quiet -config-file core/.clang-tidy -clang-tidy-binary "$(CLANG_TIDY)" \
-	  'core/(src|tests|tools)/.*\.(cpp|mm)$$' 2>&1 | { grep -E 'error:|warning:' || true; }; \
+	cmake -S packages/audio-core -B packages/audio-core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build -j 8 2>&1 | tail -20
+	"$(RUN_TIDY)" -p packages/audio-core/build -quiet -config-file packages/audio-core/.clang-tidy -clang-tidy-binary "$(CLANG_TIDY)" \
+	  'packages/audio-core/(src|tests|tools)/.*\.(cpp|mm)$$' 2>&1 | { grep -E 'error:|warning:' || true; }; \
 	  exit $${PIPESTATUS[0]}
 
 # Every workflow in .github/workflows/ (#64); actionlint runs shellcheck on the run: scripts when it is
@@ -170,14 +170,14 @@ lint-workflows:
 coverage: coverage-run
 	dart app/tool/coverage_check.dart
 
-# All tests with coverage data: app/coverage/lcov.info and core/build-cov/lcov.info.
+# All tests with coverage data: app/coverage/lcov.info and packages/audio-core/build-cov/lcov.info.
 coverage-run: coverage-core coverage-app
 
-# Instrumented core build in core/build-cov (Release, like the normal tests). Every test program
+# Instrumented core build in packages/audio-core/build-cov (Release, like the normal tests). Every test program
 # and the shared library (C API) count; only our own sources end up in the report.
-COV_DIR = core/build-cov
+COV_DIR = packages/audio-core/build-cov
 coverage-core:
-	cmake -S core -B $(COV_DIR) -DCMAKE_BUILD_TYPE=Release -DWP_COVERAGE=ON >/dev/null
+	cmake -S packages/audio-core -B $(COV_DIR) -DCMAKE_BUILD_TYPE=Release -DWP_COVERAGE=ON >/dev/null
 	$(PIPEFAIL) cmake --build $(COV_DIR) -j 8 2>&1 | tail -20
 	mkdir -p $(COV_DIR)/prof && find $(COV_DIR)/prof -name '*.profraw' -delete
 	@$(QA_DIRS)
@@ -197,7 +197,7 @@ coverage-diff: coverage-run
 	dart app/tool/coverage_diff.dart --base $(BASE)
 
 # ---- Sanitizers (#57), docs/TESTS.md ----
-# Separate Debug builds, core/build stays untouched. WP_SANITIZE instruments every target (also
+# Separate Debug builds, packages/audio-core/build stays untouched. WP_SANITIZE instruments every target (also
 # third_party) and sets the sanitizer options for ctest; any finding fails its test. A
 # self-test with a deliberate bug per sanitizer proves that. Fuzz targets (#10, make fuzz) build in
 # the same way with -DWP_SANITIZE=address,undefined.
@@ -207,34 +207,34 @@ lame:
 	tools/build-lame.sh
 
 sanitize:
-	cmake -S core -B core/build-asan -DCMAKE_BUILD_TYPE=Debug -DWP_SANITIZE=address,undefined >/dev/null
-	$(PIPEFAIL) cmake --build core/build-asan -j 8 2>&1 | tail -20
-	ctest --test-dir core/build-asan --output-on-failure -j 4
+	cmake -S packages/audio-core -B packages/audio-core/build-asan -DCMAKE_BUILD_TYPE=Debug -DWP_SANITIZE=address,undefined >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build-asan -j 8 2>&1 | tail -20
+	ctest --test-dir packages/audio-core/build-asan --output-on-failure -j 4
 
 # #57/AK2: ThreadSanitizer; player_tests and engine_tests control playback, seek, tempo and loop
 # from other threads while rendering.
 sanitize-thread:
-	cmake -S core -B core/build-tsan -DCMAKE_BUILD_TYPE=Debug -DWP_SANITIZE=thread >/dev/null
-	$(PIPEFAIL) cmake --build core/build-tsan -j 8 2>&1 | tail -20
-	ctest --test-dir core/build-tsan --output-on-failure -j 4
+	cmake -S packages/audio-core -B packages/audio-core/build-tsan -DCMAKE_BUILD_TYPE=Debug -DWP_SANITIZE=thread >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build-tsan -j 8 2>&1 | tail -20
+	ctest --test-dir packages/audio-core/build-tsan --output-on-failure -j 4
 
 # ---- Fuzzing (#10), docs/TESTS.md ----
 # libFuzzer needs clang with libFuzzer (Homebrew llvm; Apple Clang has none, on Linux the system
-# clang). Build core/build-fuzz with ASan and UBSan (#57) and coverage instrumentation for all code;
-# each target starts from the checked-in regressions and start corpus (core/tests/fuzz/) and keeps
-# new corpus files in core/build-fuzz/corpus/<target> (not checked in). A finding (crash, sanitizer
+# clang). Build packages/audio-core/build-fuzz with ASan and UBSan (#57) and coverage instrumentation for all code;
+# each target starts from the checked-in regressions and start corpus (packages/audio-core/tests/fuzz/) and keeps
+# new corpus files in packages/audio-core/build-fuzz/corpus/<target> (not checked in). A finding (crash, sanitizer
 # report, broken invariant, timeout, out of memory) stops the run and fails; the input is saved as
-# core/build-fuzz/artifacts/<target>/crash-* (or leak-, timeout-, oom-). Check it into
-# core/tests/fuzz/regressions/<target>/ once the bug is fixed.
+# packages/audio-core/build-fuzz/artifacts/<target>/crash-* (or leak-, timeout-, oom-). Check it into
+# packages/audio-core/tests/fuzz/regressions/<target>/ once the bug is fixed.
 FUZZ_SECONDS ?= 60
 FUZZ_TARGETS ?= decoder capi trim
-FUZZ_DIR      = core/build-fuzz
+FUZZ_DIR      = packages/audio-core/build-fuzz
 FUZZ_CC      ?= $(if $(filter Darwin,$(shell uname -s)),$(LLVM_BIN)/clang,clang)
 FUZZ_CXX     ?= $(if $(filter Darwin,$(shell uname -s)),$(LLVM_BIN)/clang++,clang++)
-# Options of the sanitizers like in ctest (core/CMakeLists.txt); a finding aborts.
-FUZZ_ENV = UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1:suppressions='$(CURDIR)/core/tests/sanitizer/ubsan.supp'" \
+# Options of the sanitizers like in ctest (packages/audio-core/CMakeLists.txt); a finding aborts.
+FUZZ_ENV = UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1:suppressions='$(CURDIR)/packages/audio-core/tests/sanitizer/ubsan.supp'" \
            ASAN_OPTIONS="halt_on_error=1:allocator_may_return_null=1$(if $(filter Darwin,$(shell uname -s)),,:detect_leaks=1)" \
-           LSAN_OPTIONS="suppressions='$(CURDIR)/core/tests/sanitizer/lsan.supp'"
+           LSAN_OPTIONS="suppressions='$(CURDIR)/packages/audio-core/tests/sanitizer/lsan.supp'"
 
 # #105/AK3: on a finding, print the whole report (sanitizer report with stack, UBSan runtime error,
 # broken invariant, libFuzzer timeout or out of memory) from its first line on, at most 300 lines;
@@ -243,7 +243,7 @@ FUZZ_REPORT = awk 'f || /==ERROR:|ERROR: libFuzzer|runtime error:|FUZZ INVARIANT
   if (++n <= 300) print } END { exit !f }' "$(1)" || tail -40 "$(1)"
 
 fuzz-build:
-	cmake -S core -B $(FUZZ_DIR) -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWP_SANITIZE=address,undefined \
+	cmake -S packages/audio-core -B $(FUZZ_DIR) -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWP_SANITIZE=address,undefined \
 	  -DWP_FUZZ=ON -DCMAKE_C_COMPILER="$(FUZZ_CC)" -DCMAKE_CXX_COMPILER="$(FUZZ_CXX)" >/dev/null
 	$(PIPEFAIL) cmake --build $(FUZZ_DIR) -j 8 --target $(addprefix fuzz_,$(FUZZ_TARGETS)) 2>&1 | tail -20
 
@@ -251,8 +251,8 @@ fuzz: fuzz-build
 	@for t in $(FUZZ_TARGETS); do \
 	  mkdir -p $(FUZZ_DIR)/corpus/$$t $(FUZZ_DIR)/artifacts/$$t; \
 	  echo "fuzz_$$t: $(FUZZ_SECONDS) s"; \
-	  $(FUZZ_ENV) $(FUZZ_DIR)/fuzz_$$t $(FUZZ_DIR)/corpus/$$t core/tests/fuzz/regressions/$$t \
-	    core/tests/fuzz/corpus/$$t -max_total_time=$(FUZZ_SECONDS) -timeout=10 -rss_limit_mb=2048 \
+	  $(FUZZ_ENV) $(FUZZ_DIR)/fuzz_$$t $(FUZZ_DIR)/corpus/$$t packages/audio-core/tests/fuzz/regressions/$$t \
+	    packages/audio-core/tests/fuzz/corpus/$$t -max_total_time=$(FUZZ_SECONDS) -timeout=10 -rss_limit_mb=2048 \
 	    -max_len=65536 -print_final_stats=1 -artifact_prefix=$(FUZZ_DIR)/artifacts/$$t/ \
 	    > $(FUZZ_DIR)/fuzz_$$t.log 2>&1; rc=$$?; \
 	  grep -E '^(stat::number_of_executed_units|stat::new_units_added|INFO: seed corpus)' \
@@ -262,18 +262,18 @@ fuzz: fuzz-build
 	done
 
 # #67: the same inputs against the WASM core under Node.js (Emscripten): regressions, start corpus
-# and, if present, the corpus that make fuzz grew in core/build-fuzz/corpus/<target> (nightly in
+# and, if present, the corpus that make fuzz grew in packages/audio-core/build-fuzz/corpus/<target> (nightly in
 # the fuzz job). make test-wasm already replays regressions and start corpus (ctest
 # fuzz_<target>_replay); a finding (abort, trap) fails and names the input it was running.
-FUZZ_WASM_DIR = core/build-wasm
+FUZZ_WASM_DIR = packages/audio-core/build-wasm
 fuzz-wasm-build:
-	emcmake cmake -S core -B $(FUZZ_WASM_DIR) -DCMAKE_BUILD_TYPE=Release >/dev/null
+	emcmake cmake -S packages/audio-core -B $(FUZZ_WASM_DIR) -DCMAKE_BUILD_TYPE=Release >/dev/null
 	$(PIPEFAIL) cmake --build $(FUZZ_WASM_DIR) -j 8 \
 	  --target $(addsuffix _replay,$(addprefix fuzz_,$(FUZZ_TARGETS))) 2>&1 | tail -20
 
 fuzz-wasm: fuzz-wasm-build
 	@for t in $(FUZZ_TARGETS); do \
-	  set -- "$(CURDIR)/core/tests/fuzz/regressions/$$t" "$(CURDIR)/core/tests/fuzz/corpus/$$t"; \
+	  set -- "$(CURDIR)/packages/audio-core/tests/fuzz/regressions/$$t" "$(CURDIR)/packages/audio-core/tests/fuzz/corpus/$$t"; \
 	  if [ -d "$(FUZZ_DIR)/corpus/$$t" ]; then set -- "$$@" "$(CURDIR)/$(FUZZ_DIR)/corpus/$$t"; fi; \
 	  log="$(FUZZ_WASM_DIR)/fuzz_$${t}_replay.log"; \
 	  (cd $(FUZZ_WASM_DIR) && node "fuzz_$${t}_replay.js" "$$@") > "$$log" 2>&1; rc=$$?; \
@@ -282,7 +282,7 @@ fuzz-wasm: fuzz-wasm-build
 	    echo "fuzz_$$t (WASM): finding, the last replayed input above is the cause"; exit 1; fi; \
 	done
 
-# #88: when make fuzz has a finding, replay each input of core/build-fuzz/artifacts/<target>/ on its
+# #88: when make fuzz has a finding, replay each input of packages/audio-core/build-fuzz/artifacts/<target>/ on its
 # own against the WASM core, so the nightly fuzz job shows whether the browser core fails as well.
 # One line per input in the log and in FUZZ_FINDINGS_REPORT (job artifact); a replay that runs
 # longer than FUZZ_WASM_TIMEOUT seconds counts as a finding. Only reports, never fails because of a
@@ -340,7 +340,7 @@ WEB_TEST_LIMIT ?= 300
 test-web:
 	app/tool/build_web_core.sh
 	mkdir -p app/test/web/wp_core && cp app/web/wp_core/* app/test/web/wp_core/
-	mkdir -p app/test/web/audio && cp core/tests/audio/clicks3.m4a app/test/web/audio/
+	mkdir -p app/test/web/audio && cp packages/audio-core/tests/audio/clicks3.m4a app/test/web/audio/
 	cd app && CHROME_EXECUTABLE="$(CURDIR)/tools/chrome_autoplay.sh" \
 	  perl -e '$$SIG{ALRM} = sub { kill "KILL", -$$$$; }; setpgrp; alarm shift; system @ARGV; exit($$? >> 8 || ($$? ? 1 : 0))' \
 	  $(WEB_TEST_LIMIT) flutter test --platform chrome --reporter failures-only test/web/ \
@@ -370,11 +370,11 @@ pseudo-l10n:
 # (label «bench»: time stretch per buffer, 60-minute file, memory limit, reservation fallback), the
 # Dart cases live in app/bench/ (tag «bench»), outside test/. Release build. The measured values (lines «BENCH …») go to
 # $(BENCH_LOG) as well; a limit exceeded fails.
-BENCH_LOG ?= core/build-bench/bench.txt
+BENCH_LOG ?= packages/audio-core/build-bench/bench.txt
 bench:
-	cmake -S core -B core/build-bench -DCMAKE_BUILD_TYPE=Release -DWP_BENCH=ON >/dev/null
-	$(PIPEFAIL) cmake --build core/build-bench -j 8 --target bench_tests 2>&1 | tail -20
-	$(PIPEFAIL) ctest --test-dir core/build-bench -L bench -V 2>&1 \
+	cmake -S packages/audio-core -B packages/audio-core/build-bench -DCMAKE_BUILD_TYPE=Release -DWP_BENCH=ON >/dev/null
+	$(PIPEFAIL) cmake --build packages/audio-core/build-bench -j 8 --target bench_tests 2>&1 | tail -20
+	$(PIPEFAIL) ctest --test-dir packages/audio-core/build-bench -L bench -V 2>&1 \
 	  | grep -E 'BENCH|FAILED|memory limit|load under|tests passed|tests failed|\*\*\*' \
 	  | sed -E 's/^[0-9]+: //' | tee $(BENCH_LOG)
 	$(PIPEFAIL) cd app && flutter test --tags bench --reporter expanded bench/ 2>&1 \
@@ -382,7 +382,7 @@ bench:
 	  | tee -a ../$(BENCH_LOG)
 
 # ---- Mutation tests (#11), docs/TESTS.md ----
-# C++ core with Mull (core/build-mutants, Homebrew llvm; MULL_DIR, default ~/.local/opt/mull, or
+# C++ core with Mull (packages/audio-core/build-mutants, Homebrew llvm; MULL_DIR, default ~/.local/opt/mull, or
 # MULL_RUNNER and MULL_PLUGIN), Dart logic of app/lib with an own mutator (app/tool/mutants.dart).
 # MUTANTS_JOBS mutants run at the same time (default 4); each core test process ends above 1024 MiB,
 # each Dart test run (flutter and its children) above 4096 MiB; time limit per mutant: core

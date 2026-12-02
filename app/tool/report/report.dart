@@ -505,7 +505,7 @@ Map<Criterion, List<String>> scanMarks(String path, String source) {
 /// Test files whose marks count: Dart tests and tools of the app and its packages, core tests.
 bool isTestFile(String path) {
   if (path.contains('/third_party/') || path.contains('/build')) return false;
-  if (path.startsWith('core/tests/')) {
+  if (path.startsWith('packages/audio-core/tests/')) {
     return RegExp(r'\.(cpp|hpp|h|mm|cmake|txt)$').hasMatch(path);
   }
   if (!path.endsWith('.dart')) return false;

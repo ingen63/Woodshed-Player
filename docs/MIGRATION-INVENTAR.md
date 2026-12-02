@@ -97,7 +97,7 @@ Im Browser gibt es keine Kanäle; dieselben Dienste setzen `file_platform_web.da
 
 ### 2.2 C-API aus Dart
 
-Alle Symbole, die `app/packages/wp_core/lib/wp_core.dart` über `dart:ffi` sucht (Funktionen aus `core/include/wp_core.h`).
+Alle Symbole, die `app/packages/wp_core/lib/wp_core.dart` über `dart:ffi` sucht (Funktionen aus `packages/audio-core/include/wp_core.h`).
 
 | Funktion | Fundstelle |
 |---|---|

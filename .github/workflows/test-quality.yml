@@ -2,13 +2,13 @@
 # On every push to main (Linux runners only):
 # - checks: format, lint, tests and coverage (minimum from tools/coverage-min) of the core and the Dart
 #   code, with coverage, coverage-diff and the overview page in the run summary; when the push changes
-#   code (core/, app/, tools/, Makefile, the workflows); actionlint on every workflow (#64); the overview page of #12 as an artifact.
+#   code (packages/audio-core/, app/, tools/, Makefile, the workflows); actionlint on every workflow (#64); the overview page of #12 as an artifact.
 # - web: WASM core, web tests in Chrome (OPFS, WASM binding) and `flutter build web`; when the push
 #   changes web code (web files, *_web.dart, the core, the web build).
-# - sanitize: AddressSanitizer and UndefinedBehaviorSanitizer (make sanitize, #57); when core/ changes.
+# - sanitize: AddressSanitizer and UndefinedBehaviorSanitizer (make sanitize, #57); when packages/audio-core/ changes.
 # - contract: contract native <-> WASM (#77, #9/AK7): the native reference_tests write their samples,
 #   then the WASM core under Node.js compares (tolerance 1e-6, every C API function) and replays the
-#   fuzz regressions and start corpus (#67); when core/ changes.
+#   fuzz regressions and start corpus (#67); when packages/audio-core/ changes.
 # - network-free: the network check (make network-free, #58); every push, whatever it changes.
 # Nightly (02:17 UTC), only if main has a new commit since the last successful nightly run:
 # - macos: macOS build, UI tests (integration_test) on macOS and smoke test of the built app (#13).
@@ -93,9 +93,9 @@ jobs:
           changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
           has() { if printf '%s\n' "$changed" | grep -qE "$1"; then echo true; else echo false; fi; }
           {
-            echo "core=$(has '^(core/|Makefile$|\.github/workflows/test-quality\.yml$)')"
-            echo "code=$(has '^(core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"
-            echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|core/(src|include|web)/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
+            echo "core=$(has '^(packages/audio-core/|Makefile$|\.github/workflows/test-quality\.yml$)')"
+            echo "code=$(has '^(packages/audio-core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"
+            echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|packages/audio-core/(src|include|web)/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
           } >> "$GITHUB_OUTPUT"
 
   checks:
@@ -117,7 +117,7 @@ jobs:
       LLVM_PROFDATA: llvm-profdata-18
       WP_PYTHON_REQUIRED: '1'  # #125: site build tests (about_test, web_hosting_test)
       WP_ACTIONLINT_REQUIRED: '1'  # #125: installed below, test_quality_workflow_test #64/AK4
-      WP_LAME_REQUIRED: '1'  # #125, #141: built below, core/tests/mp3_export_tests.cpp
+      WP_LAME_REQUIRED: '1'  # #125, #141: built below, packages/audio-core/tests/mp3_export_tests.cpp
     steps:
       - uses: actions/checkout@v7
         with:
@@ -206,7 +206,7 @@ jobs:
           name: coverage
           path: |
             app/coverage/lcov.info
-            core/build-cov/lcov.info
+            packages/audio-core/build-cov/lcov.info
           if-no-files-found: ignore
       - name: Run summary (#13/AK9)
         if: ${{ !cancelled() }}
@@ -370,7 +370,7 @@ jobs:
     timeout-minutes: 75
     env:
       # GitHub's macOS runners have no audio device: the core plays to its silent null device at
-      # real-time pace (core/src/player.cpp). Locally the tests use
+      # real-time pace (packages/audio-core/src/player.cpp). Locally the tests use
       # the real device.
       WP_AUDIO_BACKEND: 'null'
     steps:
@@ -392,8 +392,8 @@ jobs:
           WP_AUDIO_DEVICE_REQUIRED: '1'  # the null device above
           WP_LAME_REQUIRED: '1'  # built above
         run: |
-          cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
-          cmake --build core/build -j 4 --target wp_core 2>&1 | tail -20
+          cmake -S packages/audio-core -B packages/audio-core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
+          cmake --build packages/audio-core/build -j 4 --target wp_core 2>&1 | tail -20
           cd app && flutter test --reporter expanded test/wp_trim_ffi_test.dart test/wp_waveform_ffi_test.dart test/mp3_ffi_test.dart
       - name: macOS build (debug)
         working-directory: app
@@ -445,7 +445,7 @@ jobs:
       - name: Corpus of earlier nights (not checked in)
         uses: actions/cache@v6
         with:
-          path: core/build-fuzz/corpus
+          path: packages/audio-core/build-fuzz/corpus
           key: fuzz-corpus-${{ github.run_id }}
           restore-keys: fuzz-corpus-
       - name: make fuzz (#10/AK4, AK9), 20 min per target
@@ -473,7 +473,7 @@ jobs:
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh" >/dev/null
           make fuzz-wasm
       - name: Inputs of the native finding against the WASM core (#88/AK1, AK2)
-        # one line per input of core/build-fuzz/artifacts/: finding under WASM yes or no
+        # one line per input of packages/audio-core/build-fuzz/artifacts/: finding under WASM yes or no
         if: ${{ !cancelled() && steps.native.outcome == 'failure' }}
         run: |
           . "$RUNNER_TEMP/emsdk/emsdk_env.sh" >/dev/null
@@ -484,11 +484,11 @@ jobs:
         with:
           name: fuzz-findings
           path: |
-            core/build-fuzz/artifacts/
-            core/build-fuzz/fuzz_*.log
-            core/build-wasm/fuzz_*_replay.log
-            core/build-wasm/fuzz_findings_wasm.txt
-            core/build-wasm/fuzz_*_finding_*.log
+            packages/audio-core/build-fuzz/artifacts/
+            packages/audio-core/build-fuzz/fuzz_*.log
+            packages/audio-core/build-wasm/fuzz_*_replay.log
+            packages/audio-core/build-wasm/fuzz_findings_wasm.txt
+            packages/audio-core/build-wasm/fuzz_*_finding_*.log
           if-no-files-found: ignore
 
   property:
@@ -538,7 +538,7 @@ jobs:
             echo "$(date -u +%Y-%m-%d), $(lscpu | sed -n 's/^Model name: *//p'), $(nproc) CPUs," \
               "$(free -g | awk '/^Mem:/ {print $2}') GB RAM, ${{ runner.os }} ${{ runner.arch }}"
             echo '```'
-            cat core/build-bench/bench.txt 2>/dev/null || echo "no values (an earlier step failed)"
+            cat packages/audio-core/build-bench/bench.txt 2>/dev/null || echo "no values (an earlier step failed)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -655,13 +655,13 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
       - name: Core with MSVC and its tests (#60/AK2, AK4)
         run: |
-          cmake -S core -B core/build -A x64 >/dev/null
+          cmake -S packages/audio-core -B packages/audio-core/build -A x64 >/dev/null
           # on failure only the compiler's error lines (MSVC: «error C…», linker: «error LNK…»)
-          if ! cmake --build core/build --config Release --parallel 4 >"$RUNNER_TEMP/core-build.log" 2>&1; then
+          if ! cmake --build packages/audio-core/build --config Release --parallel 4 >"$RUNNER_TEMP/core-build.log" 2>&1; then
             grep -E ": (fatal )?error" "$RUNNER_TEMP/core-build.log" | sort -u | head -80
             exit 1
           fi
-          ctest --test-dir core/build -C Release --output-on-failure
+          ctest --test-dir packages/audio-core/build -C Release --output-on-failure
       - name: Tests of the Dart logic (#60/AK2, AK4)
         # also after a failed earlier step, so one run shows every failure (the job stays red)
         if: ${{ !cancelled() }}

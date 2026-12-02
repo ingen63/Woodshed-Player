@@ -59,7 +59,10 @@ MutantsData _mut(int survived) => MutantsData(
   counts: {
     'core': {'killed': 10, 'survived': survived},
   },
-  missed: [for (var i = 0; i < survived; i++) 'core/src/a.cpp:$i:1: x | y'],
+  missed: [
+    for (var i = 0; i < survived; i++)
+      'packages/audio-core/src/a.cpp:$i:1: x | y',
+  ],
 );
 
 /// The status badge of a layer in the page («<h2>title <span class="badge key">…»).
@@ -192,8 +195,8 @@ void main() {
         'SF:lib/a.dart\nDA:1,1\nDA:2,1\nend_of_record\n',
       );
       write(
-        'core/build-cov/lcov.info',
-        'SF:${repo.path}/core/src/b.cpp\nDA:1,1\nDA:2,0\nend_of_record\n',
+        'packages/audio-core/build-cov/lcov.info',
+        'SF:${repo.path}/packages/audio-core/src/b.cpp\nDA:1,1\nDA:2,0\nend_of_record\n',
       );
       write('local/test-quality/junit/core.xml', _ctestJUnit);
       write('local/test-quality/flutter/app.json', _flutterJson());
@@ -209,7 +212,7 @@ void main() {
           'mutants': [
             {
               'outcome': 'survived',
-              'file': 'core/src/b.cpp',
+              'file': 'packages/audio-core/src/b.cpp',
               'line': 2,
               'column': 3,
               'mutator': 'cxx_add_to_sub',
@@ -233,7 +236,10 @@ void main() {
       // coverage per part, mutants, issues
       expect(html, contains('100,0 %'));
       expect(html, contains('50,0 %'));
-      expect(html, contains('core/src/b.cpp:2:3: cxx_add_to_sub | a + b'));
+      expect(
+        html,
+        contains('packages/audio-core/src/b.cpp:2:3: cxx_add_to_sub | a + b'),
+      );
       expect(html, contains('#901 ${_issue(901)['title']}'));
       expect(html, contains('test/a_test.dart:1'));
       expect(html, contains('#903 ${_issue(903)['title']}'));
@@ -546,9 +552,13 @@ void main() {
             '#908/AK1@app/test/a_test.dart:2',
           },
         );
-        expect(marks('core/tests/x_tests.cpp', '  // #909/AK4: limit\n'), {
-          '#909/AK4@core/tests/x_tests.cpp:1',
-        });
+        expect(
+          marks(
+            'packages/audio-core/tests/x_tests.cpp',
+            '  // #909/AK4: limit\n',
+          ),
+          {'#909/AK4@packages/audio-core/tests/x_tests.cpp:1'},
+        );
         // no mark: other issue syntax, inside a word, anchor
         expect(
           marks('app/test/b_test.dart', "// FEA-9/AK1 a#9/AK1 &#9/AK1\n"),
@@ -593,10 +603,13 @@ void main() {
       expect(isTestFile('app/integration_test/app_test.dart'), isTrue);
       expect(isTestFile('app/tool/report/report_test.dart'), isTrue);
       expect(isTestFile('app/packages/wp_core/test/x_test.dart'), isTrue);
-      expect(isTestFile('core/tests/engine_tests.cpp'), isTrue);
+      expect(isTestFile('packages/audio-core/tests/engine_tests.cpp'), isTrue);
       expect(isTestFile('app/lib/main.dart'), isFalse);
       expect(isTestFile('app/tool/report/report.dart'), isFalse);
-      expect(isTestFile('core/third_party/x/tests/a.cpp'), isFalse);
+      expect(
+        isTestFile('packages/audio-core/third_party/x/tests/a.cpp'),
+        isFalse,
+      );
     });
 
     test('AK3: the order of the checklist is the criterion number', () {

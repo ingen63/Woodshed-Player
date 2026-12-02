@@ -1,4 +1,4 @@
-// #119: license texts of the core libraries (core/third_party/) on the app's license page.
+// #119: license texts of the core libraries (packages/audio-core/third_party/) on the app's license page.
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,9 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:woodshed_player/ui/core_licenses.dart';
 
-const _thirdParty = '../core/third_party';
+const _thirdParty = '../packages/audio-core/third_party';
 
-/// Library folders listed in the table of core/third_party/README.md (rows like «| `flac/` | …»).
+/// Library folders listed in the table of packages/audio-core/third_party/README.md (rows like «| `flac/` | …»).
 List<String> _readmeFolders() {
   final readme = File('$_thirdParty/README.md').readAsStringSync();
   return RegExp(
@@ -68,7 +68,10 @@ void main() {
         '../app/packages/wp_core/macos/wp_core.podspec',
         '../app/packages/wp_core/macos/Classes',
       ],
-      'web': ['../core/web/web.cmake', '../core/CMakeLists.txt'],
+      'web': [
+        '../packages/audio-core/web/web.cmake',
+        '../packages/audio-core/CMakeLists.txt',
+      ],
     };
     for (final MapEntry(key: platform, value: paths) in builds.entries) {
       final text = StringBuffer();
@@ -119,14 +122,14 @@ void main() {
     );
   });
 
-  test('#119/AK3 every library in core/third_party/README.md has an entry', () {
+  test('#119/AK3 every library in packages/audio-core/third_party/README.md has an entry', () {
     final folders = _readmeFolders();
     expect(folders, isNotEmpty);
     expect(coreLicenses.keys.toSet(), folders.toSet());
   });
 
   test('#119/AK3 the asset texts match the license files in '
-      'core/third_party/', () {
+      'packages/audio-core/third_party/', () {
     for (final MapEntry(key: folder, value: lib) in coreLicenses.entries) {
       final original = File('$_thirdParty/$folder/${lib.file}');
       expect(original.existsSync(), isTrue, reason: original.path);

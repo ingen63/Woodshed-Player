@@ -1,7 +1,7 @@
 // #34/AK3: Prüfung der Web-Anbindung im echten Browser. Nimmt die Dienste der Web-App (createAppController
 // aus platform_web.dart: WASM-Kern im AudioWorklet, Bibliothek (#35: OPFS library, cleared first), PlayerService, Metronom), lädt eine
 // erzeugte Sinusdatei (WAV, 0–3 s 440 Hz mit Pegel 0,5, danach Stille) und die erzeugte sine440.m4a aus
-// core/tests/audio (AAC, Dekodieren im Browser) und misst Position, Pegel, Wellenform, Tempo, Loop-Sprung,
+// packages/audio-core/tests/audio (AAC, Dekodieren im Browser) und misst Position, Pegel, Wellenform, Tempo, Loop-Sprung,
 // Seek und Metronom. Hören ist nicht nötig.
 // #42: loading without dropouts (metronome and playback measured against the wall clock while a 3-minute
 // WAV loads), MP3/WAV/FLAC/M4A and a broken file, duration in the library, also after reloading the page

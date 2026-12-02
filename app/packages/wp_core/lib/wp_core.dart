@@ -1,4 +1,4 @@
-/// Dart-Anbindung des Audio-Kerns (core/include/wp_core.h).
+/// Dart-Anbindung des Audio-Kerns (packages/audio-core/include/wp_core.h).
 /// Alle Aufrufe sind kurz und laufen direkt im Haupt-Isolate. Laden geht mit [WpPlayer.loadAsync] im
 /// Hintergrund; [WpPlayer.load] wartet dagegen, bis die ganze Datei dekodiert ist.
 /// Ein Test (app/test/ffi_coverage_test.dart) prüft, dass jede Funktion aus wp_core.h hier angebunden ist.
@@ -18,7 +18,7 @@ export 'wp_types.dart';
 
 String? _libraryPath;
 
-/// Nur für Tests: Pfad der Kern-Bibliothek (z. B. `core/build/libwp_core.dylib`), vor dem ersten Aufruf setzen.
+/// Nur für Tests: Pfad der Kern-Bibliothek (z. B. `packages/audio-core/build/libwp_core.dylib`), vor dem ersten Aufruf setzen.
 set wpCoreLibraryPath(String path) => _libraryPath = path;
 
 final DynamicLibrary _lib = () {

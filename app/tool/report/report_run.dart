@@ -11,7 +11,7 @@
 //   local/test-quality/junit/*.xml     JUnit: ctest (core.xml); flutter test writes JSON to
 //                                      local/test-quality/flutter/<name>.json, converted here to
 //                                      junit/<name>.xml; app.json also gives the slow tests (#128)
-//   app/coverage/lcov.info, core/build-cov/lcov.info, tools/coverage-min   (make coverage-run)
+//   app/coverage/lcov.info, packages/audio-core/build-cov/lcov.info, tools/coverage-min   (make coverage-run)
 //   local/mutants/full|diff/results.json   (make mutants, make mutants-diff)
 //   issues and comments via `gh issue list` (only while generating; the app never does this)
 // History per version: local/test-quality/history/<version>.json. Exit code 0, 2 on wrong usage.

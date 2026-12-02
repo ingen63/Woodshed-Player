@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 fn main() {
-    let core = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../core");
+    let core = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../packages/audio-core");
     println!("cargo:rerun-if-changed={}", core.join("src").display());
     println!("cargo:rerun-if-changed={}", core.join("include").display());
     let dst = cmake::Config::new(&core)

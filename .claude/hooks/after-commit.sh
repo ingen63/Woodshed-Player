@@ -48,15 +48,15 @@ non_test="$(printf '%s\n' "$code" | grep -vE "$test_re" || true)"
 
 steps=()   # «Name|Befehl»
 if [ -n "$non_test" ] || [ -n "$code" ]; then
-  if has '^core/'; then
-    steps+=("C++-Kern bauen|cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release && cmake --build core/build")
-    steps+=("C++-Tests (ctest)|ctest --test-dir core/build --output-on-failure")
+  if has '^packages/audio-core/'; then
+    steps+=("C++-Kern bauen|cmake -S packages/audio-core -B packages/audio-core/build -DCMAKE_BUILD_TYPE=Release && cmake --build packages/audio-core/build")
+    steps+=("C++-Tests (ctest)|ctest --test-dir packages/audio-core/build --output-on-failure")
   fi
-  if has '^(app|core)/'; then
+  if has '^(app|packages/audio-core)/'; then
     steps+=("flutter analyze|cd app && flutter analyze --no-pub")
     steps+=("flutter test|cd app && flutter test --reporter failures-only")
   fi
-  if has '^(core/(src|include)/|core/CMakeLists\.txt|app/(packages|macos)/|app/pubspec\.yaml)'; then
+  if has '^(packages/audio-core/(src|include)/|packages/audio-core/CMakeLists\.txt|app/(packages|macos)/|app/pubspec\.yaml)'; then
     steps+=("Flutter-Build macOS|cd app && flutter build macos --debug")
   fi
   if has '^(WoodshedPlayer|WoodshedPlayerTests|WoodshedPlayer\.xcodeproj)/'; then
@@ -91,7 +91,7 @@ Ursache im Produktivcode prüfen und beheben oder melden. Den test-agent nur sta
 done
 
 # 3. Geänderte Logik ohne Tests im Commit? Dann Tests vom test-agent schreiben lassen (Builds sind schon geprüft).
-logic="$(printf '%s\n' "$non_test" | grep -E '^(core/(src|include)/|app/lib/|app/packages/[^/]+/lib/|WoodshedPlayer/(Audio|Model)/)' || true)"
+logic="$(printf '%s\n' "$non_test" | grep -E '^(packages/audio-core/(src|include)/|app/lib/|app/packages/[^/]+/lib/|WoodshedPlayer/(Audio|Model)/)' || true)"
 tests_in_commit="$(printf '%s\n' "$code" | grep -E "$test_re" || true)"
 if [ -z "$failed" ] && [ -n "$logic" ] && [ -z "$tests_in_commit" ]; then
   reasons+=("Commit $sha ändert Logik ohne Tests (${logic//$'\n'/, }). Build und vorhandene Tests sind grün (${ok[*]:-keine Schritte}). Starte den Subagenten test-agent im SCHNELLMODUS: nur fehlende Tests für $sha schreiben, Builds nicht wiederholen. Fasse sein Ergebnis in zwei, drei Sätzen zusammen.")

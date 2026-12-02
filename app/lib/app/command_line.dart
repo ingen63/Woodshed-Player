@@ -1,5 +1,5 @@
 // Command line of the desktop app (#140): what the app does for `play` and `record`. The program of
-// the app parses the arguments itself (core/src/cli.cpp) and sends one request per call to the
+// the app parses the arguments itself (packages/audio-core/src/cli.cpp) and sends one request per call to the
 // running app over a local socket (command_server.dart); this file answers it. Platform-independent
 // and without sockets, so it is tested with a fake library and recorder.
 //
@@ -18,7 +18,7 @@ import '../time_format.dart';
 import 'app_controller.dart';
 import 'recording_controller.dart';
 
-/// Exit codes of the command line, the same as `WP_CLI_EXIT_*` in core/include/wp_cli.h.
+/// Exit codes of the command line, the same as `WP_CLI_EXIT_*` in packages/audio-core/include/wp_cli.h.
 abstract final class CliExit {
   static const ok = 0;
 
