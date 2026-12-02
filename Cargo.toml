@@ -1,0 +1,29 @@
+# #169 (docs/UMBAUPLAN-TAURI.md, M2, BP9): Cargo workspace of the Tauri plugin and the app; shared versions and
+# lints live here. The spike of M1 (apps/spike) has its own lockfile and stays outside.
+[workspace]
+resolver = "2"
+members = ["packages/tauri-audio", "apps/woodshed/src-tauri"]
+exclude = ["apps/spike/src-tauri"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+
+# Without this line macOS keeps the object files of every test program in the target folder (as in VivaPlan).
+[profile.dev]
+split-debuginfo = "unpacked"

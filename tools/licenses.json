@@ -1,0 +1,53 @@
+{
+  "_comment": "#169, R-A3 (docs/UMBAUPLAN-TAURI.md): licence list of the TypeScript and Rust parts, checked by tools/architecture_check.py in make lint. Every direct dependency stands under «direct» with its licence (approved in E5 or by asking first, CLAUDE.md); every dependency, direct or not, has a licence from «allowed» or an entry under «exceptions» with a reason. «*» at the end of a name matches every name with that start.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Zlib",
+    "Unlicense",
+    "CC0-1.0",
+    "Unicode-3.0",
+    "BSL-1.0",
+    "BlueOak-1.0.0"
+  ],
+  "direct": {
+    "npm": {
+      "@stryker-mutator/core": "Apache-2.0",
+      "@stryker-mutator/vitest-runner": "Apache-2.0",
+      "@sveltejs/vite-plugin-svelte": "MIT",
+      "@tauri-apps/api": "Apache-2.0 OR MIT",
+      "@tauri-apps/cli": "Apache-2.0 OR MIT",
+      "eslint": "MIT",
+      "eslint-plugin-svelte": "MIT",
+      "prettier": "MIT",
+      "prettier-plugin-svelte": "MIT",
+      "svelte": "MIT",
+      "svelte-check": "MIT",
+      "typescript": "Apache-2.0",
+      "typescript-eslint": "MIT",
+      "vite": "MIT",
+      "vitest": "MIT"
+    },
+    "cargo": {
+      "serde": "MIT OR Apache-2.0",
+      "serde_json": "MIT OR Apache-2.0",
+      "tauri": "Apache-2.0 OR MIT",
+      "tauri-build": "Apache-2.0 OR MIT"
+    }
+  },
+  "exceptions": {
+    "cargo:cssparser": "MPL-2.0: part of Tauri (tauri-utils, HTML of the app); unchanged, source public; decided 02.12.2026 (#169)",
+    "cargo:cssparser-macros": "MPL-2.0: part of Tauri via cssparser; decided 02.12.2026 (#169)",
+    "cargo:selectors": "MPL-2.0: part of Tauri (tauri-utils); decided 02.12.2026 (#169)",
+    "cargo:dtoa-short": "MPL-2.0: part of Tauri via cssparser; decided 02.12.2026 (#169)",
+    "cargo:option-ext": "MPL-2.0: in the dependencies of Tauri; decided 02.12.2026 (#169)",
+    "npm:lightningcss*": "MPL-2.0: CSS tool of Vite, only while building, not shipped; decided 02.12.2026 (#169)",
+    "npm:caniuse-lite": "CC-BY-4.0: browser data of the build tools, not shipped"
+  }
+}

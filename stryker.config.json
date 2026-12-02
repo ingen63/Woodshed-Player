@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "#169: mutation tests of the TypeScript logic (make mutants-ts); every surviving mutant is killed by a test or excluded with a reason, as with make mutants (CLAUDE.md).",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "mutate": [
+    "packages/*/src/**/*.ts",
+    "apps/woodshed/src/lib/**/*.ts",
+    "!**/*.test.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "local/mutants/ts/mutation.json"
+  },
+  "tempDirName": "local/mutants/ts/tmp",
+  "thresholds": {
+    "high": 100,
+    "low": 100,
+    "break": 100
+  },
+  "concurrency": 4,
+  "ignorePatterns": [
+    "/*",
+    "!/packages",
+    "!/apps",
+    "!/package.json",
+    "!/vitest.config.ts",
+    "!/tsconfig.base.json",
+    "/packages/audio-core",
+    "/packages/test-kit/fixtures",
+    "/apps/spike",
+    "/apps/woodshed/src-tauri",
+    "/apps/woodshed/dist"
+  ],
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@woodshed/platform",
+  "private": true,
+  "description": "TypeScript interface for files, secrets, menus, drop, Media Session and Wake Lock; browser and Tauri implementations",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

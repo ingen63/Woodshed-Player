@@ -1,0 +1,4 @@
+# #169 (BP9): the Rust version of the workspace, the same on every machine and in CI.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]

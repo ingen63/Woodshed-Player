@@ -4,7 +4,8 @@
 .PHONY: help lame test test-core test-wasm reference-native test-wasm-compare test-app test-hook test-tools test-k0 format format-check lint lint-dart \
         lint-core lint-workflows coverage coverage-run coverage-core coverage-app coverage-diff mutants \
         mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build property \
-        test-ui test-web test-web-start smoke-app pseudo-l10n bench clean-tmp test-changelog package
+        test-ui test-web test-web-start smoke-app pseudo-l10n bench clean-tmp test-changelog package \
+        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust mutants-ts
 
 SHELL := /bin/bash
 # A failing build must not be hidden by `| tail` (GNU Make 3.81 on macOS has no .SHELLFLAGS).
@@ -61,10 +62,22 @@ help:
 	@echo "make bench          performance and load tests of core and library (nightly, not in make test)"
 	@echo "make mutants        mutation tests of core (Mull) and Dart logic, results in local/mutants/full/"
 	@echo "make mutants-diff   mutation tests of the lines changed since BASE (default origin/main)"
+	@echo "make test-ts        TypeScript tests (Vitest) of the migration to Tauri (#169)"
+	@echo "make lint-ts        ESLint with the architecture rules, type checks, R-A2/R-A3/R-A5 (#169)"
+	@echo "make format-check-ts Prettier and cargo fmt, without changes (#169)"
+	@echo "make test-rust      cargo test of the Cargo workspace (#169)"
+	@echo "make mutants-ts     mutation tests of the TypeScript logic (Stryker, #169)"
 	@echo "make report         overview page of the test quality: local/test-quality/report/index.html"
 
 # ---- Tests ----
+# #169: the TypeScript and Rust parts are part of test, lint and format-check; CI runs them in its own job «ts»
+# and leaves them out elsewhere (empty LINT_TS, FORMAT_CHECK_TS in the environment).
+TEST_TS         ?= test-ts test-rust
+LINT_TS         ?= lint-ts lint-rust
+FORMAT_CHECK_TS ?= format-check-ts
+
 test: clean-tmp test-changelog test-core test-app test-tools test-k0
+test: $(TEST_TS)
 
 # #139/AK6: the release notes in both languages (tools/changelog.py, Python standard library only)
 test-changelog:
@@ -127,7 +140,42 @@ test-tools:
 	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
 	python3 -m unittest -q tools/test_test_weakening.py
 	python3 -m unittest -q tools/test_migration_parity.py
+	python3 -m unittest -q tools/test_architecture_check.py
 test-hook: test-tools
+
+# ---- TypeScript and Rust of the migration to Tauri (#169, docs/UMBAUPLAN-TAURI.md M2) ----
+# Packages from the lockfile only, from the local store when possible (also without network in the sandbox).
+ts-deps:
+	@pnpm install --frozen-lockfile --prefer-offline --silent
+
+# Vitest over all projects of the workspace (vitest.config.ts).
+test-ts: ts-deps
+	pnpm exec vitest run --silent
+
+# ESLint with the architecture rules R-A1, R-A2, R-A4 and their negative tests, tsc/svelte-check per package,
+# and R-A2 (Rust), R-A3 and R-A5 (tools/architecture_check.py; its tests run in test-tools).
+lint-ts: ts-deps
+	pnpm exec eslint . --max-warnings 0
+	pnpm -r --silent run typecheck
+	node --test --test-reporter=dot tools/eslint/
+	python3 tools/architecture_check.py
+
+format-check-ts: ts-deps
+	pnpm exec prettier --check --log-level warn .
+	cargo fmt --all --check
+
+# The app embeds its built page (apps/woodshed/dist) at compile time, so it is built first.
+test-rust: ts-deps
+	pnpm --filter @woodshed/app --silent run build >/dev/null
+	cargo test --workspace --quiet
+
+lint-rust: ts-deps
+	pnpm --filter @woodshed/app --silent run build >/dev/null
+	cargo clippy --workspace --all-targets --quiet -- -D warnings
+
+# Mutation tests of the TypeScript logic with Stryker (stryker.config.json), report in local/mutants/ts/.
+mutants-ts: ts-deps
+	pnpm exec stryker run
 
 # #52/K0: feasibility test of the direct connection; test page web/k0 (Node.js) and native test program
 # tools/k0 speak the same protocol (tools/k0/test/vectors.json).
@@ -136,16 +184,20 @@ test-k0:
 	cd tools/k0 && flutter test --reporter failures-only
 
 # ---- Formatting (#7/AK2) ----
-format:
+format: ts-deps
 	$(DART_FILES) | xargs dart format -o write
 	$(CPP_FILES) | xargs "$(CLANG_FORMAT)" -i
+	pnpm exec prettier --write --log-level warn .
+	cargo fmt --all
 
+format-check: $(FORMAT_CHECK_TS)
 format-check:
 	$(DART_FILES) | xargs dart format -o none --set-exit-if-changed
 	$(CPP_FILES) | xargs "$(CLANG_FORMAT)" --dry-run --Werror
 
 # ---- Warnings are errors (#7/AK3) ----
 lint: lint-dart lint-core lint-workflows
+lint: $(LINT_TS)
 
 lint-dart:
 	cd app && flutter analyze --no-pub

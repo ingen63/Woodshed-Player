@@ -4,3 +4,5 @@ packages/audio-core/third_party/
 packages/audio-core/build/
 app/build/
 app/.dart_tool/
+node_modules/
+target/

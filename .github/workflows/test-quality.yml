@@ -75,6 +75,7 @@ jobs:
       core: ${{ steps.diff.outputs.core }}
       code: ${{ steps.diff.outputs.code }}
       web: ${{ steps.diff.outputs.web }}
+      ts: ${{ steps.diff.outputs.ts }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,7 +88,7 @@ jobs:
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
              || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             # new branch or unknown base: run everything
-            printf 'core=true\ncode=true\nweb=true\n' >> "$GITHUB_OUTPUT"
+            printf 'core=true\ncode=true\nweb=true\nts=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
@@ -96,6 +97,8 @@ jobs:
             echo "core=$(has '^(packages/audio-core/|Makefile$|\.github/workflows/test-quality\.yml$)')"
             echo "code=$(has '^(packages/audio-core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"
             echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|packages/audio-core/(src|include|web)/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
+            # #169: TypeScript and Rust of the migration to Tauri
+            echo "ts=$(has '^(packages/|apps/woodshed/|package\.json$|pnpm-(lock|workspace)\.yaml$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\.toml$|tsconfig\.base\.json$|eslint\.config\.js$|vitest\.config\.ts$|stryker\.config\.json$|\.prettier|tools/(eslint/|architecture_check\.py$|licenses\.json$)|Makefile$|\.github/workflows/test-quality\.yml$)')"
           } >> "$GITHUB_OUTPUT"
 
   checks:
@@ -118,6 +121,9 @@ jobs:
       WP_PYTHON_REQUIRED: '1'  # #125: site build tests (about_test, web_hosting_test)
       WP_ACTIONLINT_REQUIRED: '1'  # #125: installed below, test_quality_workflow_test #64/AK4
       WP_LAME_REQUIRED: '1'  # #125, #141: built below, packages/audio-core/tests/mp3_export_tests.cpp
+      # #169: TypeScript and Rust are checked in the job «ts»; make lint and make format-check leave them out here
+      LINT_TS: ''
+      FORMAT_CHECK_TS: ''
     steps:
       - uses: actions/checkout@v7
         with:
@@ -336,6 +342,46 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
       - name: make network-free (#58/AK6)
         run: make network-free
+
+  ts:
+    name: TypeScript and Rust of the migration to Tauri (Linux, #169)
+    needs: changes
+    # after «changes» on push, and on manual start (then «changes» is skipped)
+    if: >-
+      !cancelled() && ((github.event_name == 'workflow_dispatch' && !inputs.desktop)
+      || (github.event_name == 'push' && needs.changes.outputs.ts == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WP_LICENSES_ALL_PLATFORMS: '1'  # R-A3 for every platform's crates (tools/architecture_check.py)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: pnpm (version of package.json «packageManager»)
+        run: npm install -g "$(node -p "require('./package.json').packageManager")" >/dev/null
+      - name: Tauri's system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev >/dev/null
+      - name: Cargo from the cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Format (Prettier, cargo fmt) (#169/AK4)
+        run: make format-check-ts
+      - name: Lint with the architecture rules (#169/AK4, AK5)
+        run: make lint-ts lint-rust
+      - name: Tests (Vitest, cargo test) (#169/AK3, AK4)
+        run: make test-ts test-rust
+      - name: Tests of the architecture check (#169/AK5)
+        run: python3 -m unittest -q tools/test_architecture_check.py
 
   nightly-gate:
     if: github.event_name == 'schedule'
@@ -762,4 +808,57 @@ jobs:
             tools/package.sh linux "$tag" dist
           else
             echo "app version differs from $tag: package check skipped"
+          fi
+
+  tauri:
+    name: Tauri app on ${{ matrix.os }}, build and start (#169)
+    needs: nightly-gate
+    # nightly after the gate, by hand with nightly=true or desktop=true (then the gate is skipped)
+    if: >-
+      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.nightly)
+      || (github.event_name == 'workflow_dispatch' && inputs.desktop)
+      || (github.event_name == 'schedule' && needs.nightly-gate.outputs.run == 'true'))
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: pnpm (version of package.json «packageManager»)
+        run: npm install -g "$(node -p "require('./package.json').packageManager")" >/dev/null
+      - name: Tauri's system libraries and xvfb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev xvfb >/dev/null
+      - name: Build the app (release, no installer)
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @woodshed/app tauri build --no-bundle
+      - name: The app starts and keeps running for 15 s (M1, #168)
+        # M1's spike stopped on Windows right after the start (Rust panic); the app of M2 must start everywhere
+        run: |
+          bin=target/release/woodshed
+          [ "$RUNNER_OS" = Windows ] && bin=target/release/woodshed.exe
+          run=""
+          [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
+          $run "$bin" > app.log 2>&1 &
+          pid=$!
+          sleep 15
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "running after 15 s"
+            kill "$pid" 2>/dev/null || true
+          else
+            wait "$pid"; code=$?
+            echo "the app ended with exit code $code:"; cat app.log
+            exit 1
           fi

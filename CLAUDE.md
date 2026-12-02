@@ -9,6 +9,7 @@ Woodshed Player ist ein Übe-Player für Musiker (Bibliothek, Tempo ohne Tonhöh
   - Nativ (macOS, Windows, Linux) bindet das FFI-Plugin `app/packages/wp_core/` den Kern über `dart:ffi` an (Windows und Linux: `src/CMakeLists.txt` des Plugins).
   - Im Web wird der Kern mit Emscripten zu WebAssembly gebaut (`packages/audio-core/web/`, `packages/audio-core/build-wasm/`) und läuft in einem AudioWorklet. AAC/M4A dekodiert dort der Browser.
 - **Bibliotheken im Kern** (header-only, in `packages/audio-core/third_party/`, Versionen dort im README): miniaudio für Dekodieren und Audiogerät, signalsmith-stretch mit signalsmith-linear für Tempo ohne Tonhöhenänderung.
+- **Umbau auf Tauri (ab M2, #169):** pnpm-Workspace (`packages/*`, `apps/woodshed`, Versionen im Catalog von `pnpm-workspace.yaml`) und Cargo-Workspace (`Cargo.toml`); TypeScript, Svelte 5, Vitest, ESLint, Prettier, Stryker. Node 26 (`.nvmrc`), pnpm 12 (`packageManager`), Rust 1.99.1 (`rust-toolchain.toml`). Architekturregeln R-A1–R-A5 in `make lint`, Lizenzliste `tools/licenses.json`.
 - **Schriften:** Inter und JetBrains Mono (SIL OFL 1.1, `app/assets/fonts/`).
 - **Werkzeuge:** clang-format, clang-tidy, `dart format`, `flutter analyze`. Node.js für die WASM-Tests, Python für die Website (`site/`). CI mit GitHub Actions (`.github/workflows/`): `test-quality.yml` für Tests und Qualität, `pages.yml` für Web-App und Website auf GitHub Pages.
 - **Altprojekt:** Swift/SwiftUI mit AVFoundation (`WoodshedPlayer/`), gebaut mit Xcode.
@@ -57,6 +58,8 @@ cd app && flutter build web --release --no-wasm-dry-run                         
 make mutants-diff          # Mutationstests der seit origin/main geänderten Zeilen (Kern mit Mull, Dart-Logik), vor jeder Abnahme
 make test-wasm             # Kern als WASM (Emscripten) unter Node.js, verglichen mit dem nativen Kern
 make test-web              # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten)
+make test-ts lint-ts format-check-ts test-rust   # TypeScript und Rust des Umbaus auf Tauri (auch in test/lint/format-check)
+make mutants-ts            # Mutationstests der TypeScript-Logik (Stryker)
 xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'platform=macOS' -quiet test        # Swift-Altprojekt
 xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
 tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitTimePitch
@@ -72,6 +75,7 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
     | `packages/audio-core/src`, `packages/audio-core/web`, `app/lib` ausser `app/lib/ui` | `make mutants-diff MUTANTS_ARGS="--file '<regex der geänderten Dateien>'"` (Zwischenspeicher bleibt an, kein `--fresh`); Wiederholung mit `--rerun` bzw. `--exclusions-only` im selben `MUTANTS_ARGS` |
     | `app/lib/ui`, `app/integration_test` | `make test-ui`; bei Bezug zu iPhone/iPad (Web-App) auch `make test-web` |
     | `app/web`, `*_web.dart`, `packages/audio-core/web` | `make test-web` |
+    | `packages/*` ausser `audio-core`, `apps/woodshed` (TypeScript-Logik) | `make mutants-ts` |
     | nur `docs/`, `README.md`, `README.de.md`, `.github/` | nur `make format-check` und `make lint` (actionlint) |
 
   - **«Prüfe #Nr»** übernimmt die Ergebnisse des Laufs vor dem Commit, wenn seither nichts geändert ist (derselbe Commit, sauberer Arbeitsbaum), und nennt sie im Kommentar. Neu laufen nur Tests zu Nachbesserungen und Kriterien, die der Lauf nicht abdeckt.

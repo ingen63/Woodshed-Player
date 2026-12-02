@@ -1,0 +1,3 @@
+# #169 (BP9, as in VivaPlan): limits for long and complex functions (lints in [workspace.lints.clippy]).
+too-many-lines-threshold = 60
+cognitive-complexity-threshold = 15

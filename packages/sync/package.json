@@ -1,0 +1,18 @@
+{
+  "name": "@woodshed/sync",
+  "private": true,
+  "description": "Sync engine, Google Drive and direct connection",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

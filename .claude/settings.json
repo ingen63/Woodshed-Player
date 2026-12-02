@@ -30,7 +30,7 @@
       "Bash(gh issue list:*)",
       "Bash(python3 .claude/skills/clean-up/clean_up.py runs)",
       "Bash(python3 .claude/skills/clean-up/clean_up.py local)",
-      "Bash(cmake -S core:*)",
+      "Bash(cmake -S packages/audio-core:*)",
       "Bash(cmake --build packages/audio-core/build:*)",
       "Bash(ctest --test-dir packages/audio-core/build:*)",
       "Bash(flutter analyze:*)",

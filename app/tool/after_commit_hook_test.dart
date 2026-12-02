@@ -292,6 +292,69 @@ void main() {
       expect(res.calls, isEmpty);
     });
 
+    test('#169/AK7 TypeScript change with test: lint and tests of the TypeScript part', () async {
+      r.write('packages/storage/src/library.ts', '// changed\n');
+      r.write('packages/storage/src/library.test.ts', '// changed\n');
+      r.commit('Library (#169)');
+      final res = await r.runHook();
+      expect(res.calls, ['make lint-ts', 'make test-ts']);
+      expect(res.blocked, isFalse);
+      expect(res.context, contains('TypeScript-Tests'));
+    });
+
+    test(
+      '#169/AK7 TypeScript logic without test requests the test-agent',
+      () async {
+        r.write('apps/woodshed/src/lib/domain/loop.ts', '// changed\n');
+        r.commit('Loop (#169)');
+        final res = await r.runHook();
+        expect(res.calls, ['make lint-ts', 'make test-ts']);
+        expect(res.blocked, isTrue);
+        expect(res.reason, contains('test-agent'));
+        expect(res.reason, contains('apps/woodshed/src/lib/domain/loop.ts'));
+      },
+    );
+
+    test(
+      '#169/AK7 Rust change: lint and tests of TypeScript and Rust',
+      () async {
+        r.write('packages/tauri-audio/src/lib.rs', '// changed\n');
+        r.commit('Plugin (#169)');
+        final res = await r.runHook();
+        expect(res.calls, ['make lint-ts', 'make test-ts', 'make test-rust']);
+        expect(res.blocked, isFalse);
+      },
+    );
+
+    test('#169/AK7 Tauri configuration alone: the Rust tests run', () async {
+      r.write('apps/woodshed/src-tauri/capabilities/main.json', '{}\n');
+      r.commit('Rights (#169)');
+      final res = await r.runHook();
+      expect(res.calls, ['make lint-ts', 'make test-ts', 'make test-rust']);
+    });
+
+    test('#169/AK7 failing TypeScript tests are reported', () async {
+      r.write('packages/sync/src/engine.ts', '// changed\n');
+      r.write('packages/sync/src/engine.test.ts', '// changed\n');
+      r.commit('Sync (#169)');
+      final res = await r.runHook(fail: 'make test-ts');
+      expect(res.blocked, isTrue);
+      expect(res.reason, contains('«TypeScript-Tests»'));
+    });
+
+    test(
+      '#169/AK7 the C++ core in packages/ is not the TypeScript part',
+      () async {
+        r.change([
+          'packages/audio-core/src/engine.cpp',
+          'packages/audio-core/tests/engine_tests.cpp',
+        ]);
+        r.commit('Core (#169)');
+        final res = await r.runHook();
+        expect(res.calls.where((c) => c.startsWith('make')), isEmpty);
+      },
+    );
+
     test('documents only: no steps and no output', () async {
       r.change(['docs/TESTS.md']);
       r.commit('Docs (#7)');

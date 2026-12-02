@@ -1,0 +1,22 @@
+# #169: Prettier formats only the TypeScript part of the migration to Tauri; the rest has its own formatters.
+*
+!*/
+!/packages/
+!/packages/**
+!/apps/
+!/apps/woodshed/**
+!/tools/
+!/tools/eslint/**
+!/eslint.config.js
+!/package.json
+!/pnpm-workspace.yaml
+!/tsconfig.base.json
+!/.prettierrc.json
+packages/audio-core/
+packages/test-kit/fixtures/
+**/node_modules/
+**/dist/
+**/target/
+**/gen/
+**/*.md
+pnpm-lock.yaml

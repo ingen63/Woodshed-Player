@@ -1,0 +1,31 @@
+{
+  "name": "woodshed-player",
+  "private": true,
+  "description": "Woodshed Player: TypeScript and Rust parts of the migration to Tauri (docs/UMBAUPLAN-TAURI.md); the Flutter app lives in app/",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=26 <27",
+    "pnpm": ">=12.25.1 <13"
+  },
+  "scripts": {
+    "test": "pnpm -r --workspace-concurrency=1 run test",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "format-check": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-svelte": "catalog:",
+    "prettier": "catalog:",
+    "prettier-plugin-svelte": "catalog:",
+    "svelte": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  }
+}

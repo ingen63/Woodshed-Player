@@ -38,8 +38,11 @@ fi
 changed="$(git diff-tree --root --no-commit-id --name-only -r HEAD 2>/dev/null || true)"
 has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 
-code_re='\.(swift|dart|c|cc|cpp|h|hpp|mm)$|project\.pbxproj$|pubspec\.yaml$|CMakeLists\.txt$'
-test_re='(Tests?/|/tests?/|_tests?\.(dart|cpp)$)'
+code_re='\.(swift|dart|c|cc|cpp|h|hpp|mm|ts|svelte|rs|js)$|project\.pbxproj$|pubspec\.yaml$|CMakeLists\.txt$|Cargo\.toml$|package\.json$'
+test_re='(Tests?/|/tests?/|_tests?\.(dart|cpp)$|\.test\.(ts|js)$)'
+# #169: the TypeScript and Rust parts of the migration to Tauri (packages/audio-core is the C++ core)
+ts_re='^(packages/(audio-web|platform|storage|sync|ui-kit|i18n|test-kit|tauri-audio)/|apps/woodshed/|package\.json$|pnpm-(lock|workspace)\.yaml$|tsconfig\.base\.json$|eslint\.config\.js$|vitest\.config\.ts$|tools/eslint/)'
+rust_re='\.rs$|(^|/)Cargo\.(toml|lock)$|(^|/)tauri\.conf\.json$|/capabilities/'
 code="$(printf '%s\n' "$changed" | grep -E "$code_re" || true)"
 non_test="$(printf '%s\n' "$code" | grep -vE "$test_re" || true)"
 
@@ -63,6 +66,15 @@ if [ -n "$non_test" ] || [ -n "$code" ]; then
     steps+=("Swift-Tests macOS|xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'platform=macOS' -quiet test")
     steps+=("Swift-Build iOS-Simulator|xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build")
   fi
+fi
+
+# #169: TypeScript and Rust (also configuration files without code: tauri.conf.json, capabilities, lockfiles)
+if has "$ts_re"; then
+  steps+=("TypeScript-Lint|make lint-ts")
+  steps+=("TypeScript-Tests|make test-ts")
+fi
+if has "$rust_re"; then
+  steps+=("Rust-Tests|make test-rust")
 fi
 
 # The hook, the QA tools or the git hooks changed (#7/AK7, #69/AK1): run the tool tests.
@@ -91,7 +103,7 @@ Ursache im Produktivcode prüfen und beheben oder melden. Den test-agent nur sta
 done
 
 # 3. Geänderte Logik ohne Tests im Commit? Dann Tests vom test-agent schreiben lassen (Builds sind schon geprüft).
-logic="$(printf '%s\n' "$non_test" | grep -E '^(packages/audio-core/(src|include)/|app/lib/|app/packages/[^/]+/lib/|WoodshedPlayer/(Audio|Model)/)' || true)"
+logic="$(printf '%s\n' "$non_test" | grep -E '^(packages/audio-core/(src|include)/|app/lib/|app/packages/[^/]+/lib/|WoodshedPlayer/(Audio|Model)/|packages/(audio-web|platform|storage|sync|i18n|test-kit)/src/.*\.ts$|apps/woodshed/src/lib/.*\.ts$)' || true)"
 tests_in_commit="$(printf '%s\n' "$code" | grep -E "$test_re" || true)"
 if [ -z "$failed" ] && [ -n "$logic" ] && [ -z "$tests_in_commit" ]; then
   reasons+=("Commit $sha ändert Logik ohne Tests (${logic//$'\n'/, }). Build und vorhandene Tests sind grün (${ok[*]:-keine Schritte}). Starte den Subagenten test-agent im SCHNELLMODUS: nur fehlende Tests für $sha schreiben, Builds nicht wiederholen. Fasse sein Ergebnis in zwei, drei Sätzen zusammen.")

@@ -1,0 +1,3 @@
+# #169 (BP9, as in VivaPlan): formatting of the Cargo workspace, checked by make format-check (cargo fmt --check).
+edition = "2021"
+max_width = 120

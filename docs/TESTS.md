@@ -234,7 +234,7 @@ zugeordnet.
 ## Ausführen
 
 ```sh
-make test           # Kern (ctest), App (flutter test) und die Tests der Werkzeuge
+make test           # Kern (ctest), App (flutter test), die Tests der Werkzeuge, TypeScript (Vitest) und Rust (cargo test)
 make test-wasm      # Kern unter Node.js (Emscripten), Referenzfälle gegen die Samples des nativen Laufs
 make test-core-debug  # Kerntests im Debug-Build (packages/audio-core/build-debug), gleiche Toleranzen wie Release
 make sanitize       # Kerntests mit AddressSanitizer und UBSan (packages/audio-core/build-asan)
@@ -248,7 +248,12 @@ make coverage-diff  # Abdeckung der seit BASE geänderten Zeilen (Vorgabe origin
 make network-free   # kein Netzwerkcode ausserhalb der Anbietermodule, Sperrliste, Kern, CSP (#58)
 make format         # dart format (app/) und clang-format (packages/audio-core/, ohne third_party)
 make format-check   # schlägt fehl, wenn eine Datei nicht formatiert ist
-make lint           # flutter analyze (streng), C++ mit -Werror, clang-tidy
+make lint           # flutter analyze (streng), C++ mit -Werror, clang-tidy, TypeScript und Rust (lint-ts, lint-rust)
+make test-ts        # TypeScript-Teil des Umbaus auf Tauri: Vitest über alle Projekte (#169)
+make lint-ts        # ESLint mit den Architekturregeln, tsc/svelte-check je Paket, R-A2/R-A3/R-A5 (#169)
+make format-check-ts  # Prettier und cargo fmt, ohne Änderungen (#169)
+make test-rust      # cargo test des Cargo-Workspace (Tauri-Plugin und App, #169)
+make mutants-ts     # Mutationstests der TypeScript-Logik mit Stryker, local/mutants/ts/ (#169)
 make test-ui        # Oberflächentests mit echtem Kern auf macOS; ohne Audiogerät WP_AUDIO_BACKEND=null
 make test-web       # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten), danach test-web-start
 make test-web-start # gebaute Web-App startet in Chrome ohne gescheiterte Anfrage und Konsolenfehler, auch mit CJK- und Emoji-Titeln (#72, #82)
@@ -260,6 +265,20 @@ make mutants-diff   # Mutationstests der seit BASE geänderten Zeilen (Vorgabe o
 make report         # Übersichtsseite Testqualität aus den vorhandenen Ergebnissen (#12), local/test-quality/report/
 dart app/tool/slow_tests.dart  # Dart-Tests über ihrer Laufzeitgrenze ohne «// slow:» aus dem letzten make test (#128)
 ```
+
+Für den Umbau auf Tauri (#169): Node.js 26 (`.nvmrc`), pnpm 12.25.1 (`packageManager` in `package.json`,
+`brew install pnpm`) und Rust 1.99.1 (`rust-toolchain.toml`, rustup installiert sie selbst). In CI laufen die
+TypeScript- und Rust-Ziele im eigenen Job `ts`; im Job `checks` sind `LINT_TS` und `FORMAT_CHECK_TS`
+leer, `make lint` und `make format-check` lassen sie dort aus. Der nächtliche Job `tauri` baut die App für macOS, Windows und
+Linux und prüft, dass sie startet und 15 s läuft.
+
+**Architekturregeln** (`docs/UMBAUPLAN-TAURI.md`, Abschnitt 3, #169/AK5): R-A1 (Fachlogik ohne Tauri und Browser),
+R-A2 (nur `audio-web` und `tauri-audio` sprechen den Kern an) und R-A4 (keine Oberflächentexte im Code, eigene Regel
+`woodshed/no-ui-text` in `tools/eslint/woodshed-rules.js`) prüft ESLint (`eslint.config.js`); R-A2 auf der Rust- und
+CMake-Seite, R-A3 (Lizenzliste `tools/licenses.json`: jede direkte Abhängigkeit eingetragen, jede Lizenz erlaubt
+oder namentlich als Ausnahme begründet) und R-A5 (kein `fs:default`, keine `**`-Scopes, CSP gesetzt) prüft
+`tools/architecture_check.py`. Negativtests je Regel: `tools/eslint/rules.test.js` (in `make lint-ts`) und
+`tools/test_architecture_check.py` (in `make test-tools`).
 
 Entwicklerwerkzeuge (nicht Teil der App): Flutter, CMake, Emscripten 7.0.0 für `test-wasm` (Homebrew `emscripten`, in beiden Workflows dieselbe Version), Homebrew `llvm` für
 `clang-format`, `clang-tidy` und libFuzzer (`brew install llvm`; das Makefile findet sie unter
@@ -1345,13 +1364,15 @@ anderer ctest-Fall auch beschreibt.
 `.claude/hooks/after-commit.sh` läuft nach jedem `git commit` aus Claude Code. Er prüft das Format der Nachricht
 (`Titel (#22)`), baut und testet die betroffenen Teile selbst (Kern: CMake und `ctest`; App: `flutter analyze` und
 `flutter test`; Kern oder Plugin: `flutter build macos --debug` und `flutter build ios --simulator --debug`; Swift:
-`xcodebuild`; der Hook selbst, `app/tool/` oder `tools/git-hooks/`: die Werkzeugtests mit `make test-tools`, #69) und meldet nur Fehler oder geänderte Logik ohne Tests, dann mit Auftrag an
+`xcodebuild`; der Hook selbst, `app/tool/` oder `tools/git-hooks/`: die Werkzeugtests mit `make test-tools`, #69;
+TypeScript-Teil: `make lint-ts` und `make test-ts`, Rust, `tauri.conf.json` oder Capabilities zusätzlich
+`make test-rust`, #169) und meldet nur Fehler oder geänderte Logik ohne Tests, dann mit Auftrag an
 den `test-agent`. Die volle Ausgabe liegt unter `$TMPDIR/woodshed-hook/`.
 
 Die Tests des Hooks (`app/tool/after_commit_hook_test.dart`, `make test-hook`) legen je Fall ein kleines Git-Repository
 an und ersetzen `cmake`, `ctest`, `flutter`, `make` und `xcodebuild` durch Skripte, die ihre Argumente aufschreiben und auf
 Wunsch fehlschlagen. Geprüft werden Dart-Änderung, C++-Änderung, Logik ohne Test, Fehlschlag, Swift-Änderung, reine
-Dokumente, Format der Nachricht, andere Befehle, `test(auto)`-Commits sowie Änderungen am Hook selbst, unter `app/tool/` und unter `tools/git-hooks/` (#69).
+Dokumente, Format der Nachricht, andere Befehle, `test(auto)`-Commits sowie Änderungen am Hook selbst, unter `app/tool/` und unter `tools/git-hooks/` (#69), dazu TypeScript, Rust und Tauri-Konfiguration (#169/AK7).
 
 ## Gefundene Fehler
 

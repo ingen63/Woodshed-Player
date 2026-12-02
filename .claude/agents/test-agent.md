@@ -1,6 +1,6 @@
 ---
 name: test-agent
-description: Schreibt nach einem Commit mit Logik-Änderungen ohne Tests (Hook) die fehlenden Testfälle; im Vollmodus prüft er Build und alle Tests auf allen Plattformen (Audio, Bibliothek, Zeitformate). Flutter-App mit flutter test, C++-Audio-Kern mit ctest; das Swift-Altprojekt nur noch mit xcodebuild.
+description: Schreibt nach einem Commit mit Logik-Änderungen ohne Tests (Hook) die fehlenden Testfälle; im Vollmodus prüft er Build und alle Tests auf allen Plattformen (Audio, Bibliothek, Zeitformate). Flutter-App mit flutter test, C++-Audio-Kern mit ctest, TypeScript-Teil des Umbaus auf Tauri mit Vitest, Rust mit cargo test; das Swift-Altprojekt nur noch mit xcodebuild.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 ---
@@ -17,7 +17,8 @@ Teststrategie, Schichten und Testmatrix stehen in `docs/TESTS.md`; neue Fälle f
   Du schreibst nur die fehlenden Tests für die geänderte Logik des Commits und lässt **nur diese** laufen. Builds nicht wiederholen.
   Ziel unter 3 Minuten, Bericht in wenigen Sätzen.
 - **Vollmodus (auf Anweisung, z. B. vor dem Push oder einem Release):** `make test`, `make test-wasm`, `make format-check`,
-  `make lint`, dazu `flutter build macos --debug` (Befehle in `CLAUDE.md`).
+  `make lint`, dazu `flutter build macos --debug` (Befehle in `CLAUDE.md`). `make test`, `make lint` und
+  `make format-check` enthalten den TypeScript- und Rust-Teil (#169); bei Änderungen dort zusätzlich `make mutants-ts`.
   Abdeckung folgt mit #8 (`make coverage`). Das Swift-Altprojekt nur, wenn es geändert wurde (`xcodebuild … -quiet test`).
   Zum Schluss **`make mutants-diff`** (#11, Mutationstests der seit `origin/main` geänderten Zeilen, Kern mit Mull,
   Dart-Logik mit eigenem Werkzeug; im Hintergrund starten, Dauer je nach Änderung Minuten bis eine Stunde).
@@ -34,6 +35,8 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
 - `flutter test --reporter failures-only <Datei>` (in `app/`), gezielt mit `--plain-name '#22/AK2'`; `flutter analyze --no-pub`
 - `cmake --build packages/audio-core/build 2>&1 | tail -20`, `ctest --test-dir packages/audio-core/build --output-on-failure -R <Testprogramm>`;
   einzelne Fälle der Engine mit `packages/audio-core/build/engine_tests <Teil des Namens>`
+- TypeScript (#169): `pnpm exec vitest run <Datei>` (gezielt mit `-t '#169/AK3'`), `make lint-ts`;
+  Rust: `cargo test -p <Paket> --quiet`
 - Swift-Altprojekt: `xcodebuild … -quiet`, gezielt mit `-only-testing:WoodshedPlayerTests/<Suite>`
 - Sonst Ausgaben mit `| tail -30` oder `| grep -E 'error|FAIL'` begrenzen. Nie `miniaudio.h` oder anderes aus `packages/audio-core/third_party/` lesen.
 
@@ -42,6 +45,11 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
 - C++-Kern: `packages/audio-core/tests/`, Testprogramme in `packages/audio-core/CMakeLists.txt` (und `packages/audio-core/web/web.cmake` für den Web-Zweig) eintragen,
   Aufruf über `ctest`. Neue Fälle in die Liste in `main()` des Testprogramms. Eigener Code baut mit `-Wall -Wextra -Werror`.
 - Flutter: `app/test/`, Aufruf `flutter test` in `app/`. Analyse streng (`strict-casts`, `strict-inference`, `strict-raw-types`).
+- TypeScript (#169, Umbau auf Tauri): Tests als `<datei>.test.ts` neben dem Code im Paket (`packages/<paket>/src/`,
+  `apps/woodshed/src/lib/`), Vitest (`import { describe, expect, it } from 'vitest'`), Aufruf `make test-ts`.
+  Fachlogik ohne Tauri und Browser (R-A1), Kern nur über `@woodshed/audio-web` bzw. `tauri-audio` (R-A2).
+  Rust: `#[cfg(test)] mod tests` in derselben Datei, Aufruf `make test-rust`. Formatieren mit
+  `pnpm exec prettier --write <Datei>` bzw. `cargo fmt`.
 - Neue Testdateien formatieren (`dart format <Datei>`, `clang-format -i <Datei>`), sonst schlägt `make format-check` fehl.
 - Swift (Altprojekt, nur wenn es geändert wurde): Swift Testing (`import Testing`, `@Test`, `#expect`) im Ordner `WoodshedPlayerTests/`
   (synchronisierter Ordner, Projektdatei nicht ändern). `AudioPlayer` und `Library` sind `@MainActor`: Suites ebenso markieren.
@@ -51,7 +59,8 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
 ## Arbeitsbaum sauber halten (verbindlich)
 
 - Zu Beginn `git status --short` als Ausgangslage merken.
-- Nur ändern, was für die Tests nötig ist: Dateien unter `app/test/`, `packages/audio-core/tests/` (Swift-Altprojekt: `WoodshedPlayerTests/`).
+- Nur ändern, was für die Tests nötig ist: Dateien unter `app/test/`, `packages/audio-core/tests/`, `*.test.ts` in
+  `packages/*/src/` und `apps/woodshed/src/`, `#[cfg(test)]`-Module in Rust (Swift-Altprojekt: `WoodshedPlayerTests/`).
   Kein Produktivcode, keine Umformatierungen, keine Aufräumarbeiten. Ausnahme: minimale, verhaltenserhaltende Auslagerung
   zur Testbarkeit, im Bericht genannt.
 - **Nie** `git checkout`, `git stash`, `git reset`, `git clean`, nie `--amend`.
