@@ -327,7 +327,14 @@ importers:
         version: 5.1.2(vite@8.4.1)
 
   packages/storage:
+    dependencies:
+      '@woodshed/platform':
+        specifier: workspace:*
+        version: link:../platform
     devDependencies:
+      '@woodshed/test-kit':
+        specifier: workspace:*
+        version: link:../test-kit
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

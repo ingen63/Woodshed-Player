@@ -10,7 +10,7 @@
     "packages/tauri-audio/js/**/*.ts",
     "apps/woodshed/src/lib/**/*.ts",
     "!**/*.test.ts",
-    "!packages/platform/src/testing/**"
+    "!packages/*/src/testing/**"
   ],
   "reporters": [
     "clear-text",
