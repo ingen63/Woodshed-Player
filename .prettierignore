@@ -8,6 +8,7 @@
 !/apps/woodshed/**
 !/tools/
 !/tools/eslint/**
+!/tools/arb-to-json.ts
 !/eslint.config.js
 !/package.json
 !/pnpm-workspace.yaml
@@ -21,5 +22,6 @@ packages/test-kit/fixtures/
 **/target/
 **/gen/
 **/permissions/schemas/
+**/src/generated/
 **/*.md
 pnpm-lock.yaml

@@ -9,7 +9,11 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "generate": "node ../../tools/arb-to-json.ts"
+  },
+  "dependencies": {
+    "intl-messageformat": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:",

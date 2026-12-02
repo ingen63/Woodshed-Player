@@ -11,8 +11,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 - Status «entfällt (#117)»: 2
 - Status «entfällt (E3)»: 8
 - Status «entfällt (verworfen)»: 31
-- Status «neu geprüft»: 93
-- Status «offen»: 422
+- Status «neu geprüft»: 98
+- Status «offen»: 417
 - Status «ohne Test»: 331
 
 ## Status
@@ -127,7 +127,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #13/AK4 | Plattformen: nächtlich zusätzlich Windows- und Linux-Build und die Tests von Kern und Dar… | `app/test/test_quality_workflow_test.dart`, `app/test/web/web_core_test.dart`, `app/test/web/web_storage_test.dart` | Release und Doku (M11) |  | offen |
 | #13/AK5 | Rauchtest der gebauten App (macOS nächtlich, später alle Desktop-Ziele): Start ohne Fenst… | `app/test/smoke_test.dart`, `tools/smoke_app.sh` | apps/woodshed (Integration) (M9) |  | offen |
 | #13/AK6 | Windows-Pfade (Laufwerk, Backslash, UNC, Umlaute) in Bibliothek und Import sind getestet,… |  |  |  | ohne Test |
-| #13/AK7 | Ein Oberflächentest mit Pseudo-Sprache (verlängerte, markierte Texte) prüft, dass nichts… | `app/integration_test/pseudo.dart`, `app/integration_test/pseudo_locale_test.dart`, `app/integration_test/pseudo_localizations.dart` +2 | i18n (M7) |  | offen |
+| #13/AK7 | Ein Oberflächentest mit Pseudo-Sprache (verlängerte, markierte Texte) prüft, dass nichts… | `app/integration_test/pseudo.dart`, `app/integration_test/pseudo_locale_test.dart`, `app/integration_test/pseudo_localizations.dart` +2 | apps/woodshed (UI) (M8) | `packages/i18n/src/pseudo.test.ts` (Pseudo-Sprache; Oberflächentest folgt in M8) | offen |
 | #13/AK8 | Nächtliche Jobs laufen nur nach einem neuen Commit, von Hand mit nightly=true alle zusamm… | `app/test/test_quality_workflow_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #13/AK9 | Die Zusammenfassung des Laufs zeigt Abdeckung, coverage-diff und die Übersichtsseite als… | `app/test/test_quality_workflow_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #13/AK10 | Der Verbrauch an macOS-Minuten pro Monat ist geschätzt und in docs/TESTS.md festgehalten… |  |  |  | ohne Test |
@@ -321,14 +321,14 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #42/AK1 | Läuft das Metronom (120 BPM) und wird eine erzeugte WAV-Datei von 3 Minuten geladen, blei… | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #42/AK2 | Dasselbe gilt für eine laufende Wiedergabe: Während des Ladens eines anderen Titels läuft… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #42/AK3 | MP3, WAV, FLAC und M4A laden im Browser weiterhin, ein Fehler beim Laden lässt den bisher… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
-| #42/AK4 | Im Browser nennen die Hinweistexte ohne Titel (Player und leere Bibliothek) die Dateiausw… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
+| #42/AK4 | Im Browser nennen die Hinweistexte ohne Titel (Player und leere Bibliothek) die Dateiausw… | `app/test/l10n_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #42/AK5 | Nach dem Import im Browser zeigt die Titelliste die Dauer des Titels (z. B. 0:06 bei eine… | `app/test/app_controller_test.dart`, `app/test/library_rules_test.dart` | storage (M6) | `packages/storage/src/library-rules.test.ts` | neu geprüft |
 | #42/AK6 | Die Desktop-Builds und ihre Tests bleiben grün. |  |  |  | ohne Test |
-| #43/AK1 | flutter_localizations und gen-l10n sind eingerichtet (app/l10n.yaml, app/lib/l10n/app_en.… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
-| #43/AK2 | Alle Oberflächentexte der Flutter-App (Beschriftungen, Menüs, Dialoge, Hilfe, Fehlermeldu… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
-| #43/AK3 | Die App folgt der Systemsprache: Deutsch → deutsche Oberfläche, Englisch → englische; ein… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
-| #43/AK4 | Zahlen und Grössen sind nach Gebietsschema formatiert (z. B. 1,2 GB auf Deutsch, 1.2 GB a… | `app/test/file_store_test.dart`, `app/test/l10n_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #43/AK5 | Ein Test prüft, dass jeder Schlüssel in allen ARB-Dateien vorkommt, und rendert die Oberf… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
+| #43/AK1 | flutter_localizations und gen-l10n sind eingerichtet (app/l10n.yaml, app/lib/l10n/app_en.… | `app/test/l10n_test.dart` | i18n (M7) | `packages/i18n/src/l10n.test.ts` | neu geprüft |
+| #43/AK2 | Alle Oberflächentexte der Flutter-App (Beschriftungen, Menüs, Dialoge, Hilfe, Fehlermeldu… | `app/test/l10n_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #43/AK3 | Die App folgt der Systemsprache: Deutsch → deutsche Oberfläche, Englisch → englische; ein… | `app/test/l10n_test.dart` | i18n (M7) | `packages/i18n/src/l10n.test.ts` | neu geprüft |
+| #43/AK4 | Zahlen und Grössen sind nach Gebietsschema formatiert (z. B. 1,2 GB auf Deutsch, 1.2 GB a… | `app/test/file_store_test.dart`, `app/test/l10n_test.dart` | apps/woodshed (UI) (M8) | `packages/i18n/src/l10n.test.ts` (Zahlen; Fusszeile folgt in M8) | offen |
+| #43/AK5 | Ein Test prüft, dass jeder Schlüssel in allen ARB-Dateien vorkommt, und rendert die Oberf… | `app/test/l10n_test.dart` | i18n (M7) | `packages/i18n/src/l10n.test.ts`, `packages/i18n/src/arb.test.ts` | neu geprüft |
 | #43/AK6 | Die README ist nachgeführt. |  |  |  | ohne Test |
 | #44/AK1 | Jeder Fehlerfall der Aufnahme hat einen eigenen Fehlercode in der C-API (wp_core.h); die… | `app/test/ffi_coverage_test.dart` | Werkzeuge und CI (M2) |  | offen |
 | #44/AK2 | Bei englischer Oberfläche enthält keine Aufnahme-Meldung deutschen Text, bei deutscher ke… | `app/test/recording_messages_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
@@ -337,9 +337,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #44/AK5 | wp_rec_error bleibt als englischer Text für Logs erhalten oder entfällt; die Oberfläche n… | `app/test/recording_messages_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #45/AK1 | Dart-Exceptions sind englisch: app/lib/library/library.dart (kein lesbares Audio), app/li… |  |  |  | ohne Test |
 | #45/AK2 | Die Fehlertexte des Kerns wp_error_message (core/src/player_core.cpp) und core/web/wp_cor… |  |  |  | ohne Test |
-| #45/AK3 | Ausgaben der Werkzeuge und Prüfungen sind englisch: core/tools/wp_render.cpp, app/tool/bu… | `app/test/english_dev_texts_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #45/AK3 | Ausgaben der Werkzeuge und Prüfungen sind englisch: core/tools/wp_render.cpp, app/tool/bu… | `app/test/english_dev_texts_test.dart` | i18n (M7) | `packages/i18n/src/english-dev-texts.test.ts` | neu geprüft |
 | #45/AK4 | Die Beschreibung der App in app/pubspec.yaml und app/web/index.html ist englisch (Standar… |  |  |  | ohne Test |
-| #45/AK5 | Eine Suche nach deutschen Wörtern und Umlauten in Stringliteralen unter app/lib, app/pack… | `app/test/english_dev_texts_test.dart`, `app/tool/release_test.dart` | apps/woodshed (UI) (M8) |  | offen |
+| #45/AK5 | Eine Suche nach deutschen Wörtern und Umlauten in Stringliteralen unter app/lib, app/pack… | `app/test/english_dev_texts_test.dart`, `app/tool/release_test.dart` | i18n (M7) | `packages/i18n/src/english-dev-texts.test.ts` | neu geprüft |
 | #46/AK1 | wp_error_message liefert für jeden Code WP_OK und WP_ERR_* einen englischen Text. Der Kom… | `core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #46/AK2 | Die WpException-Texte in wp_core.dart sind englisch. | `app/test/core_error_texts_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #46/AK3 | Die Oberfläche zeigt weder wp_error_message noch WpException.message an. Fehler, die Nutz… | `app/test/core_error_texts_test.dart` | apps/woodshed (UI) (M8) |  | offen |
@@ -886,9 +886,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #143/AK4 | Zwei gleichnamige, aufgeklappte Playlists werden beide mit ihren Einträgen angezeigt, ohn… | `app/test/same_names_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #143/AK5 | Auswahl, Auf- und Zuklappen und Ziehen verhalten sich wie bisher (bestehende Tests grün). |  |  |  | ohne Test |
 | #144/AK1 | Bei deutscher Systemsprache ist die Menüleiste unter macOS deutsch (App-Menü, Bearbeiten,… | `app/test/fakes.dart`, `app/test/menu_bar_test.dart`, `app/test/support_rules_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #144/AK2 | app/ios/Runner/Info.plist nennt en und de als unterstützte Sprachen. Ein Test prüft, dass… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
+| #144/AK2 | app/ios/Runner/Info.plist nennt en und de als unterstützte Sprachen. Ein Test prüft, dass… | `app/test/l10n_test.dart` | platform (M9) |  | offen |
 | #144/AK3 | In der Web-App entspricht das Attribut lang von <html> der angezeigten Sprache der App. | `app/test/l10n_test.dart`, `app/test/web/document_language_web_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
-| #144/AK4 | Der Test gegen feste Oberflächentexte prüft alle Dart-Dateien unter app/lib, ausser den e… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
+| #144/AK4 | Der Test gegen feste Oberflächentexte prüft alle Dart-Dateien unter app/lib, ausser den e… | `app/test/l10n_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #144/AK5 | README.md nennt bei der Sprache, dass auch die Menüleiste und die Rückfragen des Systems… |  |  |  | ohne Test |
 | #145/AK1 | README.md ist englisch, README.de.md deutsch. Beide verweisen ganz oben aufeinander (z. B… | `app/test/readme_test.dart` | Release und Doku (M11) |  | offen |
 | #145/AK2 | Beide haben dieselben Abschnitte in derselben Reihenfolge: Kurzbeschreibung, Screenshots,… | `app/test/readme_test.dart` | Release und Doku (M11) |  | offen |

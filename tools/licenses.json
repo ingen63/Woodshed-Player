@@ -25,6 +25,7 @@
       "@tauri-apps/cli": "Apache-2.0 OR MIT",
       "eslint": "MIT",
       "eslint-plugin-svelte": "MIT",
+      "intl-messageformat": "BSD-3-Clause",
       "prettier": "MIT",
       "prettier-plugin-svelte": "MIT",
       "svelte": "MIT",

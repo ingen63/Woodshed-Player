@@ -11,6 +11,7 @@
     "apps/woodshed/src/lib/**/*.ts",
     "!**/*.test.ts",
     "!packages/*/src/testing/**",
+    "!packages/*/src/generated/**",
     "!apps/woodshed/src/lib/**/testing/**"
   ],
   "reporters": [
@@ -28,6 +29,8 @@
     "break": 100
   },
   "concurrency": 4,
+  "_disableTypeChecks": "#174: Vitest checks no types, and the test of the generated files (packages/i18n) compares them byte for byte, so Stryker leaves them without // @ts-nocheck.",
+  "disableTypeChecks": false,
   "ignorePatterns": [
     "/*",
     "!/packages",
@@ -35,6 +38,14 @@
     "!/package.json",
     "!/vitest.config.ts",
     "!/tsconfig.base.json",
+    "!/tools",
+    "/tools/*",
+    "!/tools/*.ts",
+    "!/app",
+    "/app/*",
+    "!/app/lib",
+    "/app/lib/*",
+    "!/app/lib/l10n",
     "/packages/audio-core/*",
     "!/packages/audio-core/include",
     "/packages/audio-web/wasm",
