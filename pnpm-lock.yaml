@@ -275,9 +275,18 @@ importers:
       '@woodshed/audio-web':
         specifier: workspace:*
         version: link:../../packages/audio-web
+      '@woodshed/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@woodshed/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
       '@woodshed/storage':
         specifier: workspace:*
         version: link:../../packages/storage
+      '@woodshed/ui-kit':
+        specifier: workspace:*
+        version: link:../../packages/ui-kit
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: 'catalog:'
