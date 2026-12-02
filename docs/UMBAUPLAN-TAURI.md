@@ -310,7 +310,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | M4 tauri-audio | #171 | erledigt | 02.12.2026 |
 | M5 platform | #172 | erledigt | 02.12.2026 |
 | M6 Fachlogik | #173 | erledigt | 02.12.2026 |
-| M7 i18n | #174 | offen |  |
+| M7 i18n | #174 | erledigt | 03.12.2026 |
 | M8 Oberfläche | #175 | offen |  |
 | M9 Integration | #176 | offen |  |
 | M10 Sync | #177 | offen |  |
