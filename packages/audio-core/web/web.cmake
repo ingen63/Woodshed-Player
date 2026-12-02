@@ -122,5 +122,5 @@ set_target_properties(wp_core_web PROPERTIES SUFFIX ".wasm")
 # Der WASM-Kern selbst: Dekodieren (MP3, WAV, FLAC), PCM aus dem Browser (AAC/M4A), Tempo, Loop, Seek.
 find_program(NODE_EXECUTABLE node)
 add_test(NAME wp_core_web_tests
-  COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/web/wp_core_web_test.mjs
+  COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../audio-web/wasm/wp_core_web_test.mjs
           $<TARGET_FILE:wp_core_web> ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio)

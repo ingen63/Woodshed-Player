@@ -1,7 +1,7 @@
 // Prüft wp_core_web.wasm (#33), den Kern fürs AudioWorklet, in Node.js über die JS-Hülle wp_core_web.mjs.
 // Gleiche Fälle wie player_tests.cpp nativ: Dekodieren, Seek, Loop-Grenzen, Dateiende, Tempo; dazu der
 // Weg für AAC/M4A (PCM, wie es decodeAudioData liefert).
-// Aufruf: node packages/audio-core/web/wp_core_web_test.mjs <wp_core_web.wasm> <packages/audio-core/tests/audio>
+// Aufruf: node packages/audio-web/wasm/wp_core_web_test.mjs <wp_core_web.wasm> <packages/audio-core/tests/audio>
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {

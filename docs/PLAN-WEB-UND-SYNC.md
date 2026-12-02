@@ -133,7 +133,7 @@ Zur Metronom-Abweichung: Der Klick wird sample-genau im selben Puffer wie der Ti
 - **C-API:** Steuerung, Wellenform und Metronom wie `wp_core.h`; dazu `packages/audio-core/web/wp_core_web.h` (`wp_web_create`, `wp_web_load_encoded`, `wp_web_load_pcm`, `wp_web_render`). Laden geht über Bytes statt Pfade.
 - **Dekodieren:** MP3, WAV, FLAC im Kern (miniaudio aus dem Speicher). AAC/M4A meldet der Kern als nicht unterstützt; der Hauptthread dekodiert mit `decodeAudioData` und gibt das PCM weiter (`loadFile` in `wp_core_web.mjs`).
 - **Erledigt mit #42:** Dekodieren blockierte das Worklet für die Dauer des Ladens. Jetzt dekodiert ein Worker mit einer zweiten Instanz des Kerns, siehe Umsetzung W2.
-- **Prüfung:** `node packages/audio-core/web/wp_core_web_test.mjs` (Teil von `ctest`) und `packages/audio-core/web/browser_test.html` (MP3, FLAC, M4A im Worklet eines `OfflineAudioContext`, misst Tonhöhe und Pegel).
+- **Prüfung:** `node packages/audio-web/wasm/wp_core_web_test.mjs` (Teil von `ctest`) und `packages/audio-web/wasm/browser_test.html` (MP3, FLAC, M4A im Worklet eines `OfflineAudioContext`, misst Tonhöhe und Pegel).
 
 ### W2 – Dart-Anbindung Web (3–4 Tage)
 - `audio_core.dart`: Schnittstelle mit `AudioCoreFfi` und `AudioCoreWeb` (`dart:js_interop`, Paket `web`).

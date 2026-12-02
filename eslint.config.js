@@ -38,6 +38,7 @@ export default tseslint.config(
       'app/**',
       'apps/spike/**',
       'packages/audio-core/**',
+      'packages/audio-web/wasm/**',
       'WoodshedPlayer/**',
       'web/**',
       'site/**',

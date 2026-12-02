@@ -47,10 +47,10 @@ const appDirs = ['app/lib', 'app/packages', 'app/web'];
 
 /// Web core files that build_web_core.sh copies into the app (app/web/wp_core/ is the generated copy).
 const shippedWebFiles = [
-  'packages/audio-core/web/wp_core_web.mjs',
-  'packages/audio-core/web/wp_loader.js',
-  'packages/audio-core/web/wp_recorder.js',
-  'packages/audio-core/web/wp_worklet.js',
+  'packages/audio-web/wasm/wp_core_web.mjs',
+  'packages/audio-web/wasm/wp_loader.js',
+  'packages/audio-web/wasm/wp_recorder.js',
+  'packages/audio-web/wasm/wp_worklet.js',
 ];
 
 /// Folders of the C++ core that are checked; #60: also the runners of Windows and Linux (the command

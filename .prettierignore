@@ -13,6 +13,7 @@
 !/tsconfig.base.json
 !/.prettierrc.json
 packages/audio-core/
+packages/audio-web/wasm/
 packages/test-kit/fixtures/
 **/node_modules/
 **/dist/

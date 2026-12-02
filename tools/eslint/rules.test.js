@@ -43,9 +43,9 @@ test('#169/AK5 R-A1: the platform package may use the browser and Tauri', async 
 });
 
 test('#169/AK5 R-A2: only audio-web and tauri-audio speak to the core', async () => {
-  await only('packages/storage/src/x.ts', "import '../../audio-core/web/wp_core_web.mjs';\n", 'no-restricted-imports');
+  await only('packages/storage/src/x.ts', "import '../../audio-web/wasm/wp_core_web.mjs';\n", 'no-restricted-imports');
   await only('apps/woodshed/src/x.ts', "export const c = 'plugin:audio|play';\n", 'no-restricted-syntax');
-  assert.deepEqual(await lint('packages/audio-web/src/x.ts', "import '../../audio-core/web/wp_core_web.mjs';\n"), []);
+  assert.deepEqual(await lint('packages/audio-web/src/x.ts', "import '../../audio-web/wasm/wp_core_web.mjs';\n"), []);
 });
 
 test('#169/AK5 R-A4: no UI text in Svelte templates', async () => {

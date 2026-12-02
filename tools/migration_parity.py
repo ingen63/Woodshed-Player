@@ -29,6 +29,7 @@ TEST_SOURCES = [
     ("app/tool", re.compile(r"_test\.dart$")),
     ("packages/audio-core/tests", re.compile(r"\.(cpp|hpp|h|mm|cmake|txt)$")),
     ("packages/audio-core/web", re.compile(r"test.*\.(mjs|js|html)$")),
+    ("packages/audio-web/wasm", re.compile(r"test.*\.(mjs|js|html)$")),
     ("tools", re.compile(r"^(smoke_.*|ios_sim_test)\.sh$")),
     (".claude/hooks", re.compile(r"test.*")),
 ]
@@ -86,7 +87,7 @@ def area_of(path):
     name = os.path.basename(path)
     if path.startswith("packages/audio-core/tests"):
         return "core"
-    if path.startswith("packages/audio-core/web") or "/web/wp_core" in path or "web_core" in name or "wasm" in name:
+    if path.startswith(("packages/audio-core/web", "packages/audio-web")) or "/web/wp_core" in path or "web_core" in name or "wasm" in name:
         return "web-core"
     if path.startswith(("tools/", ".claude/")):
         return "integration" if name.startswith("smoke_") else "repo"

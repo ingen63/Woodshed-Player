@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Browser-Test des WASM-Kerns (#33): spielt MP3, FLAC und AAC/M4A über das AudioWorklet «wp-core» in einem
      OfflineAudioContext ab und misst Tonhöhe und Pegel. AAC/M4A dekodiert der Browser (decodeAudioData).
-     Aufruf (aus dem Repo-Ordner): python3 -m http.server 8733, dann http://localhost:8733/packages/audio-core/web/browser_test.html
+     Aufruf (aus dem Repo-Ordner): python3 -m http.server 8733, dann http://localhost:8733/packages/audio-web/wasm/browser_test.html
      Erwartet packages/audio-core/build-wasm/wp_core_web.wasm (emcmake-Build, siehe packages/audio-core/CMakeLists.txt). -->
 <html lang="en">
 <head>
@@ -23,7 +23,7 @@
 import { WP_OK, WP_ERR_UNSUPPORTED_FORMAT } from './wp_core_web.mjs';
 
 const SR = 48000;
-const module = await WebAssembly.compile(await (await fetch('../build-wasm/wp_core_web.wasm')).arrayBuffer());
+const module = await WebAssembly.compile(await (await fetch('../../audio-core/build-wasm/wp_core_web.wasm')).arrayBuffer());
 
 // Spielt `bytes` eine Sekunde lang im Worklet ab. Fragt nur den Kern; kann er das Format nicht, dekodiert
 // der Browser und das PCM geht als Startbefehl ins Worklet.
@@ -72,7 +72,7 @@ const results = [];
 for (const file of ['sine440.mp3', 'sine440.flac', 'sine440.m4a']) {
   const row = { file };
   try {
-    const bytes = new Uint8Array(await (await fetch(`../tests/audio/${file}`)).arrayBuffer());
+    const bytes = new Uint8Array(await (await fetch(`../../audio-core/tests/audio/${file}`)).arrayBuffer());
     const { way, results: r, L, R } = await play(bytes);
     const f = freq(L, SR / 10, SR / 2), level = rms(L, SR / 10, SR / 2);
     Object.assign(row, { way, load: r[0], f: f.toFixed(1), level: level.toFixed(3) });

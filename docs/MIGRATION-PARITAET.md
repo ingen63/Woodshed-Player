@@ -269,9 +269,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #32/AK5 | SharedArrayBuffer ist auf iOS Safari und Android Chrome auf der Testseite (GitHub Pages)… |  |  |  | ohne Test |
 | #32/AK6 | Das Ergebnis je Punkt steht in docs/PLAN-WEB-UND-SYNC.md mit Go/No-Go. |  |  |  | ohne Test |
 | #33/AK1 | Ein Emscripten-Ziel in core/ baut ohne Fehler. |  |  |  | ohne Test |
-| #33/AK2 | Die ctest-Fälle (Tempo, Loop-Grenzen, Seek) laufen gegen das WASM-Ziel und liefern diesel… | `core/web/wp_core_web_test.mjs` | audio-web (M3) |  | bleibt (Kern) |
-| #33/AK3 | MP3, WAV und FLAC werden dekodiert. | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) |  | bleibt (Kern) |
-| #33/AK4 | AAC/M4A wird über die Browser-Dekodierung zu PCM gewandelt und abgespielt. | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) |  | bleibt (Kern) |
+| #33/AK2 | Die ctest-Fälle (Tempo, Loop-Grenzen, Seek) laufen gegen das WASM-Ziel und liefern diesel… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
+| #33/AK3 | MP3, WAV und FLAC werden dekodiert. | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
+| #33/AK4 | AAC/M4A wird über die Browser-Dekodierung zu PCM gewandelt und abgespielt. | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #33/AK5 | Der native Build und seine Tests bleiben unverändert grün. |  |  |  | ohne Test |
 | #34/AK1 | AudioCore hat zwei Implementierungen (FFI und Web) per bedingtem Import. | `app/test/web_binding_test.dart` | apps/woodshed (domain) (M6) |  | offen |
 | #34/AK2 | flutter build web baut ohne Fehler. |  |  |  | ohne Test |
@@ -317,9 +317,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #41/AK4 | UMBAUPLAN-FLUTTER.md ist angepasst (Zieltabelle, Phase 6, Android). | `app/test/web_hosting_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #41/AK5 | CLAUDE.md enthält die Ausnahme zur Regel «Kein Netzwerk». | `app/test/web_hosting_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #41/AK6 | Das Repo ist vor der Veröffentlichung auf private Daten geprüft. |  |  |  | ohne Test |
-| #42/AK1 | Läuft das Metronom (120 BPM) und wird eine erzeugte WAV-Datei von 3 Minuten geladen, blei… | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) |  | bleibt (Kern) |
-| #42/AK2 | Dasselbe gilt für eine laufende Wiedergabe: Während des Ladens eines anderen Titels läuft… | `core/web/wp_core_web_test.mjs` | audio-web (M3) |  | bleibt (Kern) |
-| #42/AK3 | MP3, WAV, FLAC und M4A laden im Browser weiterhin, ein Fehler beim Laden lässt den bisher… | `core/web/wp_core_web_test.mjs` | audio-web (M3) |  | bleibt (Kern) |
+| #42/AK1 | Läuft das Metronom (120 BPM) und wird eine erzeugte WAV-Datei von 3 Minuten geladen, blei… | `core/tests/player_tests.cpp`, `core/web/wp_core_web_test.mjs` | audio-core (M2) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
+| #42/AK2 | Dasselbe gilt für eine laufende Wiedergabe: Während des Ladens eines anderen Titels läuft… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
+| #42/AK3 | MP3, WAV, FLAC und M4A laden im Browser weiterhin, ein Fehler beim Laden lässt den bisher… | `core/web/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/wasm/wp_core_web_test.mjs` | bleibt (Kern) |
 | #42/AK4 | Im Browser nennen die Hinweistexte ohne Titel (Player und leere Bibliothek) die Dateiausw… | `app/test/l10n_test.dart` | i18n (M7) |  | offen |
 | #42/AK5 | Nach dem Import im Browser zeigt die Titelliste die Dauer des Titels (z. B. 0:06 bei eine… | `app/test/app_controller_test.dart`, `app/test/library_rules_test.dart` | storage (M6) |  | offen |
 | #42/AK6 | Die Desktop-Builds und ihre Tests bleiben grün. |  |  |  | ohne Test |
@@ -594,7 +594,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #97/AK3 | Referenzfall nativ und im WASM-Kern prüft 192 000 Hz (angenommen), 192 001 Hz und INT_MAX… | `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #97/AK4 | fuzz_capi darf danach Dekodieren und Wandeln mit jeder Rate bis INT_MAX ohne die Hilfsbeg… |  |  |  | ohne Test |
 | #97/AK5 | docs/TESTS.md (Fuzzing #85, «Gefundene Fehler») und die Kommentare in wp_core.h/wp_core_w… |  |  |  | ohne Test |
-| #97/AK6 | Die App legt das Ausgabegerät (nativ, wp_create) und den AudioContext (Web) mit höchstens… | `app/test/ffi_coverage_test.dart`, `app/test/web/web_core_test.dart`, `core/tests/device_tests.cpp` +1 | audio-core (M2) |  | offen |
+| #97/AK6 | Die App legt das Ausgabegerät (nativ, wp_create) und den AudioContext (Web) mit höchstens… | `app/test/ffi_coverage_test.dart`, `app/test/web/web_core_test.dart`, `core/tests/device_tests.cpp` +1 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
 | #97/AK7 | Der Text loadUnsupportedSampleRate nennt den unterstützten Bereich 8–192 kHz statt «zu ni… | `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) |  | offen |
 | #98/AK1 | Das Verhalten für Einträge eines Geräts, das länger als 90 Tage nicht abgeglichen hat, is… |  |  |  | ohne Test |
 | #98/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem Zusammenführen ist X nicht lebe… | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) |  | offen |
@@ -705,11 +705,11 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #116/AK1 | Über das Kontextmenü eines Titels öffnet *Anfang und Ende abschneiden* eine Ansicht mit W… | `app/test/trim_view_test.dart` | storage (M6) |  | offen |
 | #116/AK2 | Der Bereich zwischen den Grenzen lässt sich vor dem Kürzen probehören | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) |  | offen |
 | #116/AK3 | Vor dem Kürzen fragt die App nach, mit dem Hinweis, dass es nicht rückgängig zu machen is… | `app/test/trim_view_test.dart` | storage (M6) |  | offen |
-| #116/AK4 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) |  | offen |
+| #116/AK4 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
 | #116/AK5 | Titel, Artist, Ordner, Playlists und Tempo bleiben erhalten | `app/test/trim_test.dart` | sync (M10) |  | offen |
 | #116/AK6 | Loops werden um den abgeschnittenen Anfang verschoben, sodass sie dieselbe Stelle im Stüc… | `app/test/trim_test.dart` | sync (M10) |  | offen |
 | #116/AK7 | Der verbleibende Bereich muss mindestens 1 s lang sein, das Ende liegt immer nach dem Anf… | `app/test/trim_test.dart`, `app/test/trim_view_test.dart`, `app/test/wp_trim_ffi_test.dart` +2 | audio-core (M2) |  | offen |
-| #116/AK8 | Mit Abgleich erscheint auf anderen Geräten der gekürzte Titel anstelle des alten, nicht a… | `app/test/property/sync_property_test.dart`, `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | audio-web (M3) |  | offen |
+| #116/AK8 | Mit Abgleich erscheint auf anderen Geräten der gekürzte Titel anstelle des alten, nicht a… | `app/test/property/sync_property_test.dart`, `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | audio-web (M3) | `packages/audio-web/src/web-audio-core.test.ts` (nur das Kürzen im Browser; Abgleich: M10) | offen |
 | #116/AK9 | Schlägt das Kürzen fehl (z. B. kein Speicherplatz), bleibt der Titel unverändert und ein… | `app/test/fakes.dart`, `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) |  | offen |
 | #116/AK10 | README (Funktionstabelle) beschreibt das Abschneiden |  |  |  | ohne Test |
 | #117/AK1 | app/ios/ und app/packages/wp_core/ios/ sind entfernt, ebenso der Zweig Platform.isIOS in… |  |  |  | Issue offen |
@@ -730,11 +730,11 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #119/AK3 | Ein Test schlägt fehl, wenn eine Bibliothek in core/third_party/README.md steht, aber kei… | `app/test/core_licenses_test.dart` | Release und Doku (M11) |  | offen |
 | #119/AK4 | README nennt die Lizenzseite als Ort der Lizenzhinweise der Kern-Bibliotheken |  |  |  | ohne Test |
 | #120/AK1 | *Anfang und Ende abschneiden …* ist bei M4A/MP4-Titeln (AAC und ALAC) verfügbar; der Hinw… | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) |  | offen |
-| #120/AK2 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/trim_mp4_tests.cpp` | audio-core (M2) |  | offen |
+| #120/AK2 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/trim_mp4_tests.cpp` | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
 | #120/AK3 | Die Metadaten (Titel, Artist, Album, Cover) in der Datei bleiben erhalten | `core/tests/trim_mp4_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
-| #120/AK4 | Das Kürzen geht nativ (macOS, iPhone/iPad) und im Browser gleich, obwohl dort der Browser… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) |  | offen |
+| #120/AK4 | Das Kürzen geht nativ (macOS, iPhone/iPad) und im Browser gleich, obwohl dort der Browser… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
 | #120/AK5 | Ist die Datei beschädigt oder nicht kürzbar (z. B. mehrere Audiospuren, fragmentiertes MP… | `app/test/trim_test.dart`, `core/tests/trim_mp4_tests.cpp` | audio-core (M2) |  | offen |
-| #120/AK6 | Alle übrigen Abnahmekriterien von #116 (Probehören, Rückfrage, Loops, mindestens 1 s, Abg… | `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | audio-web (M3) |  | offen |
+| #120/AK6 | Alle übrigen Abnahmekriterien von #116 (Probehören, Rückfrage, Loops, mindestens 1 s, Abg… | `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | audio-web (M3) | `packages/audio-web/src/web-audio-core.test.ts` (nur das Kürzen im Browser; übrige Kriterien: M6, M8) | offen |
 | #120/AK7 | README (Funktionstabelle) nennt M4A beim Abschneiden |  |  |  | ohne Test |
 | #121/AK1 | Auf eine Playlist gezogene Dateien sind danach in der Bibliothek und in der Playlist an d… | `app/test/file_drop_test.dart`, `app/test/file_drop_view_test.dart`, `app/test/web/web_file_drop_test.dart` | platform (M5) |  | offen |
 | #121/AK2 | Ist ein Titel schon in der Bibliothek, wird keine zweite Datei gespeichert; der vorhanden… | `app/test/file_drop_test.dart` | platform (M5) |  | offen |

@@ -1,5 +1,5 @@
 // #168: the WASM core of the web app (built by app/tool/build_web_core.sh into app/web/wp_core) and its
-// worklet from packages/audio-core/web, copied next to the page.
+// worklet from packages/audio-web/wasm, copied next to the page.
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 
 const out = 'public/wp_core';
@@ -10,4 +10,4 @@ if (!existsSync(wasm)) {
   process.exit(1);
 }
 cpSync(wasm, `${out}/wp_core_web.wasm`);
-for (const f of ['wp_core_web.mjs', 'wp_worklet.js']) cpSync(`../../packages/audio-core/web/${f}`, `${out}/${f}`);
+for (const f of ['wp_core_web.mjs', 'wp_worklet.js']) cpSync(`../../packages/audio-web/wasm/${f}`, `${out}/${f}`);

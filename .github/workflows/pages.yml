@@ -101,11 +101,14 @@ jobs:
           app-src/app/tool/build_web_core.sh
       - name: Test WASM core under Node.js (#41/AK1)
         if: steps.tag.outputs.tag != ''
-        # tags before #169 have the core in core/, later ones in packages/audio-core/
+        # tags before #169 have the core in core/, later ones in packages/audio-core/; the test is in
+        # packages/audio-web/wasm/ since #170
         run: |
           core=app-src/packages/audio-core
           [ -d "$core" ] || core=app-src/core
-          node "$core/web/wp_core_web_test.mjs" app-src/app/web/wp_core/wp_core_web.wasm "$core/tests/audio"
+          test=app-src/packages/audio-web/wasm/wp_core_web_test.mjs
+          [ -f "$test" ] || test="$core/web/wp_core_web_test.mjs"
+          node "$test" app-src/app/web/wp_core/wp_core_web.wasm "$core/tests/audio"
       - name: Flutter tests (#41/AK1)
         if: steps.tag.outputs.tag != ''
         working-directory: app-src/app

@@ -1,7 +1,7 @@
 {
   "name": "@woodshed/audio-web",
   "private": true,
-  "description": "WASM build, AudioWorklet and TypeScript API of the audio core (from packages/audio-core/web)",
+  "description": "WASM build, AudioWorklet and TypeScript API of the audio core (packages/audio-web/wasm; C++ part in packages/audio-core/web)",
   "license": "MIT",
   "type": "module",
   "exports": {

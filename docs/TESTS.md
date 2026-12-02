@@ -56,7 +56,7 @@ Bericht je neuem Test die geschützte Regel und die Änderung, die ihn fehlschla
 ## Testmatrix und QA-Abgleich
 
 Stand 27.11.2026, abgeglichen gegen `app/test/`, `app/integration_test/` und `packages/audio-core/tests/` (dazu die Web-Prüfungen in
-`packages/audio-core/web/` und `app/tool/`). «vorhanden» nennt die Datei und, wo hilfreich, den Fall; jede Lücke ist einem Issue
+`packages/audio-core/web/`, `packages/audio-web/wasm/` und `app/tool/`). «vorhanden» nennt die Datei und, wo hilfreich, den Fall; jede Lücke ist einem Issue
 zugeordnet.
 
 ### Bibliothek
@@ -152,7 +152,7 @@ zugeordnet.
 | Regel / Fall | Abgleich | Issue |
 |---|---|---|
 | Kern als WebAssembly: dieselben `ctest`-Fälle unter Node.js | vorhanden: `packages/audio-core/build-wasm` (`make test-wasm`), `packages/audio-core/web/web.cmake` | – |
-| `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `packages/audio-core/web/wp_core_web_test.mjs` (#33) | – |
+| `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `packages/audio-web/wasm/wp_core_web_test.mjs` (#33) | – |
 | Dart-Anbindung per bedingtem Import, Wellenform im Browser | vorhanden: `web_binding_test.dart` (#34) | – |
 | Auslieferung auf GitHub Pages, Service Worker für COOP/COEP | vorhanden: `web_hosting_test.dart` (#41) | – |
 | Im echten Browser: Position, Pegel, Tempo, Loop, Metronom, Laden ohne Aussetzer, OPFS | automatisch: `app/test/web/web_core_test.dart`, `web_storage_test.dart` (#13/AK4, Laden, Play/Pause, Tempo, Loop, Metronom, OPFS); Pegel und Aussetzer weiter von Hand: `app/tool/web_core_check.sh`, `app/tool/web_store_check.sh` (#34, #35, #42) | – |
@@ -753,7 +753,7 @@ jedem Push auf `main`, ohne Pfadfilter.
 `fetch`, `XMLHttpRequest`, `EventSource`, `sendBeacon`, `RTCPeerConnection`). Die Anbietermodule für Google Drive
 (#54) und die direkte Verbindung (#56) legt #38 dort ab, auch den Loopback-Empfänger der Anmeldung
 am Desktop. Geprüft werden Dart, JavaScript und HTML in `app/lib/`, `app/packages/`, `app/web/` und die Dateien, die
-`build_web_core.sh` aus `packages/audio-core/web/` in die App kopiert; Kommentare zählen nicht, Build-Ordner und die erzeugte Kopie
+`build_web_core.sh` aus `packages/audio-web/wasm/` in die App kopiert; Kommentare zählen nicht, Build-Ordner und die erzeugte Kopie
 `app/web/wp_core/` werden übersprungen. Jeder Treffer nennt Datei und Zeile.
 
 Das Laden eigener Dateien der Seite per `fetch` (gleicher Ursprung) ist erlaubt, wenn die Zeile oder eine der zwei

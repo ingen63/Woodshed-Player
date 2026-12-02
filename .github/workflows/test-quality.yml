@@ -94,9 +94,9 @@ jobs:
           changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
           has() { if printf '%s\n' "$changed" | grep -qE "$1"; then echo true; else echo false; fi; }
           {
-            echo "core=$(has '^(packages/audio-core/|Makefile$|\.github/workflows/test-quality\.yml$)')"
+            echo "core=$(has '^(packages/audio-core/|Makefile$|packages/audio-web/wasm/|\.github/workflows/test-quality\.yml$)')"
             echo "code=$(has '^(packages/audio-core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"
-            echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|packages/audio-core/(src|include|web)/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
+            echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|packages/audio-core/(src|include|web)/|packages/audio-web/wasm/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
             # #169: TypeScript and Rust of the migration to Tauri
             echo "ts=$(has '^(packages/|apps/woodshed/|package\.json$|pnpm-(lock|workspace)\.yaml$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\.toml$|tsconfig\.base\.json$|eslint\.config\.js$|vitest\.config\.ts$|stryker\.config\.json$|\.prettier|tools/(eslint/|architecture_check\.py$|licenses\.json$)|Makefile$|\.github/workflows/test-quality\.yml$)')"
           } >> "$GITHUB_OUTPUT"

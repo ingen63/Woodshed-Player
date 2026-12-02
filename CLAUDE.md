@@ -7,7 +7,7 @@ Woodshed Player ist ein Übe-Player für Musiker (Bibliothek, Tempo ohne Tonhöh
 - **App:** Flutter/Dart (`app/`) für macOS, Windows, Linux und Web. iPhone und iPad nutzen die Web-App; eine native iOS-App gibt es nicht mehr (#117). Dart-Pakete stehen in `app/pubspec.yaml`.
 - **Audio-Kern:** C++17 mit CMake (`packages/audio-core/`) und C-API `packages/audio-core/include/wp_core.h`.
   - Nativ (macOS, Windows, Linux) bindet das FFI-Plugin `app/packages/wp_core/` den Kern über `dart:ffi` an (Windows und Linux: `src/CMakeLists.txt` des Plugins).
-  - Im Web wird der Kern mit Emscripten zu WebAssembly gebaut (`packages/audio-core/web/`, `packages/audio-core/build-wasm/`) und läuft in einem AudioWorklet. AAC/M4A dekodiert dort der Browser.
+  - Im Web wird der Kern mit Emscripten zu WebAssembly gebaut (`packages/audio-core/web/`, `packages/audio-core/build-wasm/`) und läuft in einem AudioWorklet; JS-Hülle, Worklet und Worker liegen in `packages/audio-web/wasm/` (#170). AAC/M4A dekodiert dort der Browser.
 - **Bibliotheken im Kern** (header-only, in `packages/audio-core/third_party/`, Versionen dort im README): miniaudio für Dekodieren und Audiogerät, signalsmith-stretch mit signalsmith-linear für Tempo ohne Tonhöhenänderung.
 - **Umbau auf Tauri (ab M2, #169):** pnpm-Workspace (`packages/*`, `apps/woodshed`, Versionen im Catalog von `pnpm-workspace.yaml`) und Cargo-Workspace (`Cargo.toml`); TypeScript, Svelte 5, Vitest, ESLint, Prettier, Stryker. Node 26 (`.nvmrc`), pnpm 12 (`packageManager`), Rust 1.99.1 (`rust-toolchain.toml`). Architekturregeln R-A1–R-A5 in `make lint`, Lizenzliste `tools/licenses.json`.
 - **Schriften:** Inter und JetBrains Mono (SIL OFL 1.1, `app/assets/fonts/`).
@@ -74,7 +74,7 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
     | `packages/audio-core/` | `make sanitize`, `make test-wasm`; bei Dekodieren, C-API oder Web-API auch `make fuzz` (60 s je Ziel) |
     | `packages/audio-core/src`, `packages/audio-core/web`, `app/lib` ausser `app/lib/ui` | `make mutants-diff MUTANTS_ARGS="--file '<regex der geänderten Dateien>'"` (Zwischenspeicher bleibt an, kein `--fresh`); Wiederholung mit `--rerun` bzw. `--exclusions-only` im selben `MUTANTS_ARGS` |
     | `app/lib/ui`, `app/integration_test` | `make test-ui`; bei Bezug zu iPhone/iPad (Web-App) auch `make test-web` |
-    | `app/web`, `*_web.dart`, `packages/audio-core/web` | `make test-web` |
+    | `app/web`, `*_web.dart`, `packages/audio-core/web`, `packages/audio-web/wasm` | `make test-web`; bei `packages/audio-web/wasm` auch `make test-wasm` |
     | `packages/*` ausser `audio-core`, `apps/woodshed` (TypeScript-Logik) | `make mutants-ts` |
     | nur `docs/`, `README.md`, `README.de.md`, `.github/` | nur `make format-check` und `make lint` (actionlint) |
 

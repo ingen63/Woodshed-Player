@@ -185,20 +185,20 @@ void main() {
         'app/lib/x/b.dart': 'final c = HttpClient();\n',
         'app/packages/p/lib/p.dart': 'final c = HttpClient();\n',
         'app/web/sw.js': "fetch('x');\n",
-        'packages/audio-core/web/wp_worklet.js': 'new WebSocket(u);\n',
+        'packages/audio-web/wasm/wp_worklet.js': 'new WebSocket(u);\n',
         // never scanned: build output, generated copies, other folders
         'app/build/web/main.dart.js': "fetch('x');\n",
         'app/.dart_tool/x.dart': 'HttpClient();\n',
         'app/web/wp_core/wp_worklet.js': 'new WebSocket(u);\n',
         'app/test/t.dart': 'HttpClient();\n',
-        'packages/audio-core/web/browser_test.html':
+        'packages/audio-web/wasm/browser_test.html':
             "<script>fetch('x')</script>\n",
       });
       expect(_where(checkRepository(dir.path).findings), [
         'app/lib/x/b.dart:1',
         'app/packages/p/lib/p.dart:1',
         'app/web/sw.js:1',
-        'packages/audio-core/web/wp_worklet.js:1',
+        'packages/audio-web/wasm/wp_worklet.js:1',
       ]);
     });
   });
