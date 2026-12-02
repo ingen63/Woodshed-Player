@@ -60,6 +60,9 @@
   const subtitle = $derived(
     [...(s.artist !== null ? [s.artist] : []), ...(s.loaded ? [formatTime(s.duration)] : [])].join(' · '),
   );
+  // between the length of the loop and the pass, as in the Flutter app
+  const separator = ' · ';
+
   const pass = $derived(
     withBold(l.t('loopPass', { current: boldMark, total: String(s.st.rampPasses) }), String(s.rampPasses)),
   );
@@ -128,8 +131,7 @@
       <span class="loop-info" data-testid="loopInfo">
         {l.t('loopLength', {
           seconds: Math.max(0, s.st.loopEnd - s.st.loopStart),
-        })}{#if s.rampCounting}
-          · {pass[0]}<b>{pass[1]}</b>{pass[2]}{/if}
+        })}{#if s.rampCounting}{separator}{pass[0]}<b>{pass[1]}</b>{pass[2]}{/if}
       </span>
       {#if size === 'desktop'}
         <span class="buttons">
