@@ -66,6 +66,15 @@ class ParityListTest(unittest.TestCase):
             row = next(l for l in text.splitlines() if l.startswith(f"| {key} |"))
             self.assertTrue(row.endswith("| entfällt (E3) |"), row)
 
+    def test_170_ak4_area_decided_by_hand(self):
+        """#170/AK4: criteria that only share a test file with the web core go to their own step."""
+        text = Path(mp.OUT).read_text(encoding="utf-8")
+        for (number, ak), area in mp.AREA_DECIDED.items():
+            row = next(l for l in text.splitlines() if l.startswith(f"| #{number}/AK{ak} |"))
+            self.assertIn("| {} ({}) |".format(*mp.TARGETS[area]), row)
+        open_m3 = [l for l in text.splitlines() if "| audio-web (M3) |" in l and l.endswith("| offen |")]
+        self.assertEqual(open_m3, [])
+
     def test_criteria_numbered_by_label_or_position(self):
         """#167/AK1: AKn comes from the label at the start or from the position in the list."""
         issue = {"body": "**Abnahmekriterien**\n- [ ] erstes\n- [x] zweites\n"}

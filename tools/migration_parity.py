@@ -129,6 +129,16 @@ def area_of(path):
     }.get(top, "ui" if path.startswith("app/test") else "repo")
 
 
+# Area decided by hand (#170, 02.12.2026): criteria whose tests reach into the web core but that belong to
+# another step.
+AREA_DECIDED = {
+    (13, 2): "integration",  # rules for the integration tests, not the web core
+    (13, 4): "release",  # nightly builds and tests on all platforms (CI)
+    (116, 8): "sync",  # the trimmed title on other devices
+    (120, 6): "ui",  # the trim dialog with listening, question and loops
+}
+
+
 AREA_ORDER = ["core", "web-core", "native-core", "platform", "storage", "domain", "i18n", "ui", "integration",
               "sync", "release", "repo"]
 
@@ -361,7 +371,8 @@ def main():
         for ak, checked, text in criteria_of(issue):
             issue["_ak"] = ak
             files = tests.pop((number, ak), [])
-            area = min((area_of(f) for f in files), key=AREA_ORDER.index, default=None)
+            area = AREA_DECIDED.get((number, ak)) or min((area_of(f) for f in files), key=AREA_ORDER.index,
+                                                         default=None)
             rows.append((number, ak, short(text), files, area, status_of(issue, checked, files, text, (number, ak) in e3)))
     for (number, ak), files in sorted(tests.items()):
         if number in MIGRATION_ISSUES:
