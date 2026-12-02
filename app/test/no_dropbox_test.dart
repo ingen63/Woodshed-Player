@@ -55,6 +55,11 @@ bool _allowed(String path, String line) {
   if (path == '../docs/PLAN-WEB-UND-SYNC.md') {
     return line.contains('gestrichen') || line.contains('entfällt');
   }
+  // #167: the parity list quotes the criteria of every issue, also those of #84 and the dropped ones;
+  // only its criterion rows, nothing else in it.
+  if (path == '../docs/MIGRATION-PARITAET.md') {
+    return RegExp(r'^\| #\d+/AK\d+ \|').hasMatch(line);
+  }
   return false;
 }
 

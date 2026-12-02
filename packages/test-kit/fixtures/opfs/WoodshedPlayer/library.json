@@ -1,0 +1,102 @@
+{
+  "formatVersion": 2,
+  "settings": {
+    "values": {},
+    "stamps": {}
+  },
+  "folders": {},
+  "tracks": {
+    "d4734362f22e404fc77e2e0f63adffce254e0477235f825ef05b8bd3c37184e5": {
+      "values": {
+        "fileName": "d4734362f22e404fc77e2e0f63adffce254e0477235f825ef05b8bd3c37184e5.wav",
+        "originalFileName": "Sinus 440 Hz.wav",
+        "title": "Sinus 440 Hz",
+        "artist": null,
+        "album": null,
+        "duration": 1.0,
+        "hasArtwork": false,
+        "dateAdded": "2026-12-02T09:00:00.000Z",
+        "customOrder": 0,
+        "folderId": null,
+        "speedEnabled": false,
+        "speed": 1.0,
+        "loopEnabled": false,
+        "activeLoop": null,
+        "noUpload": false,
+        "rampEnabled": false,
+        "rampStart": 60,
+        "rampTarget": 100,
+        "rampStep": 5,
+        "rampPasses": 10
+      },
+      "stamps": {
+        "fileName": "1796202000000-0-796ca7b8f4e72a49",
+        "originalFileName": "1796202000000-0-796ca7b8f4e72a49",
+        "title": "1796202000000-0-796ca7b8f4e72a49",
+        "artist": "1796202000000-0-796ca7b8f4e72a49",
+        "album": "1796202000000-0-796ca7b8f4e72a49",
+        "duration": "1796202000000-0-796ca7b8f4e72a49",
+        "hasArtwork": "1796202000000-0-796ca7b8f4e72a49",
+        "dateAdded": "1796202000000-0-796ca7b8f4e72a49",
+        "customOrder": "1796202000000-0-796ca7b8f4e72a49",
+        "folderId": "1796202000000-0-796ca7b8f4e72a49",
+        "speedEnabled": "1796202000000-0-796ca7b8f4e72a49",
+        "speed": "1796202000000-0-796ca7b8f4e72a49",
+        "loopEnabled": "1796202000000-0-796ca7b8f4e72a49",
+        "activeLoop": "1796202000000-0-796ca7b8f4e72a49",
+        "noUpload": "1796202000000-0-796ca7b8f4e72a49",
+        "rampEnabled": "1796202000000-0-796ca7b8f4e72a49",
+        "rampStart": "1796202000000-0-796ca7b8f4e72a49",
+        "rampTarget": "1796202000000-0-796ca7b8f4e72a49",
+        "rampStep": "1796202000000-0-796ca7b8f4e72a49",
+        "rampPasses": "1796202000000-0-796ca7b8f4e72a49"
+      }
+    },
+    "e1fafe9e79e88811b8c4b35e8e751a00009a26b4476d4544d5d4fbe8b23bbab3": {
+      "values": {
+        "fileName": "e1fafe9e79e88811b8c4b35e8e751a00009a26b4476d4544d5d4fbe8b23bbab3.wav",
+        "originalFileName": "Klick 120 BPM.wav",
+        "title": "Klick 120 BPM",
+        "artist": null,
+        "album": null,
+        "duration": 1.0,
+        "hasArtwork": false,
+        "dateAdded": "2026-12-02T09:00:00.000Z",
+        "customOrder": 1,
+        "folderId": null,
+        "speedEnabled": false,
+        "speed": 1.0,
+        "loopEnabled": false,
+        "activeLoop": null,
+        "noUpload": false,
+        "rampEnabled": false,
+        "rampStart": 60,
+        "rampTarget": 100,
+        "rampStep": 5,
+        "rampPasses": 10
+      },
+      "stamps": {
+        "fileName": "1796202000000-0-796ca7b8f4e72a49",
+        "originalFileName": "1796202000000-0-796ca7b8f4e72a49",
+        "title": "1796202000000-0-796ca7b8f4e72a49",
+        "artist": "1796202000000-0-796ca7b8f4e72a49",
+        "album": "1796202000000-0-796ca7b8f4e72a49",
+        "duration": "1796202000000-0-796ca7b8f4e72a49",
+        "hasArtwork": "1796202000000-0-796ca7b8f4e72a49",
+        "dateAdded": "1796202000000-0-796ca7b8f4e72a49",
+        "customOrder": "1796202000000-0-796ca7b8f4e72a49",
+        "folderId": "1796202000000-0-796ca7b8f4e72a49",
+        "speedEnabled": "1796202000000-0-796ca7b8f4e72a49",
+        "speed": "1796202000000-0-796ca7b8f4e72a49",
+        "loopEnabled": "1796202000000-0-796ca7b8f4e72a49",
+        "activeLoop": "1796202000000-0-796ca7b8f4e72a49",
+        "noUpload": "1796202000000-0-796ca7b8f4e72a49",
+        "rampEnabled": "1796202000000-0-796ca7b8f4e72a49",
+        "rampStart": "1796202000000-0-796ca7b8f4e72a49",
+        "rampTarget": "1796202000000-0-796ca7b8f4e72a49",
+        "rampStep": "1796202000000-0-796ca7b8f4e72a49",
+        "rampPasses": "1796202000000-0-796ca7b8f4e72a49"
+      }
+    }
+  }
+}

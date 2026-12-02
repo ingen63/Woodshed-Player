@@ -126,6 +126,7 @@ test-tools:
 	@$(QA_DIRS)
 	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
 	python3 -m unittest -q tools/test_test_weakening.py
+	python3 -m unittest -q tools/test_migration_parity.py
 test-hook: test-tools
 
 # #52/K0: feasibility test of the direct connection; test page web/k0 (Node.js) and native test program
