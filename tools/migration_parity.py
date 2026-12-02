@@ -276,6 +276,7 @@ FEATURES = {
     "Abgleich über Google Drive (#54)": ("macOS, Windows, Linux, Web", "M10"),
     "Sprache": ("alle", "M7"),
     "Über Woodshed Player (#50)": ("alle", "M8, M9"),
+    "Build im Fenstertitel": ("alle", "M8"),
 }
 
 
