@@ -86,7 +86,7 @@ Recht `drive.file`, Client-IDs in `app/lib/sync/providers/google_auth.dart`.
 
 | Kanal | Methoden Dart → nativ | Methoden nativ → Dart | Fundstelle |
 |---|---|---|---|
-| `woodshed/files` | `pickAudioFiles`, `pickFolder(prompt)`, `supportDir`, `recordingsDir`, `commandSocket`, `keepAwake(bool)`, `microphoneAccess`, `openUrl(url)`, `buildInfo` → `{tag, date}`, `localizeMenuBar(titles)`, `windowAppearance` | `dragFiles`, `dragExit`, `dropFiles` (`paths`) | `app/lib/app/file_platform.dart:181` |
+| `woodshed/files` | `pickAudioFiles`, `pickFolder(prompt)`, `supportDir`, `recordingsDir`, `commandSocket`, `keepAwake(bool)`, `microphoneAccess`, `openUrl(url)`, `buildInfo` → `{tag, date}`, `localizeMenuBar(titles)`, `windowAppearance(name)` | `dragFiles`, `dragExit`, `dropFiles` (`paths`) | `app/lib/app/file_platform.dart:181` |
 | `woodshed/keychain` | `available`, `read(key)`, `write(key, value)`, `delete(key)` | – | `app/lib/app/keychain_store.dart:11` |
 | `woodshed/webauth` (nur Mac) | `start(url, scheme)`, `cancel` | – | `app/lib/app/web_auth_channel.dart:9` |
 | `woodshed/commands` | `listen(socketPath)` → bool, `write({id, text})`, `close(id)` | `open(id)`, `line({id, text})`, `closed(id)` | `app/lib/app/command_channel.dart:27` |
