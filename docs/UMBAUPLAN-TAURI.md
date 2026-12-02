@@ -174,10 +174,14 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
      Versionen über pnpm-Catalogs und Cargo-Workspace (BP9), interne Pakete als TS-Quellen (BP10).
   6. CI: neuer Job `ts` in `test-quality.yml` (Linux, schnell), Tauri-Build für macOS/Windows/Linux im nächtlichen
      Lauf.
-  7. `.claude/settings.json`: Sandbox-Ausnahmen für pnpm- und Cargo-Caches; Hook `after-commit.sh` und `test-agent`
-     um den TS-Teil ergänzen.
+  7. `.claude/settings.json`: Sandbox einschalten, Vorlage VivaPlan (ohne Netz, `failIfUnavailable`,
+     `allowLocalBinding`, `excludedCommands` für `gh *` und `git push *`), dazu Schreibrecht für pnpm-, Cargo- und
+     Flutter-Caches. Solange die Flutter-App mitbaut, scheitern Xcode-Builds und zwei Kern-Tests in der Sandbox
+     (Probelauf 02.12.2026); deshalb `allowUnsandboxedCommands: true`: Ein gescheiterter Befehl läuft nach einer
+     Rückfrage ausserhalb. Hook `after-commit.sh` und `test-agent` um den TS-Teil ergänzen.
 - **Abnahme:** `make test`, `make lint`, `make format-check` grün (alt und neu); CI grün; jede Architekturregel schlägt
-  bei einem absichtlichen Verstoss an.
+  bei einem absichtlichen Verstoss an. In der Sandbox laufen `test-ts`, `lint-ts`, `format-check-ts`, `test-rust`,
+  `make format-check` und `make lint` ohne Rückfrage; Netz und `curl` sind gesperrt.
 
 ### M3 – `audio-web`
 
@@ -290,7 +294,8 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 - **Arbeit:** Bericht mit Paritätsliste, Messwerten (neu gegen Flutter) und offenen Punkten.
 - **Stopp:** Du entscheidest über Umschalten und Version (Vorschlag 2.0.0). Erst danach, auf ausdrückliches Wort:
   Pages auf die neue App umstellen, Tag setzen, Flutter-App mit Tag `flutter-final` einfrieren. Das Entfernen von
-  `app/` und `WoodshedPlayer/` ist ein eigenes Issue.
+  `app/` und `WoodshedPlayer/` ist ein eigenes Issue; es prüft auch, ob die Sandbox danach mit
+  `allowUnsandboxedCommands: false` auskommt (wie VivaPlan).
 
 ## 7. Status
 
