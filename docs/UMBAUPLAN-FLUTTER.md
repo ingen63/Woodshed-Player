@@ -1,6 +1,6 @@
 # Umbauplan: Woodshed Player auf Flutter
 
-Stand: 19.11.2026 (Web-App statt Android, #41) · Status: Entwurf
+Stand: 19.11.2026 (Web-App statt Android, #41) · Status: **umgesetzt bis v1.0.1; ersetzt durch `UMBAUPLAN-TAURI.md` ab M12** (02.12.2026, #181)
 
 ## Ziel
 

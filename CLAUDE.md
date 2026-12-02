@@ -1,6 +1,6 @@
 # Arbeitsanleitung für Claude Code
 
-Woodshed Player ist ein Übe-Player für Musiker (Bibliothek, Tempo ohne Tonhöhenänderung, Loops, Metronom, später Aufnahme und Cloud-Sync). Umbau von SwiftUI (`WoodshedPlayer/`, macOS 14+/iOS 17+) auf Flutter (`app/`) mit C++-Audio-Kern (`core/`), Plan in `docs/UMBAUPLAN-FLUTTER.md`. Überblick in `README.md` (Englisch) und `README.de.md` (Deutsch), Funktionen im Detail in `docs/FUNKTIONEN.md`, Bauen und Release in `docs/ENTWICKLUNG.md`. Lizenz MIT.
+Woodshed Player ist ein Übe-Player für Musiker (Bibliothek, Tempo ohne Tonhöhenänderung, Loops, Metronom, Aufnahme, Abgleich zwischen Geräten). Die ausgelieferte App ist Flutter (`app/`) mit C++-Audio-Kern (`core/`); der Umbau vom SwiftUI-Altprojekt (`WoodshedPlayer/`) auf Flutter ist mit v1.0 abgeschlossen (`docs/UMBAUPLAN-FLUTTER.md`). **Laufender Plan:** Umbau auf Tauri 2 und TypeScript nach `docs/UMBAUPLAN-TAURI.md` (Schritte M0–M12, Fortschritt in dessen Statustabelle); bis M12 bleibt die Flutter-App die ausgelieferte App und bekommt nur Fehlerbehebungen. Architekturentscheide in `docs/adr/`. Überblick in `README.md` (Englisch) und `README.de.md` (Deutsch), Funktionen im Detail in `docs/FUNKTIONEN.md`, Bauen und Release in `docs/ENTWICKLUNG.md`. Lizenz MIT.
 
 ## Technik
 
