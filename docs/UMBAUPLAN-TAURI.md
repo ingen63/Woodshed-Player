@@ -285,6 +285,8 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
   Linux `.tar.gz` (Format wie heute, damit die Installationsanleitung gilt); `release.yml` und `pages.yml` auf den
   neuen Build, Web-App unter **derselben** Adresse; `README.md`/`README.de.md`, `FUNKTIONEN.md`, `ENTWICKLUNG.md`,
   `TESTS.md`, `CLAUDE.md` nachführen; `SYSTEM-LIBRARIES.txt` für WebKitGTK statt GTK-Flutter.
+  LAME als Ressource im Mac-Paket (`lame/libmp3lame.dylib`, aus `tools/build-lame.sh`; aus #171/AK4 verschoben),
+  dazu die Bibliothek `wp_core` des Plugins im Paket.
 - **Abnahme:** Release-Workflow im Probelauf (ohne Veröffentlichung) erzeugt alle Pakete; Doku ohne Verweise auf
   Flutter ausser im Abschnitt «Geschichte».
 
