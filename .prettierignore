@@ -1,4 +1,5 @@
-# #169: Prettier formats only the TypeScript part of the migration to Tauri; the rest has its own formatters.
+# #169: Prettier formats only the TypeScript part of the migration to Tauri; the rest has its own formatters. Files
+# Tauri generates (gen/, the permission schemas of a plugin, #171) stay as generated.
 *
 !*/
 !/packages/
@@ -19,5 +20,6 @@ packages/test-kit/fixtures/
 **/dist/
 **/target/
 **/gen/
+**/permissions/schemas/
 **/*.md
 pnpm-lock.yaml
