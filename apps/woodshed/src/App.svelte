@@ -1,15 +1,36 @@
-<!-- #169: empty root view; the views follow from M5 on (texts only through @woodshed/i18n, R-A4). -->
+<!-- #175: the root of the window: the context of the views (controller, texts, platform, overlays) and the home page.
+     Texts only through @woodshed/i18n (R-A4). -->
 <script lang="ts">
-  import { appName } from './lib/domain/index.ts';
+  import { untrack } from 'svelte';
+  import { type AppContext, setApp } from './lib/ui/app-context.ts';
+  import { listen } from './lib/ui/listen.svelte.ts';
+  import HomePage from './ui/HomePage.svelte';
+  import Overlays_ from './ui/Overlays.svelte';
 
-  // The window title comes from tauri.conf.json; the name is the accessible label of the empty view.
-  const label = appName;
+  let {
+    ctx,
+    theme = null,
+  }: {
+    ctx: AppContext;
+    /** Fixed light or dark (tests); null: the appearance of the library (#149). */ theme?: 'light' | 'dark' | null;
+  } = $props();
+
+  // the context is made once for the window; its parts never change
+  const app = untrack(() => ctx);
+  setApp(app);
+
+  // #149: the appearance of the library (system, light, dark) on the root element
+  const w = listen(app.c.library);
+  $effect(() => {
+    void w.version;
+    const a = theme ?? app.c.library.appearance;
+    if (a === 'system') delete document.documentElement.dataset['theme'];
+    else document.documentElement.dataset['theme'] = a;
+  });
+  $effect(() => {
+    document.documentElement.lang = app.l.locale === 'pseudo' ? 'en' : app.l.locale;
+  });
 </script>
 
-<main aria-label={label}></main>
-
-<style>
-  main {
-    min-height: 100vh;
-  }
-</style>
+<HomePage installHint={app.installHint} />
+<Overlays_ />

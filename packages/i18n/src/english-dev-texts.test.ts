@@ -43,6 +43,10 @@ const allowed = new Set<string>([
   // The accent table of the pseudo language (#13/AK7).
   "packages/i18n/src/pseudo.ts: 'ö'",
   "packages/i18n/src/pseudo.ts: 'Ö'",
+  // Track names of the demo state, the same as the reference screenshots (app/tool/screenshots_test.dart).
+  "apps/woodshed/src/demo/demo-app.ts: 'Übungsband'",
+  "apps/woodshed/src/demo/demo-app.ts: 'Etüde in A-Moll'",
+  "apps/woodshed/src/demo/demo-app.ts: 'Arpeggio-Übung 14'",
   // Test data of Rust unit tests (#[cfg(test)]): names and tokens with any characters.
   'apps/woodshed/src-tauri/src/platform.rs: "ä.json"',
   'apps/woodshed/src-tauri/src/secrets.rs: "1//test-refresh-token-äöü"',

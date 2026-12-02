@@ -96,6 +96,20 @@
         "app/build/pwa"
       ],
       "port": 8738
+    },
+    {
+      "name": "woodshed-dist",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8739",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "apps/woodshed/dist"
+      ],
+      "port": 8739
     }
   ]
 }
