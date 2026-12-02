@@ -6,13 +6,13 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 - Kriterien: **1010** (Zeilen der Tabelle «Kriterien»)
 - davon mit Test im heutigen Stack: 594
-- Status «Issue offen»: 42
+- Status «Issue offen»: 44
 - Status «bleibt (Kern)»: 79
-- Status «entfällt (E3)»: 4
+- Status «entfällt (#117)»: 2
+- Status «entfällt (E3)»: 8
 - Status «entfällt (verworfen)»: 31
 - Status «offen»: 515
 - Status «ohne Test»: 331
-- Status «prüfen (E3?)»: 8
 
 ## Status
 
@@ -22,6 +22,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | ohne Test | Kriterium ohne automatischen Test; im neuen Stack «von Hand geprüft» oder neuer Test |
 | bleibt (Kern) | nur Tests des C++-Kerns; sie ziehen mit dem Kern um (M2) und gelten unverändert |
 | entfällt (E3) | Test fiel mit der nativen iOS-App weg (#117, Entscheid E3) |
+| entfällt (#117) | Aufräumen der iOS-App in CI und Hook; im neuen Stack nichts zu übertragen |
 | prüfen (E3?) | betrifft wohl nur die native iOS-App; entfällt nach E3, wenn bestätigt |
 | entfällt (verworfen) | Issue als «not planned» geschlossen |
 | Issue offen | Issue noch offen, Kriterium nicht erfüllt |
@@ -62,7 +63,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #3/AK18 | Ausschalten während des Spielens lässt das aktuelle Tempo stehen. | `core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK19 | Funktioniert mit allen Unterteilungen und mit 6/8. | `core/tests/metronome_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #3/AK20 | Das Metronom läuft ohne geladenen Titel; mit Titel laufen beide gleichzeitig, unabhängig… | `app/test/metronome_test.dart`, `app/test/pwa_test.dart`, `core/tests/reference_tests.cpp` | audio-core (M2) |  | offen |
-| #3/AK21 | iPhone/iPad: Klicks sind auch bei eingeschaltetem Stummschalter hörbar; der Bildschirm bl… |  |  |  | prüfen (E3?) |
+| #3/AK21 | iPhone/iPad: Klicks sind auch bei eingeschaltetem Stummschalter hörbar; der Bildschirm bl… |  |  |  | entfällt (E3) |
 | #3/AK22 | Nach Rückkehr aus dem Hintergrund läuft das Metronom weiter, ohne aufgestaute Klicks nach… |  |  |  | ohne Test |
 | #3/AK23 | Tempo, Taktart, Unterteilung, Lautstärke und die Einstellungen der automatischen Steigeru… | `app/test/metronome_test.dart` | apps/woodshed (domain) (M6) |  | offen |
 | #4/AK1 | Aufnahme starten/stoppen per Knopf; während der Aufnahme sind Dauer und Pegel sichtbar. | `app/test/recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
@@ -152,7 +153,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #17/AK5 | Tastatur auf dem Desktop: Leertaste, S, E, ←/→; Dateien in die Liste ziehen. | `app/test/home_page_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #17/AK6 | Layout: Desktop und iPad zweispaltig, iPhone und Android-Phone einspaltig mit Navigation. | `app/test/home_page_test.dart` | apps/woodshed (UI) (M8) |  | offen |
 | #17/AK7 | Rauchtest der Oberfläche mit integration_test (Start, Datei laden, Play/Pause). | `app/integration_test/app_smoke_test.dart` | apps/woodshed (UI) (M8) |  | offen |
-| #18/AK1 | iOS: Wiedergabe im Hintergrund, Audio-Session, Sperrbildschirm und Kopfhörertasten. |  |  |  | prüfen (E3?) |
+| #18/AK1 | iOS: Wiedergabe im Hintergrund, Audio-Session, Sperrbildschirm und Kopfhörertasten. |  |  |  | entfällt (E3) |
 | #18/AK2 | Android: Foreground-Service für Hintergrundwiedergabe, Medien-Benachrichtigung. |  |  |  | ohne Test |
 | #18/AK3 | Desktop: Menüs, Fenstergrösse wird gemerkt, Mediatasten. |  |  |  | ohne Test |
 | #18/AK4 | «Öffnen mit» bzw. Teilen auf iOS und Android importiert Dateien in die Bibliothek. |  |  |  | ohne Test |
@@ -378,8 +379,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #51/AK5 | Optional mit Tempo 0,5: Der Mitschnitt wird mit dem Kern gerendert; die Dauer verdoppelt… |  |  |  | Issue offen |
 | #51/AK6 | Das Werkzeug läuft nicht in ctest, flutter test oder im Hook nach dem Commit; es ist in C… |  |  |  | Issue offen |
 | #52/AK1 | P1: In der installierten Web-App auf dem iPhone klappt die Anmeldung bei Google und Micro… |  |  |  | Issue offen |
-| #52/AK2 | P2: Über 7 Tage ist dokumentiert, wie oft Google auf dem iPhone ein Tippen verlangt. |  |  |  | prüfen (E3?) |
-| #52/AK3 | P3: Für OneDrive auf dem iPhone ist dokumentiert, ob die Erneuerung nach 24 h ohne Eingab… |  |  |  | prüfen (E3?) |
+| #52/AK2 | P2: Über 7 Tage ist dokumentiert, wie oft Google auf dem iPhone ein Tippen verlangt. |  |  |  | Issue offen |
+| #52/AK3 | P3: Für OneDrive auf dem iPhone ist dokumentiert, ob die Erneuerung nach 24 h ohne Eingab… |  |  |  | Issue offen |
 | #52/AK4 | P4: Dokumentiert, ob es den App-Ordner (approot) bei einem Geschäftskonto gibt. |  |  |  | Issue offen |
 | #52/AK5 | K0: Die sieben Prüfpunkte aus docs/KONZEPT-SYNC-OHNE-REGISTRIERUNG.md haben je ein Ergebn… |  |  |  | Issue offen |
 | #52/AK6 | Die Ergebnisse stehen als Tabelle in docs/KONZEPT-SYNC.md, mit Go oder No-Go je Weg (Goog… |  |  |  | Issue offen |
@@ -601,7 +602,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #98/AK4 | Ein erneuter Import derselben Audiodatei nach dem Horizont belebt den Titel weiterhin. | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) |  | offen |
 | #98/AK5 | Die Zufallstests des Abgleichs enthalten Zeitsprünge über 90 Tage und Geräte, die so lang… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
 | #98/AK6 | Der Fund steht in docs/TESTS.md unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
-| #99/AK1 | Der Rauchtest mit echtem Kern (app/integration_test/app_smoke_test.dart: Start, Import ei… |  |  |  | prüfen (E3?) |
+| #99/AK1 | Der Rauchtest mit echtem Kern (app/integration_test/app_smoke_test.dart: Start, Import ei… |  |  |  | entfällt (E3) |
 | #99/AK2 | Ein Make-Ziel startet ihn lokal (Simulator wird bei Bedarf gestartet); ohne Audiogerät gi… |  |  |  | entfällt (E3) |
 | #99/AK3 | Der nächtliche Workflow führt ihn aus; test_quality_workflow_test.dart prüft den Schritt. |  |  |  | entfällt (E3) |
 | #99/AK4 | Die Aufnahme ist im iOS-Lauf nicht sichtbar (#4/AK6), geprüft im selben Lauf. | `app/integration_test/app_smoke_test.dart` | apps/woodshed (UI) (M8) |  | offen |
@@ -713,8 +714,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #116/AK10 | README (Funktionstabelle) beschreibt das Abschneiden |  |  |  | ohne Test |
 | #117/AK1 | app/ios/ und app/packages/wp_core/ios/ sind entfernt, ebenso der Zweig Platform.isIOS in… |  |  |  | Issue offen |
 | #117/AK2 | make test-ios und tools/ios_sim_test.sh sind entfernt. make help nennt test-ios nicht meh… |  |  |  | Issue offen |
-| #117/AK3 | .github/workflows/test-quality.yml enthält keinen iOS-Build und keinen Lauf auf dem iOS-S… |  |  |  | prüfen (E3?) |
-| #117/AK4 | Der Hook nach dem Commit (.claude/hooks/after-commit.sh) baut bei Änderungen an Kern oder… |  |  |  | prüfen (E3?) |
+| #117/AK3 | .github/workflows/test-quality.yml enthält keinen iOS-Build und keinen Lauf auf dem iOS-S… |  |  |  | entfällt (#117) |
+| #117/AK4 | Der Hook nach dem Commit (.claude/hooks/after-commit.sh) baut bei Änderungen an Kern oder… |  |  |  | entfällt (#117) |
 | #117/AK5 | Die Web-App auf iPhone und iPad verhält sich unverändert: Touch-Ziele von 44 pt, Hinweis… |  |  |  | Issue offen |
 | #117/AK6 | README.md, CLAUDE.md, docs/UMBAUPLAN-FLUTTER.md (Ziel, Tabelle, Phasen 6 und 9), docs/TES… |  |  |  | Issue offen |
 | #117/AK7 | make format-check, make lint und make test sind grün. |  |  |  | Issue offen |
@@ -977,7 +978,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #155/AK2 | Bei Ablauf der Zeitgrenze stehen im Job-Log der Zustand des Simulators (installierte und… |  |  |  | entfällt (E3) |
 | #155/AK3 | Die Ursache des Hängers auf GitHub ist im Issue beschrieben und behoben. |  |  |  | ohne Test |
 | #155/AK4 | Lokal bleibt make test-ios grün, mit und ohne WP_AUDIO_BACKEND=null. |  |  |  | ohne Test |
-| #155/AK5 | Zwei Nachtläufe nacheinander sind im iOS-Rauchtest grün (auf GitHub prüfbar). |  |  |  | prüfen (E3?) |
+| #155/AK5 | Zwei Nachtläufe nacheinander sind im iOS-Rauchtest grün (auf GitHub prüfbar). |  |  |  | entfällt (E3) |
 | #156/AK1 | Im Popover von «Scharf» gibt es die Einstellung «Nach einer Aufnahme ausschalten»; Standa… | `app/test/armed_switch_test.dart`, `app/test/device_settings_test.dart`, `app/test/practice_recording_test.dart` | storage (M6) |  | offen |
 | #156/AK2 | Ist sie an: Endet eine Aufnahme (Stille oder Leertaste), wird sie wie bisher gespeichert… | `app/test/armed_switch_test.dart`, `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |
 | #156/AK3 | Ist sie aus: Verhalten wie #147/AK5, drei Spielphasen ergeben drei Aufnahmen | `app/test/practice_recording_test.dart` | apps/woodshed (Integration) (M9) |  | offen |

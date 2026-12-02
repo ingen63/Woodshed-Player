@@ -39,6 +39,18 @@ LEADING_AK = re.compile(r"^\**\s*AK(\d+)\b\**\s*[:.]?\s*\**\s*")
 # Issues of the migration itself are not part of the parity.
 MIGRATION_ISSUES = range(167, 180)
 
+# Decided by hand (#167, 02.12.2026): criteria the heuristics cannot place.
+DECIDED = {
+    (3, 21): "entfällt (E3)",  # native iOS app; the web app on the iPhone: #158
+    (18, 1): "entfällt (E3)",  # native iOS app; the web app on the lock screen: #39
+    (99, 1): "entfällt (E3)",  # smoke test on the iOS simulator
+    (155, 5): "entfällt (E3)",  # iOS smoke test in the nightly run
+    (52, 2): "Issue offen",  # sign-in of the web app on the iPhone, not the native app
+    (52, 3): "Issue offen",
+    (117, 3): "entfällt (#117)",  # iOS removed from CI; nothing to carry over
+    (117, 4): "entfällt (#117)",  # iOS removed from the hook; nothing to carry over
+}
+
 # Step and target package per area of a test.
 TARGETS = {
     "core": ("audio-core", "M2"),
@@ -201,6 +213,9 @@ NOT_IOS = re.compile(r"Web-App|PWA|Browser|Safari|macOS|Mac\b|Desktop|Windows|Li
 
 
 def status_of(issue, checked, tests, text, gone):
+    decided = DECIDED.get((issue["number"], issue.get("_ak")))
+    if decided:
+        return decided
     if issue["state"] == "CLOSED" and issue.get("stateReason") == "NOT_PLANNED":
         return "entfällt (verworfen)"
     if not tests and gone:
@@ -310,6 +325,8 @@ def check(path=OUT):
         if f"#{number}/AK{ak}" not in seen:
             problems.append(f"#{number}/AK{ak} is named in {files[0]} but missing in the list "
                             "(regenerate: python3 tools/migration_parity.py)")
+    for key in re.findall(r"^\| (#\d+/AK\d+) \|.*\| prüfen \(E3\?\) \|$", text, flags=re.M):
+        problems.append(f"{key} is still «prüfen (E3?)»: decide it in DECIDED of tools/migration_parity.py")
     section = text[text.index("## Funktionen"):] if "## Funktionen" in text else ""
     listed = {line.strip("|").split("|")[0].strip() for line in section.splitlines() if line.startswith("| ")}
     for name in feature_rows():
@@ -340,6 +357,7 @@ def main():
     for number in sorted(issues):
         issue = issues[number]
         for ak, checked, text in criteria_of(issue):
+            issue["_ak"] = ak
             files = tests.pop((number, ak), [])
             area = min((area_of(f) for f in files), key=AREA_ORDER.index, default=None)
             rows.append((number, ak, short(text), files, area, status_of(issue, checked, files, text, (number, ak) in e3)))
@@ -377,6 +395,7 @@ def main():
     out.append("| ohne Test | Kriterium ohne automatischen Test; im neuen Stack «von Hand geprüft» oder neuer Test |")
     out.append("| bleibt (Kern) | nur Tests des C++-Kerns; sie ziehen mit dem Kern um (M2) und gelten unverändert |")
     out.append("| entfällt (E3) | Test fiel mit der nativen iOS-App weg (#117, Entscheid E3) |")
+    out.append("| entfällt (#117) | Aufräumen der iOS-App in CI und Hook; im neuen Stack nichts zu übertragen |")
     out.append("| prüfen (E3?) | betrifft wohl nur die native iOS-App; entfällt nach E3, wenn bestätigt |")
     out.append("| entfällt (verworfen) | Issue als «not planned» geschlossen |")
     out.append("| Issue offen | Issue noch offen, Kriterium nicht erfüllt |")
@@ -390,7 +409,8 @@ def main():
         key = f"#{number}/AK{ak}"
         new_test, old_status = kept.get(key, ("", ""))
         if old_status and old_status not in ("offen", "ohne Test", "prüfen (E3?)", "Issue offen", "unklar",
-                                             "bleibt (Kern)", "entfällt (verworfen)", "entfällt (E3)"):
+                                             "bleibt (Kern)", "entfällt (verworfen)", "entfällt (E3)",
+                                             "entfällt (#117)"):
             status = old_status  # set by hand during the migration
         shown = ", ".join(f"`{f}`" for f in files[:3]) + (f" +{len(files) - 3}" if len(files) > 3 else "")
         target = "{} ({})".format(*TARGETS[area]) if area else ""

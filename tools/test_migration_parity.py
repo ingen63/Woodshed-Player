@@ -52,6 +52,20 @@ class ParityListTest(unittest.TestCase):
             return text.replace(line, line + "\n" + line, 1)
         self.assertTrue(any("twice" in p for p in self._check_modified(dup)))
 
+    def test_ak2_undecided_ios_criterion_is_found(self):
+        """#167/AK2: a criterion still marked «prüfen (E3?)» is reported; iOS-only ones must be decided."""
+        def undecided(text):
+            line = next(l for l in text.splitlines() if l.startswith("| #3/AK21 |"))
+            return text.replace(line, line.rsplit("|", 2)[0] + "| prüfen (E3?) |")
+        self.assertTrue(any("#3/AK21" in p and "E3?" in p for p in self._check_modified(undecided)))
+
+    def test_ak2_decided_ios_criteria(self):
+        """#167/AK2: the criteria only of the native iOS app are «entfällt (E3)»."""
+        text = Path(mp.OUT).read_text(encoding="utf-8")
+        for key in ["#3/AK21", "#18/AK1", "#99/AK1", "#155/AK5"]:
+            row = next(l for l in text.splitlines() if l.startswith(f"| {key} |"))
+            self.assertTrue(row.endswith("| entfällt (E3) |"), row)
+
     def test_criteria_numbered_by_label_or_position(self):
         """#167/AK1: AKn comes from the label at the start or from the position in the list."""
         issue = {"body": "**Abnahmekriterien**\n- [ ] erstes\n- [x] zweites\n"}
