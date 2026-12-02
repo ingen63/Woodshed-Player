@@ -276,6 +276,11 @@ class FakeFiles implements FilePlatform {
   final windowAppearances = <Appearance>[];
   @override
   void showWindowAppearance(Appearance a) => windowAppearances.add(a);
+
+  /// Titles shown in the title bar of the window.
+  final windowTitles = <String>[];
+  @override
+  void showWindowTitle(String title) => windowTitles.add(title);
 }
 
 /// Kern, Timer, Bibliothek in [dir] und Controller zusammen. Laden wird mit [finishLoads] abgeschlossen.
@@ -290,7 +295,9 @@ class TestApp {
     AudioTrimmer? trimmer,
     Mp3Encode? mp3,
     bool libraryOpen = true,
+    BuildInfo? build,
   }) {
+    if (build != null) files.build = build;
     // #123: the section «Library» is closed on a new device; tests about its rows start with it open. The
     // device ID comes from the same random source the library would have used, so IDs stay as before.
     final r = Random(3);

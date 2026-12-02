@@ -146,7 +146,14 @@ std::unique_ptr<flutter::MethodChannel<EncodableValue>> CreateFilesChannel(
       result->Success(EncodableValue(EncodableMap{
           {EncodableValue("tag"), EncodableValue(std::string(WP_GIT_TAG))},
           {EncodableValue("date"), EncodableValue(std::string(WP_BUILD_DATE))},
+          {EncodableValue("commit"), EncodableValue(std::string(WP_GIT_COMMIT))},
       }));
+    } else if (method == "windowTitle") {
+      // Version, build date and commit in the title bar, to tell builds apart.
+      if (text != nullptr) {
+        ::SetWindowTextW(::GetAncestor(window, GA_ROOT), Wide(*text).c_str());
+      }
+      result->Success();
     } else if (method == "keepAwake" || method == "windowAppearance" ||
                method == "localizeMenuBar") {
       result->Success();

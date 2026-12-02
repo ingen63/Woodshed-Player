@@ -73,14 +73,17 @@ class WoodshedApp extends StatelessWidget {
   Widget build(BuildContext context) {
     // #31: rebuilds when the appearance changes; MaterialApp animates to the new theme.
     return ListenableBuilder(
-      listenable: controller.library,
+      listenable: Listenable.merge([
+        controller.library,
+        controller.windowTitle,
+      ]),
       builder: (context, _) => _app(controller.library.appearance),
     );
   }
 
   Widget _app(Appearance appearance) {
     return MaterialApp(
-      title: 'Woodshed Player',
+      title: controller.windowTitle.value,
       locale: locale,
       // Material, Cupertino and widget texts from material_ui (Flutter's own copies are deprecated).
       localizationsDelegates: [

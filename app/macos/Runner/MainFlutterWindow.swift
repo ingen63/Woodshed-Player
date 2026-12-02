@@ -235,7 +235,15 @@ class MainFlutterWindow: NSWindow, NSDraggingDestination {
       case "buildInfo":
         // #50/AK6: written by tool/stamp_build_info.sh at build time.
         let info = Bundle.main.infoDictionary ?? [:]
-        result(["tag": info["WPGitTag"] as? String ?? "", "date": info["WPBuildDate"] as? String ?? ""])
+        result([
+          "tag": info["WPGitTag"] as? String ?? "",
+          "date": info["WPBuildDate"] as? String ?? "",
+          "commit": info["WPGitCommit"] as? String ?? "",
+        ])
+      case "windowTitle":
+        // Version, build date and commit in the title bar, to tell builds apart.
+        if let title = call.arguments as? String { self?.title = title }
+        result(nil)
       case "windowAppearance":
         // #152/AK1-AK3: the title bar follows the appearance chosen in the app.
         self?.appearance = Self.windowAppearance(for: call.arguments as? String)

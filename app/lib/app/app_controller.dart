@@ -13,6 +13,7 @@ import '../player/play_queue.dart';
 import '../player/player_service.dart';
 import '../sync/cloud_account.dart';
 import '../sync/sync_service.dart';
+import 'app_info.dart';
 import 'file_drop.dart';
 import 'file_platform.dart';
 import 'track_export.dart';
@@ -50,6 +51,19 @@ class AppController extends ChangeNotifier {
     library.addListener(_libraryChanged);
     player.addListener(_playerChanged);
     files.showWindowAppearance(_windowAppearance = library.appearance);
+    _showWindowTitle();
+  }
+
+  /// Title of the window and of the browser tab, with version, build date and commit once the
+  /// build info is read.
+  final windowTitle = ValueNotifier<String>(appName);
+  bool _disposed = false;
+
+  Future<void> _showWindowTitle() async {
+    final title = (await files.buildInfo()).windowTitle(appVersion);
+    if (_disposed) return;
+    windowTitle.value = title;
+    files.showWindowTitle(title);
   }
 
   final Library library;
@@ -511,6 +525,8 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    windowTitle.dispose();
     library.removeListener(_libraryChanged);
     player.removeListener(_playerChanged);
     library.onLocalChange = null;

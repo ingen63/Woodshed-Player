@@ -15,6 +15,15 @@ execute_process(COMMAND git describe --tags --abbrev=0
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE WP_GIT_TAG
   OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 string(TIMESTAMP WP_BUILD_DATE "%Y-%m-%d" UTC)
+# Short hash of HEAD for the window title, with «+» if tracked files had changes
+execute_process(COMMAND git rev-parse --short HEAD
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE WP_GIT_COMMIT
+  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git diff --quiet HEAD --
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" RESULT_VARIABLE WP_GIT_DIRTY ERROR_QUIET)
+if(WP_GIT_COMMIT AND NOT WP_GIT_DIRTY EQUAL 0)
+  string(APPEND WP_GIT_COMMIT "+")
+endif()
 
 # Define the application target. To change its name, change BINARY_NAME in the
 # top-level CMakeLists.txt, not the value here, or `flutter run` will no longer
@@ -55,7 +64,7 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" wp_cli_win ole32 shell32 advapi32)
 target_compile_definitions(${BINARY_NAME} PRIVATE "WP_GIT_TAG=\"${WP_GIT_TAG}\""
-  "WP_BUILD_DATE=\"${WP_BUILD_DATE}\"")
+  "WP_BUILD_DATE=\"${WP_BUILD_DATE}\"" "WP_GIT_COMMIT=\"${WP_GIT_COMMIT}\"")
 target_include_directories(${BINARY_NAME} PRIVATE "${WP_CORE_DIR}/include")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 

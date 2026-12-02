@@ -145,7 +145,8 @@ jobs:
         working-directory: app
         run: |
           flutter build web --release --no-wasm-dry-run --base-href / \
-            --dart-define=WP_GIT_TAG="$TAG" --dart-define=WP_BUILD_DATE="$(date -u +%Y-%m-%d)"
+            --dart-define=WP_GIT_TAG="$TAG" --dart-define=WP_BUILD_DATE="$(date -u +%Y-%m-%d)" \
+            --dart-define=WP_GIT_COMMIT="$(git rev-parse --short HEAD)"
           dart run tool/stamp_sw.dart build/web
       - name: Check and pack (#139/AK2, AK3, AK4)
         run: tools/package.sh web "$TAG" dist

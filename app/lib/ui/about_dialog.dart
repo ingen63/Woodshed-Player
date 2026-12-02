@@ -31,6 +31,8 @@ Future<void> showAbout(BuildContext context, FilePlatform files) async {
         ),
         if (build.date != null)
           Text(l.aboutBuildDate(build.date!), key: const Key('aboutBuildDate')),
+        if (build.commit != null)
+          Text(l.aboutCommit(build.commit!), key: const Key('aboutCommit')),
         const SizedBox(height: 12),
         link(const Key('aboutPrivacy'), l.privacyPolicy, privacyUrl),
         link(const Key('aboutTerms'), l.termsOfUse, termsUrl),

@@ -180,10 +180,16 @@ class WebFilePlatform implements FilePlatform {
   @override
   void showWindowAppearance(Appearance a) {}
 
-  /// In the browser from `--dart-define=WP_GIT_TAG=… --dart-define=WP_BUILD_DATE=YYYY-MM-DD` (#50/AK6).
+  /// In the browser from `--dart-define=WP_GIT_TAG=… --dart-define=WP_BUILD_DATE=YYYY-MM-DD
+  /// --dart-define=WP_GIT_COMMIT=…` (#50/AK6).
   @override
   Future<BuildInfo> buildInfo() async => BuildInfo.parse(
     const String.fromEnvironment('WP_GIT_TAG'),
     const String.fromEnvironment('WP_BUILD_DATE'),
+    const String.fromEnvironment('WP_GIT_COMMIT'),
   );
+
+  /// The tab title comes from MaterialApp (AppController.windowTitle).
+  @override
+  void showWindowTitle(String title) {}
 }

@@ -476,6 +476,15 @@
       }
     }
   },
+  "aboutCommit": "Commit {commit}",
+  "@aboutCommit": {
+    "description": "About dialog: short hash of the built Git commit, with + if the working tree had changes.",
+    "placeholders": {
+      "commit": {
+        "type": "String"
+      }
+    }
+  },
   "aboutNoTag": "No tag",
   "@aboutNoTag": {
     "description": "About dialog (#50): the build has no Git tag."

@@ -432,6 +432,8 @@ class PseudoLocalizations extends AppLocalizationsEn {
   @override
   String aboutTag(String tag) => pseudo(super.aboutTag(tag));
   @override
+  String aboutCommit(String commit) => pseudo(super.aboutCommit(commit));
+  @override
   String get aboutNoTag => pseudo(super.aboutNoTag);
   @override
   String aboutBuildDate(DateTime date) => pseudo(super.aboutBuildDate(date));

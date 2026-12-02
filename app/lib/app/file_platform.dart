@@ -107,9 +107,9 @@ abstract class FileStore {
   Future<bool?> requestPersistence() async => null;
 }
 
-/// Git tag and build date of this build (#50/AK6), stamped in at build time.
+/// Git tag, build date and commit of this build (#50/AK6), stamped in at build time.
 class BuildInfo {
-  const BuildInfo({this.tag, this.date});
+  const BuildInfo({this.tag, this.date, this.commit});
 
   /// Latest Git tag; null if the build had none.
   final String? tag;
@@ -117,12 +117,38 @@ class BuildInfo {
   /// Build date (UTC day); null if unknown.
   final DateTime? date;
 
+  /// Short hash of the built commit, with «+» if the working tree had changes; null if unknown.
+  final String? commit;
+
   /// From the strings the build wrote (empty means unknown); the date as YYYY-MM-DD.
-  factory BuildInfo.parse(String? tag, String? date) => BuildInfo(
-    tag: (tag ?? '').trim().isEmpty ? null : tag!.trim(),
-    date: DateTime.tryParse((date ?? '').trim()),
-  );
+  factory BuildInfo.parse(String? tag, String? date, [String? commit]) =>
+      BuildInfo(
+        tag: _known(tag),
+        date: DateTime.tryParse((date ?? '').trim()),
+        commit: _known(commit),
+      );
+
+  static String? _known(String? s) =>
+      (s ?? '').trim().isEmpty ? null : s!.trim();
+
+  /// Title of the window (browser: of the tab), e.g. «Woodshed Player 1.0.1 · 2026-12-02 ·
+  /// 68a619b»; unknown values are left out with their separator.
+  String windowTitle(String version) {
+    final d = date;
+    final parts = [
+      if (d != null)
+        '${d.year.toString().padLeft(4, '0')}-'
+            '${d.month.toString().padLeft(2, '0')}-'
+            '${d.day.toString().padLeft(2, '0')}',
+      ?commit,
+    ];
+    final head = version.isEmpty ? appName : '$appName $version';
+    return [head, ...parts].join(' · ');
+  }
 }
+
+/// Name of the app in the window title; a product name, not translated.
+const appName = 'Woodshed Player';
 
 abstract class FilePlatform {
   /// Audiodateien wählen (mehrere). Leer bei Abbruch.
@@ -151,8 +177,12 @@ abstract class FilePlatform {
   /// Files are dragged over the window or dropped on it (macOS, web; #22, #121).
   set onFileDrag(void Function(FileDragEvent event)? handler);
 
-  /// Git tag and build date of this build (#50/AK6).
+  /// Git tag, build date and commit of this build (#50/AK6).
   Future<BuildInfo> buildInfo();
+
+  /// Shows [title] in the title bar of the window (macOS, Windows, Linux); no-op in the browser,
+  /// where the tab title comes from MaterialApp.
+  void showWindowTitle(String title);
 
   /// Opens [url] in the system browser (#50/AK6); the app itself loads nothing from the network.
   Future<void> openUrl(String url);
@@ -242,10 +272,18 @@ class ChannelFilePlatform implements FilePlatform {
   }
 
   @override
+  void showWindowTitle(String title) =>
+      _channel.invokeMethod<void>('windowTitle', title).catchError((_) {});
+
+  @override
   Future<BuildInfo> buildInfo() async {
     try {
       final m = await _channel.invokeMapMethod<String, Object?>('buildInfo');
-      return BuildInfo.parse(m?['tag'] as String?, m?['date'] as String?);
+      return BuildInfo.parse(
+        m?['tag'] as String?,
+        m?['date'] as String?,
+        m?['commit'] as String?,
+      );
     } catch (_) {
       return const BuildInfo();
     }

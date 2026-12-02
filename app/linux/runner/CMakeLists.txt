@@ -29,7 +29,17 @@ execute_process(COMMAND git describe --tags --abbrev=0
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE WP_GIT_TAG
   OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 string(TIMESTAMP WP_BUILD_DATE "%Y-%m-%d" UTC)
-add_definitions(-DWP_GIT_TAG="${WP_GIT_TAG}" -DWP_BUILD_DATE="${WP_BUILD_DATE}")
+# Short hash of HEAD for the window title, with «+» if tracked files had changes
+execute_process(COMMAND git rev-parse --short HEAD
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE WP_GIT_COMMIT
+  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git diff --quiet HEAD --
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" RESULT_VARIABLE WP_GIT_DIRTY ERROR_QUIET)
+if(WP_GIT_COMMIT AND NOT WP_GIT_DIRTY EQUAL 0)
+  string(APPEND WP_GIT_COMMIT "+")
+endif()
+add_definitions(-DWP_GIT_TAG="${WP_GIT_TAG}" -DWP_BUILD_DATE="${WP_BUILD_DATE}"
+  -DWP_GIT_COMMIT="${WP_GIT_COMMIT}")
 
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)

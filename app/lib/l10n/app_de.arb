@@ -198,6 +198,7 @@
   "termsOfUse": "Nutzungsbedingungen",
   "sourceCode": "Quelltext",
   "aboutTag": "Tag {tag}",
+  "aboutCommit": "Commit {commit}",
   "aboutNoTag": "Ohne Tag",
   "aboutBuildDate": "Gebaut am {date}",
   "onlyInCloud": "Nur in der Cloud",

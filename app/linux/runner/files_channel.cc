@@ -109,7 +109,13 @@ FlMethodResponse* handle(FlMethodCall* call) {
     g_autoptr(FlValue) info = fl_value_new_map();
     fl_value_set_string_take(info, "tag", fl_value_new_string(WP_GIT_TAG));
     fl_value_set_string_take(info, "date", fl_value_new_string(WP_BUILD_DATE));
+    fl_value_set_string_take(info, "commit", fl_value_new_string(WP_GIT_COMMIT));
     return FL_METHOD_RESPONSE(fl_method_success_response_new(info));
+  }
+  if (strcmp(method, "windowTitle") == 0) {
+    // Version, build date and commit in the title bar, to tell builds apart.
+    if (text != nullptr && parent_window != nullptr) gtk_window_set_title(parent_window, text);
+    return FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   }
   if (strcmp(method, "keepAwake") == 0 || strcmp(method, "windowAppearance") == 0 ||
       strcmp(method, "localizeMenuBar") == 0) {

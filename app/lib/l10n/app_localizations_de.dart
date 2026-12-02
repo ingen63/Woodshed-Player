@@ -758,6 +758,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String aboutCommit(String commit) {
+    return 'Commit $commit';
+  }
+
+  @override
   String get aboutNoTag => 'Ohne Tag';
 
   @override

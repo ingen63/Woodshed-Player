@@ -1286,6 +1286,12 @@ abstract class AppLocalizations {
   /// **'Tag {tag}'**
   String aboutTag(String tag);
 
+  /// About dialog: short hash of the built Git commit, with + if the working tree had changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit {commit}'**
+  String aboutCommit(String commit);
+
   /// About dialog (#50): the build has no Git tag.
   ///
   /// In en, this message translates to:
