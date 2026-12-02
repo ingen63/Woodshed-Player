@@ -301,7 +301,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 
 | Schritt | Issue | Stand | Datum |
 |---|---|---|---|
-| M0 Inventar | #167 | in Arbeit | 02.12.2026 |
+| M0 Inventar | #167 | erledigt | 02.12.2026 |
 | M1 Machbarkeit | #168 | offen |  |
 | M2 Gerüst | #169 | offen |  |
 | M3 audio-web | #170 | offen |  |
