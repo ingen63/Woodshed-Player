@@ -3,6 +3,8 @@
 export type {
   Appearance,
   BuildInfo,
+  CommandConnections,
+  CommandEvents,
   ExportFolder,
   FileDragEvent,
   FileStore,
@@ -31,5 +33,6 @@ export { TauriFileStore } from './tauri/tauri-file-store.ts';
 export { TauriSecretStore } from './tauri/tauri-secret-store.ts';
 export { TauriPlatform } from './tauri/tauri-platform.ts';
 export { TauriExportFolder } from './tauri/tauri-export-folder.ts';
+export { CLI_EVENTS, TauriCommandConnections } from './tauri/tauri-command-connections.ts';
 
 export const packageName = '@woodshed/platform';

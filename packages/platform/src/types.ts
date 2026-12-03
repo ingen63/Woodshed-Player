@@ -124,6 +124,25 @@ export interface ExportFolder {
   remove(path: string): Promise<void>;
 }
 
+/** #140: what the connections of the command line tell the app (src-tauri/src/cli.rs); one connection per call. */
+export interface CommandEvents {
+  open(id: number): void;
+  /** One line from the program, without the newline. */
+  line(id: number, text: string): void;
+  /** The program went away (or closed its side). */
+  closed(id: number): void;
+}
+
+/** #140: the local socket of the command line in the desktop app (macOS and Linux). */
+export interface CommandConnections {
+  /** Starts listening once `events` hear; false if the socket cannot be opened (the app works without it). */
+  listen(events: CommandEvents): Promise<boolean>;
+  /** One line to the program, without the newline. */
+  write(id: number, text: string): Promise<void>;
+  /** Ends the connection. */
+  close(id: number): Promise<void>;
+}
+
 /** The items of the macOS menu bar that the app handles itself (About, Help, Keyboard Shortcuts). */
 export type MenuCommand = 'about' | 'help' | 'shortcuts';
 

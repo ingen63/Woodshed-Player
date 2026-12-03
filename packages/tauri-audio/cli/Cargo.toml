@@ -1,0 +1,18 @@
+[package]
+name = "woodshed-cli"
+description = "Command line of Woodshed Player (#140), its own program beside the app (docs/UMBAUPLAN-TAURI.md, BP7)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "woodshed-player"
+path = "src/main.rs"
+
+# #176 (BP1): builds wp_cli of packages/audio-core with its own CMake, as the plugin tauri-audio builds wp_core.
+[build-dependencies]
+cmake = { workspace = true }
+
+[lints]
+workspace = true

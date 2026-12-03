@@ -1,13 +1,15 @@
 // #176 (M9): the app with its real platform, as createAppController of app/lib/app/platform_web.dart (browser: WASM
 // core in the AudioWorklet, library in the OPFS) and platform_native.dart (Tauri: the native core over the plugin
-// `audio`, library in the app folder). The command line joins in a later part of M9.
+// `audio`, library in the app folder). The command line (#140) and the smoke test (#13/AK5) only in Tauri.
 import { RECORDINGS_FOLDER, WebAudioCore, WebRecorder } from '@woodshed/audio-web';
+import { resolveLocale, translator } from '@woodshed/i18n';
 import {
   BrowserPlatform,
   OpfsFileStore,
   type Platform,
   tauriIpc,
   tauriListen,
+  TauriCommandConnections,
   TauriExportFolder,
   TauriFileStore,
   TauriPlatform,
@@ -18,11 +20,14 @@ import {
 import { Library } from '@woodshed/storage';
 import { mp3Available, TauriAudioCore, tauriIpc as audioIpc, tauriMp3Encode } from '@woodshed/tauri-audio';
 import { AppController, noSync } from '../lib/app/app-controller.ts';
+import { CommandHandler } from '../lib/app/command-line.ts';
+import { CommandServer } from '../lib/app/command-server.ts';
 import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
 import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
 import { MediaSessionLink } from '../lib/app/media-session-link.ts';
 import { Mp3Exporter } from '../lib/app/mp3-exporter.ts';
 import type { Recordings } from '../lib/app/recordings.ts';
+import { smokeRun } from '../lib/app/smoke.ts';
 import { createWebRecording } from '../lib/app/web-recording.ts';
 import { WakeLockLink } from '../lib/app/wake-lock-link.ts';
 import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
@@ -107,11 +112,17 @@ export async function bootBrowser(): Promise<Booted> {
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
 export async function bootTauri(): Promise<Booted> {
   const ipc = tauriIpc();
-  const files = new TauriPlatform(ipc, buildInfo(), {
-    mac: navigator.userAgent.includes('Mac'),
-    listen: tauriListen(),
-    pixelRatio: () => devicePixelRatio,
-  });
+  const listen = tauriListen();
+  const mac = navigator.userAgent.includes('Mac');
+  const files = new TauriPlatform(ipc, buildInfo(), { mac, listen, pixelRatio: () => devicePixelRatio });
+  // #13/AK5: WP_SMOKE (tools/smoke_app.sh): the app on a temporary library with a sine file of its own
+  let smoke: string | null = null;
+  let smokeFailure: string | null = null;
+  try {
+    smoke = (await ipc.invoke('smoke_file')) as string | null;
+  } catch (e) {
+    smokeFailure = String(e);
+  }
   const store = await TauriFileStore.open(ipc);
   const audio = audioIpc();
   const core = await TauriAudioCore.create(audio);
@@ -121,7 +132,6 @@ export async function bootTauri(): Promise<Booted> {
   });
   const metronome = new MetronomeController(core.metronome, { store: new LibrarySettingsStore(library) });
   const player = new PlayerService(core);
-  const mac = navigator.userAgent.includes('Mac');
   // #141: the export only on the Mac and only with the encoder (LAME) in the app; the sync joins in M10
   const exporter =
     mac && (await mp3Available(audio))
@@ -146,5 +156,21 @@ export async function bootTauri(): Promise<Booted> {
       },
     },
   });
+  if (smoke !== null || smokeFailure !== null) {
+    const failure =
+      smokeFailure ?? (await smokeRun(controller, smoke as string).catch((e: unknown) => `exception: ${String(e)}`));
+    void ipc.invoke('smoke_done', { failure: failure ?? '' });
+  } else {
+    // #140: the command line (macOS, Linux; Windows and Linux only play, as the Flutter app); texts of a recording in
+    // the language of the system
+    void CommandServer.start(
+      new TauriCommandConnections(ipc, listen),
+      new CommandHandler({
+        app: controller,
+        recording: mac ? recording : null,
+        texts: () => translator(resolveLocale(navigator.languages)),
+      }),
+    );
+  }
   return { controller, hint: 'desktop', cacheControls: false, installHint: false, recording, practiceRecording };
 }

@@ -3,11 +3,14 @@
 //! `desktop`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg_attr(not(unix), path = "cli_none.rs")]
+mod cli;
 mod desktop;
 mod export;
 mod files;
 mod platform;
 mod secrets;
+mod smoke;
 
 /// Configuration and assets of the app; generated once (the macro embeds symbols that may exist only once).
 fn context() -> tauri::Context<tauri::Wry> {
@@ -16,14 +19,23 @@ fn context() -> tauri::Context<tauri::Wry> {
 
 fn main() {
     use platform::*;
-    tauri::Builder::default()
+    // #13/AK5: the smoke test runs beside a running app, on a library of its own
+    let smoke = smoke::Smoke::from_env();
+    let support = smoke.as_ref().map(smoke::Smoke::support);
+    let wav = smoke.as_ref().and_then(|s| s.wav.clone());
+    let mut builder = tauri::Builder::default();
+    if smoke.is_none() {
         // first, so a second start ends before it sets anything up
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             desktop::focus_main(app)
-        }))
+        }));
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_audio::init())
-        .setup(|app| Ok(platform::manage(app.handle())?))
+        .manage(smoke)
+        .manage(std::sync::Arc::new(cli::Connections::default()))
+        .setup(move |app| Ok(platform::manage(app.handle(), support.clone(), wav.clone())?))
         .on_menu_event(|app, event| desktop::on_menu(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             // #22, #121: dropped files may be read like picked ones (BP4); the page hears the drop itself
@@ -56,6 +68,11 @@ fn main() {
             export::export_read,
             export::export_write,
             export::export_remove,
+            cli::cli_listen,
+            cli::cli_write,
+            cli::cli_close,
+            smoke::smoke_file,
+            smoke::smoke_done,
         ])
         .run(context())
         .expect("Tauri could not start the app");

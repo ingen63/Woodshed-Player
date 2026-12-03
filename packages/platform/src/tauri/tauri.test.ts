@@ -10,6 +10,7 @@ import { TauriFileStore } from './tauri-file-store.ts';
 import { audioPaths, AUDIO_EXTENSIONS, DRAG_EVENTS, MENU_EVENT, TauriPlatform } from './tauri-platform.ts';
 import { TauriSecretStore } from './tauri-secret-store.ts';
 import { TauriExportFolder } from './tauri-export-folder.ts';
+import { CLI_EVENTS, TauriCommandConnections } from './tauri-command-connections.ts';
 
 const found = (bytes: Uint8Array | null | undefined) => {
   const out = new Uint8Array((bytes?.length ?? 0) + 1);
@@ -537,5 +538,71 @@ describe('#141 the folder of an export', () => {
     await expect(f.list('/elsewhere')).rejects.toBe('not a folder picked for the export');
     await expect(f.read('/out/x')).rejects.toBe('missing');
     expect(ipc.calls.find((c) => c[0] === 'export_remove')?.[1]).toEqual({ path: '/out/Übung – 1.mp3' });
+  });
+});
+
+describe('#140 the connections of the command line', () => {
+  class FakeCli implements Ipc {
+    readonly calls: [string, unknown][] = [];
+    listening: unknown = true;
+    fail = false;
+    async invoke(cmd: string, args?: InvokeArgs): Promise<unknown> {
+      this.calls.push([cmd, args]);
+      if (this.fail) throw new Error('gone');
+      return cmd === 'cli_listen' ? this.listening : null;
+    }
+  }
+
+  it('hears the events before the app listens, then passes open, lines and the end on', async () => {
+    expect(CLI_EVENTS).toEqual({ open: 'cli-open', line: 'cli-line', closed: 'cli-closed' });
+    const events = new FakeEvents();
+    const ipc = new FakeCli();
+    let heardBeforeListen = -1;
+    const listen: Listen = (e, h) => {
+      const r = events.listen(e, h);
+      heardBeforeListen = ipc.calls.length;
+      return r;
+    };
+    const seen: string[] = [];
+    const c = new TauriCommandConnections(ipc, listen);
+    expect(
+      await c.listen({
+        open: (id) => seen.push(`open ${String(id)}`),
+        line: (id, text) => seen.push(`line ${String(id)} ${text}`),
+        closed: (id) => seen.push(`closed ${String(id)}`),
+      }),
+    ).toBe(true);
+    expect(heardBeforeListen).toBe(0);
+    expect(ipc.calls).toEqual([['cli_listen', undefined]]);
+    events.emit(CLI_EVENTS.open, 3);
+    events.emit(CLI_EVENTS.open, '4');
+    events.emit(CLI_EVENTS.line, { id: 3, text: '{"version":1}' });
+    events.emit(CLI_EVENTS.line, { id: '3', text: 'x' });
+    events.emit(CLI_EVENTS.line, { id: 3, text: 4 });
+    events.emit(CLI_EVENTS.line, null);
+    events.emit(CLI_EVENTS.closed, 3);
+    events.emit(CLI_EVENTS.closed, null);
+    expect(seen).toEqual(['open 3', 'line 3 {"version":1}', 'closed 3']);
+    await c.write(3, 'exit 0');
+    await c.close(3);
+    expect(ipc.calls.slice(1)).toEqual([
+      ['cli_write', { id: 3, text: 'exit 0' }],
+      ['cli_close', { id: 3 }],
+    ]);
+  });
+
+  it('no socket, or an app without the command line: not listening; a program gone is no error', async () => {
+    const events = new FakeEvents();
+    const quiet = { open: () => undefined, line: () => undefined, closed: () => undefined };
+    const ipc = new FakeCli();
+    ipc.listening = false;
+    expect(await new TauriCommandConnections(ipc, events.listen).listen(quiet)).toBe(false);
+    ipc.listening = 'yes';
+    expect(await new TauriCommandConnections(ipc, events.listen).listen(quiet)).toBe(false);
+    ipc.fail = true;
+    const c = new TauriCommandConnections(ipc, events.listen);
+    expect(await c.listen(quiet)).toBe(false);
+    await expect(c.write(1, 'x')).resolves.toBeUndefined();
+    await expect(c.close(1)).resolves.toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@
 # lints live here. The spike of M1 (apps/spike) has its own lockfile and stays outside.
 [workspace]
 resolver = "2"
-members = ["packages/tauri-audio", "apps/woodshed/src-tauri"]
+members = ["packages/tauri-audio", "apps/woodshed/src-tauri", "packages/tauri-audio/cli"]
 exclude = ["apps/spike/src-tauri"]
 
 [workspace.package]

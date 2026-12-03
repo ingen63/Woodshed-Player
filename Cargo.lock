@@ -4769,6 +4769,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "woodshed-cli"
+version = "0.0.0"
+dependencies = [
+ "cmake",
+]
+
+[[package]]
 name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

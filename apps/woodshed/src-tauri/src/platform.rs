@@ -287,8 +287,13 @@ pub fn recording_delete(platform: State<'_, Platform>, path: String) -> Result<(
 }
 
 /// Registers the state; called in `setup`.
-pub fn manage<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let platform = Platform::new(app)?;
+/// `support` replaces the folder of the app's data and `picked` is a file that may be read (the smoke test).
+pub fn manage<R: Runtime>(app: &AppHandle<R>, support: Option<PathBuf>, picked: Option<PathBuf>) -> tauri::Result<()> {
+    let platform = match support {
+        Some(dir) => Platform::at(dir),
+        None => Platform::new(app)?,
+    };
+    platform.picked.lock().unwrap_or_else(|e| e.into_inner()).extend(picked);
     // the core writes a take into this folder; it does not make it (as the runners of the Flutter app)
     let _ = std::fs::create_dir_all(platform.recordings_dir());
     app.manage(platform);
