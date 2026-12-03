@@ -1,6 +1,7 @@
 <!-- #175: the dialogs and the menu a view opened through Overlays (showDialog, MenuAnchor). -->
 <script lang="ts">
   import { app } from '../lib/ui/app-context.ts';
+  import { heldNamesText } from '../lib/ui/messages.ts';
   import { heldDialogs, type MenuEntry, type OpenDialog } from '../lib/ui/overlays.svelte.ts';
   import AboutDialog from './AboutDialog.svelte';
   import ExportProgress from './ExportProgress.svelte';
@@ -153,6 +154,20 @@
         <div class="actions">
           <button class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
           <button class="text-button danger" data-testid="confirm" onclick={() => dlg.close(true)}>{d.action}</button>
+        </div>
+      {:else if d.kind === 'held'}
+        <h2>{l.t('heldTitle')}</h2>
+        <p>{l.t('heldText', { count: d.names.length })}</p>
+        <p data-testid="heldNames">{heldNamesText(l, d.names)}</p>
+        <p>{l.t('heldExplain')}</p>
+        <div class="actions">
+          <button class="text-button" data-testid="heldLater" onclick={() => dlg.close(null)}>
+            {l.t('heldLater')}
+          </button>
+          <button class="text-button" data-testid="heldRemove" onclick={() => dlg.close(false)}>
+            {l.t('heldRemove')}
+          </button>
+          <button class="text-button" data-testid="heldKeep" onclick={() => dlg.close(true)}>{l.t('heldKeep')}</button>
         </div>
       {:else if d.kind === 'name'}
         <h2>{d.title}</h2>

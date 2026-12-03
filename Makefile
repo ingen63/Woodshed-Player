@@ -5,7 +5,7 @@
         lint-core lint-workflows coverage coverage-run coverage-core coverage-app coverage-diff mutants \
         mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build property \
         test-ui test-web test-web-start smoke-app pseudo-l10n bench clean-tmp test-changelog package \
-        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust test-keychain mutants-ts test-e2e
+        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust test-keychain mutants-ts test-e2e test-sync-cross
 
 SHELL := /bin/bash
 # A failing build must not be hidden by `| tail` (GNU Make 3.81 on macOS has no .SHELLFLAGS).
@@ -69,12 +69,13 @@ help:
 	@echo "make test-keychain  keychain of macOS with a test service (#172/AK3)"
 	@echo "make mutants-ts     mutation tests of the TypeScript logic (Stryker, #169)"
 	@echo "make test-e2e       Playwright against the browser build of the Svelte app (#175/AK4)"
+	@echo "make test-sync-cross cross test of the sync: Flutter app and new app on one in-memory cloud (#177/AK2)"
 	@echo "make report         overview page of the test quality: local/test-quality/report/index.html"
 
 # ---- Tests ----
 # #169: the TypeScript and Rust parts are part of test, lint and format-check; CI runs them in its own job «ts»
 # and leaves them out elsewhere (empty LINT_TS, FORMAT_CHECK_TS in the environment).
-TEST_TS         ?= test-ts test-rust
+TEST_TS         ?= test-ts test-rust test-sync-cross
 LINT_TS         ?= lint-ts lint-rust
 FORMAT_CHECK_TS ?= format-check-ts
 
@@ -159,6 +160,10 @@ ts-deps:
 # Vitest over all projects of the workspace (vitest.config.ts).
 test-ts: ts-deps
 	pnpm exec vitest run --silent
+
+# #177/AK2: the Flutter app and the new app take turns on the same in-memory cloud and end with the same library.
+test-sync-cross: ts-deps
+	tools/sync_cross_test.sh
 
 # ESLint with the architecture rules R-A1, R-A2, R-A4 and their negative tests, tsc/svelte-check per package,
 # and R-A2 (Rust), R-A3 and R-A5 (tools/architecture_check.py; its tests run in test-tools).

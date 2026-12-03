@@ -239,13 +239,12 @@
     );
   }
 
+  // #107: «Later» or closing leaves them held, and the hint stays
   async function held(): Promise<void> {
-    const keep = await overlays.confirm(
-      l.t('heldTitle'),
-      `${l.t('heldText', { count: v.held.length })}\n\n${l.t('heldExplain')}`,
-      l.t('heldKeep'),
-    );
-    if (keep) await lib.keepHeld();
+    if (v.held.length === 0) return;
+    const keep = await overlays.askHeld(v.held);
+    if (keep === true) await lib.keepHeld();
+    else if (keep === false) await lib.removeHeld();
   }
 </script>
 

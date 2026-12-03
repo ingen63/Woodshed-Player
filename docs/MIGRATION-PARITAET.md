@@ -12,10 +12,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 - Status «entfällt (#117)»: 2
 - Status «entfällt (E3)»: 8
 - Status «entfällt (verworfen)»: 31
-- Status «neu geprüft»: 269
-- Status «offen»: 235
+- Status «neu geprüft»: 327
+- Status «offen»: 175
 - Status «ohne Test»: 331
-- Status «von Hand geprüft»: 6
+- Status «von Hand geprüft»: 8
 
 ## Status
 
@@ -108,8 +108,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #10/AK3 | Robustheit: verfälschte library.json (Typwechsel, fehlende Felder, falsche Verweise, abge… | `app/test/property/corrupt.dart`, `app/test/property/library_files_property_test.dart`, `core/tests/player_tests.cpp` | audio-core (M2) |  | offen |
 | #10/AK4 | Fuzzing (libFuzzer) für den C++-Kern: Decoder auf rohe Bytes und eine Befehlsfolge über d… | `app/test/test_quality_workflow_test.dart`, `core/tests/engine_tests.cpp`, `core/tests/fuzz/fuzz.cmake` +4 | audio-core (M2) |  | offen |
 | #10/AK5 | Golden-Dateien: Musterdateien jeder Version von library.json (einschliesslich der Swift-A… | `app/test/golden/make_golden_v2.dart`, `app/test/golden_files_test.dart`, `app/test/migration_fixtures_test.dart` | storage (M6) | `packages/storage/src/golden-files.test.ts` | neu geprüft |
-| #10/AK6 | Abgleich (#37): Zufallstests mit ausgegebenem Startwert und einstellbarer Fallzahl erzeug… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
-| #10/AK7 | Robustheit Abgleich: verfälschte oder abgeschnittene Sync-Dateien aus der Cloud (fremde V… | `app/test/cloud_state_message_test.dart`, `app/test/property/sync_property_test.dart`, `app/test/sync_rules_test.dart` | sync (M10) |  | offen |
+| #10/AK6 | Abgleich (#37): Zufallstests mit ausgegebenem Startwert und einstellbarer Fallzahl erzeug… | `app/test/property/sync_property_test.dart` | sync (M10) | `packages/sync/src/sync-property.test.ts` | neu geprüft |
+| #10/AK7 | Robustheit Abgleich: verfälschte oder abgeschnittene Sync-Dateien aus der Cloud (fremde V… | `app/test/cloud_state_message_test.dart`, `app/test/property/sync_property_test.dart`, `app/test/sync_rules_test.dart` | sync (M10) | `packages/storage/src/library-device.test.ts`, `packages/sync/src/sync-property.test.ts`, `packages/sync/src/sync-rules.test.ts` | neu geprüft |
 | #10/AK8 | Migration idempotent: Ein zweites Nachführen einer bereits nachgeführten library.json änd… | `app/test/property/library_files_property_test.dart` | storage (M6) | `packages/storage/src/library-files-property.test.ts` | neu geprüft |
 | #10/AK9 | Das Fuzzing des Kerns läuft mit ASan und UBSan (#57). |  |  |  | ohne Test |
 | #11/AK1 | Mutationstests für den C++-Kern (z. B. Mull) und die Dart-Logik; make mutants (voll) und… | `app/test/test_quality_workflow_test.dart`, `app/tool/mutants_test.dart` | Werkzeuge und CI (M2) |  | offen |
@@ -290,13 +290,13 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #36/AK3 | Ein bestehendes library.json wird verlustfrei ins neue Format überführt, mit Sicherungsko… | `app/test/data_model_test.dart`, `app/test/file_store_test.dart`, `app/test/migration_rules_test.dart` +1 | storage (M6) | `packages/storage/src/data-model.test.ts`, `packages/storage/src/migration.test.ts`, `packages/storage/src/track.test.ts` | neu geprüft |
 | #36/AK4 | Das Format hat eine Versionsnummer; eine neuere Version wird von einer älteren App nicht… | `app/test/data_model_test.dart` | storage (M6) | `packages/storage/src/data-model.test.ts`, `packages/storage/src/trim.test.ts` | neu geprüft |
 | #36/AK5 | Geteilte und gerätelokale Einstellungen sind getrennt. | `app/test/appearance_test.dart`, `app/test/data_model_test.dart`, `app/test/support_rules_test.dart` | storage (M6) | `packages/storage/src/data-model.test.ts` | neu geprüft |
-| #37/AK1 | Zusammenführen ist unabhängig von der Eingabereihenfolge und idempotent (auch mit zufälli… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #37/AK2 | Ohne Konto gibt es keine Netzanfrage (NoSync). | `app/test/sync_app_test.dart`, `app/test/sync_test.dart`, `app/test/test_quality_workflow_test.dart` | sync (M10) |  | offen |
-| #37/AK3 | Offline-Änderungen werden in eine Warteschlange gelegt und nach einem Abbruch wiederholt. | `app/test/sync_rules_test.dart`, `app/test/sync_test.dart` | sync (M10) |  | offen |
+| #37/AK1 | Zusammenführen ist unabhängig von der Eingabereihenfolge und idempotent (auch mit zufälli… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #37/AK2 | Ohne Konto gibt es keine Netzanfrage (NoSync). | `app/test/sync_app_test.dart`, `app/test/sync_test.dart`, `app/test/test_quality_workflow_test.dart` | sync (M10) | `packages/sync/src/cloud-account.test.ts` | neu geprüft |
+| #37/AK3 | Offline-Änderungen werden in eine Warteschlange gelegt und nach einem Abbruch wiederholt. | `app/test/sync_rules_test.dart`, `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts`, `packages/sync/src/sync-mutation-cases.test.ts`, `packages/sync/src/sync-rules.test.ts` | neu geprüft |
 | #37/AK4 | Loops werden elementweise zusammengeführt, nicht als Ganzes. | `app/test/sync_test.dart`, `app/test/track_rules_test.dart` | storage (M6) | `packages/storage/src/track.test.ts` | neu geprüft |
 | #37/AK5 | Der Schalter «nicht hochladen» pro Titel und «synchronisieren» pro Ordner wirken; Metadat… | `app/test/app_controller_rules_test.dart`, `app/test/library_rules_test.dart`, `app/test/sync_app_test.dart` +2 | storage (M6) | `packages/storage/src/library-rules.test.ts` | neu geprüft |
-| #37/AK6 | Vor jedem Schreiben von state.json bleiben die letzten 5 Stände unter backup/ erhalten. | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #37/AK7 | Die Tests laufen gegen einen InMemoryProvider. | `app/test/support_rules_test.dart`, `app/test/sync_test.dart` | sync (M10) |  | offen |
+| #37/AK6 | Vor jedem Schreiben von state.json bleiben die letzten 5 Stände unter backup/ erhalten. | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #37/AK7 | Die Tests laufen gegen einen InMemoryProvider. | `app/test/support_rules_test.dart`, `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts`, `packages/sync/src/sync-mutation-cases.test.ts` | neu geprüft |
 | #38/AK1 | Je Anbieter: Anmeldung per OAuth mit PKCE (Desktop im Systembrowser, Web per Weiterleitun… |  |  |  | entfällt (verworfen) |
 | #38/AK2 | Die Zugriffsrechte sind auf den App-Ordner beschränkt (Google drive.appdata, Dropbox App-… |  |  |  | entfällt (verworfen) |
 | #38/AK3 | Grosse Dateien werden in Blöcken übertragen und nach einem Abbruch fortgesetzt. |  |  |  | entfällt (verworfen) |
@@ -305,8 +305,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #38/AK6 | Die Tests laufen mit aufgezeichneten Antworten, nie gegen echte Konten. |  |  |  | entfällt (verworfen) |
 | #39/AK1 | Manifest, Icons und Service Worker sind vorhanden; die App startet offline. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/src/sw/shell.test.ts` | neu geprüft |
 | #39/AK2 | Sperrbildschirm und Kopfhörertasten steuern Wiedergabe und Pause über die Media Session. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/src/lib/app/media-session-link.test.ts` | neu geprüft |
-| #39/AK3 | Die Cache-Obergrenze (Standard 2 GB) ist einstellbar, die ältesten Titel werden zuerst en… | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | sync (M10) |  | offen |
-| #39/AK4 | Titel nur in der Cloud sind als solche erkennbar und werden bei Bedarf geladen. | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | sync (M10) |  | offen |
+| #39/AK3 | Die Cache-Obergrenze (Standard 2 GB) ist einstellbar, die ältesten Titel werden zuerst en… | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | sync (M10) | `apps/woodshed/src/lib/app/app-controller.test.ts`, `packages/storage/src/library-device.test.ts`, `packages/storage/src/library-mutation-cases.test.ts` +1 | neu geprüft |
+| #39/AK4 | Titel nur in der Cloud sind als solche erkennbar und werden bei Bedarf geladen. | `app/test/app_controller_test.dart`, `app/test/pwa_test.dart` | sync (M10) | `apps/woodshed/src/lib/app/app-controller-rules.test.ts`, `packages/storage/src/library-device.test.ts`, `packages/storage/src/library-mutation-cases.test.ts` | neu geprüft |
 | #39/AK5 | Der Aufnahme-Knopf ist nie sichtbar. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `packages/platform/src/browser/media-session.test.ts` | neu geprüft |
 | #39/AK6 | iOS zeigt einen Hinweis «Zum Home-Bildschirm». | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `packages/platform/src/install-hint.test.ts` | neu geprüft |
 | #40/AK1 | Anbieter wählen, anmelden und abmelden. |  |  |  | entfällt (verworfen) |
@@ -388,29 +388,29 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #52/AK5 | K0: Die sieben Prüfpunkte aus docs/KONZEPT-SYNC-OHNE-REGISTRIERUNG.md haben je ein Ergebn… |  |  |  | Issue offen |
 | #52/AK6 | Die Ergebnisse stehen als Tabelle in docs/KONZEPT-SYNC.md, mit Go oder No-Go je Weg (Goog… |  |  |  | Issue offen |
 | #52/AK7 | Verwendet werden nur Testkonten und erzeugtes Testaudio. |  |  |  | Issue offen |
-| #53/AK1 | Ein Gerät schreibt nur devices/<eigene-id>.json, nie die Datei eines anderen Geräts. | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK2 | Zwei und drei Geräte ändern gleichzeitig; danach haben alle denselben Stand, unabhängig v… | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK3 | Der Abgleich funktioniert mit einem Speicher ohne bedingtes Schreiben. | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK4 | Brücke: A gleicht nur mit Quelle X ab, C nur mit B, B mit beiden; eine Änderung auf C kom… | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK5 | Eine unlesbare Gerätedatei oder Audio mit falschem Hash erzeugt keinen Fehler und wird sp… | `app/test/property/sync_property_test.dart`, `app/test/sync_devices_test.dart`, `app/test/sync_rules_test.dart` | sync (M10) |  | offen |
-| #53/AK6 | Eine Konfliktkopie einer Gerätedatei wird gelesen, zusammengeführt und entfernt. | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK7 | Die letzten 5 eigenen Stände liegen unter backup/<geraet-id>/. | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #53/AK8 | Eine Gerätedatei, die 180 Tage nicht geschrieben wurde, wird ohne Datenverlust entfernt. | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK9 | format.json mit höherer Version: kein Schreiben, Meldung «App aktualisieren». Fremde Bibl… | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #53/AK10 | Ohne gewählten Abgleich bleibt es bei NoSync (Tests aus #37 weiterhin grün). | `app/test/sync_devices_test.dart` | sync (M10) |  | offen |
-| #54/AK1 | Anmeldung per OAuth mit PKCE: Desktop im Systembrowser mit dauerhafter Anmeldung (Token i… | `app/test/app_start_test.dart`, `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart` +2 | sync (M10) |  | offen |
-| #54/AK2 | Das erste Gerät legt den Ordner WoodshedPlayer an; ein weiteres Gerät mit demselben Konto… | `app/test/google_drive_test.dart` | sync (M10) |  | offen |
-| #54/AK3 | Auflisten, Lesen, Schreiben, Löschen und Kontingent funktionieren mit dem Layout aus #53… | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` | sync (M10) |  | offen |
-| #54/AK4 | Grosse Dateien werden in Blöcken hochgeladen und nach einem Abbruch fortgesetzt. | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart` | sync (M10) |  | offen |
-| #54/AK5 | Ein abgelaufenes Token wird still erneuert; gelingt das nicht, erscheint ein Hinweis zur… | `app/test/app_start_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` +1 | sync (M10) |  | offen |
-| #54/AK6 | Ohne gewählten Abgleich entsteht keine Verbindung zu Google (Test). | `app/test/google_drive_test.dart`, `app/test/sync_app_test.dart` | sync (M10) |  | offen |
+| #53/AK1 | Ein Gerät schreibt nur devices/<eigene-id>.json, nie die Datei eines anderen Geräts. | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts` | neu geprüft |
+| #53/AK2 | Zwei und drei Geräte ändern gleichzeitig; danach haben alle denselben Stand, unabhängig v… | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts` | neu geprüft |
+| #53/AK3 | Der Abgleich funktioniert mit einem Speicher ohne bedingtes Schreiben. | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts` | neu geprüft |
+| #53/AK4 | Brücke: A gleicht nur mit Quelle X ab, C nur mit B, B mit beiden; eine Änderung auf C kom… | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts`, `packages/sync/src/sync-mutation-cases.test.ts` | neu geprüft |
+| #53/AK5 | Eine unlesbare Gerätedatei oder Audio mit falschem Hash erzeugt keinen Fehler und wird sp… | `app/test/property/sync_property_test.dart`, `app/test/sync_devices_test.dart`, `app/test/sync_rules_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts`, `packages/sync/src/sync-property.test.ts`, `packages/sync/src/sync-rules.test.ts` | neu geprüft |
+| #53/AK6 | Eine Konfliktkopie einer Gerätedatei wird gelesen, zusammengeführt und entfernt. | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts`, `packages/sync/src/sync-mutation-cases.test.ts` | neu geprüft |
+| #53/AK7 | Die letzten 5 eigenen Stände liegen unter backup/<geraet-id>/. | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #53/AK8 | Eine Gerätedatei, die 180 Tage nicht geschrieben wurde, wird ohne Datenverlust entfernt. | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts` | neu geprüft |
+| #53/AK9 | format.json mit höherer Version: kein Schreiben, Meldung «App aktualisieren». Fremde Bibl… | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/sync-devices.test.ts`, `packages/sync/src/sync-mutation-cases.test.ts` | neu geprüft |
+| #53/AK10 | Ohne gewählten Abgleich bleibt es bei NoSync (Tests aus #37 weiterhin grün). | `app/test/sync_devices_test.dart` | sync (M10) | `packages/sync/src/cloud-account.test.ts`, `packages/sync/src/sync-devices.test.ts` | neu geprüft |
+| #54/AK1 | Anmeldung per OAuth mit PKCE: Desktop im Systembrowser mit dauerhafter Anmeldung (Token i… | `app/test/app_start_test.dart`, `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart` +2 | sync (M10) | `apps/woodshed/src-tauri/src/loopback.rs`, `apps/woodshed/src-tauri/src/web_auth.rs`, `packages/platform/src/browser/idb-secret-store.test.ts` +4 | neu geprüft |
+| #54/AK2 | Das erste Gerät legt den Ordner WoodshedPlayer an; ein weiteres Gerät mit demselben Konto… | `app/test/google_drive_test.dart` | sync (M10) | `packages/sync/src/google/google-drive-provider.test.ts`, `packages/sync/src/google/google-sync.test.ts` | neu geprüft |
+| #54/AK3 | Auflisten, Lesen, Schreiben, Löschen und Kontingent funktionieren mit dem Layout aus #53… | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` | sync (M10) | `packages/sync/src/google/google-drive-provider.test.ts`, `packages/sync/src/google/google-sync.test.ts` | neu geprüft |
+| #54/AK4 | Grosse Dateien werden in Blöcken hochgeladen und nach einem Abbruch fortgesetzt. | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart` | sync (M10) | `packages/sync/src/google/google-drive-provider.test.ts` | neu geprüft |
+| #54/AK5 | Ein abgelaufenes Token wird still erneuert; gelingt das nicht, erscheint ein Hinweis zur… | `app/test/app_start_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` +1 | sync (M10) | `apps/woodshed/src/lib/app/app-controller-rules.test.ts`, `apps/woodshed/src/lib/app/app-controller.test.ts`, `packages/sync/src/google/google-auth-desktop.test.ts` +3 | neu geprüft |
+| #54/AK6 | Ohne gewählten Abgleich entsteht keine Verbindung zu Google (Test). | `app/test/google_drive_test.dart`, `app/test/sync_app_test.dart` | sync (M10) | `packages/sync/src/google/google-sync.test.ts` | neu geprüft |
 | #54/AK7 | Oberfläche: In den Einstellungen lässt sich Google Drive wählen, anmelden und abmelden. | `app/test/device_settings_test.dart`, `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | storage (M6) | `packages/storage/src/device-settings.test.ts` | neu geprüft |
-| #54/AK8 | Oberfläche: Anzeige von Status, letztem Abgleich je Gerät und Fehlern; Knopf «Jetzt abgle… | `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
-| #54/AK9 | Oberfläche: Ein Sicherungsstand lässt sich wiederherstellen. | `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
-| #54/AK10 | Oberfläche: Beim ersten Anmelden auf dem Desktop gibt es eine Auswahl der zu synchronisie… | `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
-| #54/AK11 | Abmelden entfernt die Tokens, lässt alle lokalen Daten stehen und beendet jeden Netzverke… | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` +1 | sync (M10) |  | offen |
-| #54/AK12 | Alle neuen Texte stehen in allen ARB-Dateien. | `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
-| #54/AK13 | Die Tests laufen mit aufgezeichneten Antworten, nie gegen echte Konten. | `app/test/google_drive_test.dart`, `app/test/google_fakes.dart` | sync (M10) |  | offen |
+| #54/AK8 | Oberfläche: Anzeige von Status, letztem Abgleich je Gerät und Fehlern; Knopf «Jetzt abgle… | `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) | `apps/woodshed/src/lib/ui/sync-settings.test.ts`, `packages/sync/src/cloud-account.test.ts`, `packages/sync/src/google/google-sync.test.ts` | neu geprüft |
+| #54/AK9 | Oberfläche: Ein Sicherungsstand lässt sich wiederherstellen. | `app/test/google_drive_details_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) | `packages/storage/src/library-device.test.ts`, `packages/storage/src/library-mutation-cases.test.ts`, `packages/sync/src/cloud-account.test.ts` +1 | neu geprüft |
+| #54/AK10 | Oberfläche: Beim ersten Anmelden auf dem Desktop gibt es eine Auswahl der zu synchronisie… | `app/test/sync_settings_test.dart` | sync (M10) | `apps/woodshed/src/lib/ui/sync-settings.test.ts`, `packages/storage/src/library-device.test.ts`, `packages/sync/src/cloud-account.test.ts` | neu geprüft |
+| #54/AK11 | Abmelden entfernt die Tokens, lässt alle lokalen Daten stehen und beendet jeden Netzverke… | `app/test/google_drive_details_test.dart`, `app/test/google_drive_test.dart`, `app/test/http_transport_io_test.dart` +1 | sync (M10) | `packages/sync/src/cloud-account.test.ts`, `packages/sync/src/google/google-auth-desktop.test.ts`, `packages/sync/src/google/google-auth-web.test.ts` +2 | neu geprüft |
+| #54/AK12 | Alle neuen Texte stehen in allen ARB-Dateien. | `app/test/sync_settings_test.dart` | sync (M10) | `packages/i18n/src/l10n.test.ts` (jeder Schlüssel in jeder Sprache) | neu geprüft |
+| #54/AK13 | Die Tests laufen mit aufgezeichneten Antworten, nie gegen echte Konten. | `app/test/google_drive_test.dart`, `app/test/google_fakes.dart` | sync (M10) | `packages/sync/src/google/google-sync.test.ts`, `packages/sync/src/google/http-transport.test.ts` | neu geprüft |
 | #55/AK1 | Anmeldung per OAuth mit PKCE: Desktop im Systembrowser mit dauerhafter Anmeldung, Web per… |  |  |  | entfällt (verworfen) |
 | #55/AK2 | Auflisten, Lesen, Schreiben, Löschen und Kontingent funktionieren mit dem Layout aus #53. |  |  |  | entfällt (verworfen) |
 | #55/AK3 | Grosse Dateien werden über Upload-Sitzungen übertragen und nach einem Abbruch fortgesetzt. |  |  |  | entfällt (verworfen) |
@@ -574,7 +574,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #91/AK2 | Ein beschädigter letzter Block in FLAC verwirft die aus früheren Blöcken gelesenen Felder… | `app/test/metadata_test.dart` | storage (M6) | `packages/storage/src/metadata.test.ts` | neu geprüft |
 | #91/AK3 | Je Fall ein Regressionstest in app/test/metadata_test.dart; der Fund steht in docs/TESTS.… |  |  |  | ohne Test |
 | #91/AK4 | Die Ausschlüsse zu diesen Stellen in tools/mutants-exclude.txt sind überprüft (entfernt o… |  |  |  | ohne Test |
-| #92/AK1 | Der Test wartet auf Zustände oder läuft mit einer Testuhr (z. B. testWidgets), nie eine f… | `app/test/sync_test.dart` | sync (M10) |  | offen |
+| #92/AK1 | Der Test wartet auf Zustände oder läuft mit einer Testuhr (z. B. testWidgets), nie eine f… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
 | #92/AK2 | Die übrigen Tests in sync_test.dart sind auf feste Wartezeiten durchgesehen; gefundene si… |  |  |  | ohne Test |
 | #92/AK3 | Der Test besteht wiederholt unter Last (z. B. 20 Läufe neben einem Mutationslauf). |  |  |  | ohne Test |
 | #93/AK1 | make test-wasm läuft lokal und im Workflow ohne Abbruch durch. |  |  |  | ohne Test |
@@ -603,7 +603,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #98/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem Zusammenführen ist X nicht lebe… | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
 | #98/AK3 | Dasselbe für Ordner. | `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
 | #98/AK4 | Ein erneuter Import derselben Audiodatei nach dem Horizont belebt den Titel weiterhin. | `app/test/property/sync_property_test.dart`, `app/test/stamps_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
-| #98/AK5 | Die Zufallstests des Abgleichs enthalten Zeitsprünge über 90 Tage und Geräte, die so lang… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
+| #98/AK5 | Die Zufallstests des Abgleichs enthalten Zeitsprünge über 90 Tage und Geräte, die so lang… | `app/test/property/sync_property_test.dart` | sync (M10) | `packages/sync/src/sync-property.test.ts` | neu geprüft |
 | #98/AK6 | Der Fund steht in docs/TESTS.md unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
 | #99/AK1 | Der Rauchtest mit echtem Kern (app/integration_test/app_smoke_test.dart: Start, Import ei… |  |  |  | entfällt (E3) |
 | #99/AK2 | Ein Make-Ziel startet ihn lokal (Simulator wird bei Bedarf gestartet); ohne Audiogerät gi… |  |  |  | entfällt (E3) |
@@ -627,8 +627,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #104/AK1 | Das Verhalten für Titel und Ordner eines Geräts, das zum ersten Mal abgleicht, ist festge… |  |  |  | ohne Test |
 | #104/AK2 | Unit-Test mit fester Uhr nach dem Beispiel oben: Nach dem ersten Abgleich von B ist Y auf… | `app/test/stamps_test.dart`, `app/test/sync_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
 | #104/AK3 | Dasselbe für Ordner. | `app/test/stamps_test.dart`, `app/test/sync_test.dart` | storage (M6) | `packages/storage/src/stamps.test.ts` | neu geprüft |
-| #104/AK4 | Die Tests aus #98 (#98/AK2 bis AK5) bleiben grün: Gelöschte Titel und Ordner kommen bei e… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #104/AK5 | Die Zufallstests des Abgleichs (app/test/property/sync_property_test.dart) enthalten Gerä… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
+| #104/AK4 | Die Tests aus #98 (#98/AK2 bis AK5) bleiben grün: Gelöschte Titel und Ordner kommen bei e… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #104/AK5 | Die Zufallstests des Abgleichs (app/test/property/sync_property_test.dart) enthalten Gerä… | `app/test/property/sync_property_test.dart` | sync (M10) | `packages/sync/src/sync-property.test.ts` | neu geprüft |
 | #104/AK6 | Der Fund steht in docs/TESTS.md unter «Gefundene Fehler» mit Regressionstest. |  |  |  | ohne Test |
 | #105/AK1 | Die Ursache ist mit vollständigem ASan-Bericht (Funktion, Zeile) belegt und im Issue komm… |  |  |  | ohne Test |
 | #105/AK2 | Der Fehler ist behoben; die Eingabe läuft als Regression im Fuzz-Korpus (fuzz_capi_replay… | `core/tests/capi_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
@@ -638,14 +638,14 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #106/AK1 | Die Ursache ist belegt und im Issue kommentiert (Test oder App). |  |  |  | ohne Test |
 | #106/AK2 | Ist es ein Fehler der App: Pause behält die erreichte Position, mit Regressionstest. Ist… | `app/integration_test/app_smoke_test.dart`, `app/test/player_service_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-service.test.ts` | neu geprüft |
 | #106/AK3 | Der Schritt «UI tests» und der Rauchtest der gebauten App sind in einem nächtlichen oder… |  |  |  | ohne Test |
-| #107/AK1 | Unit-Test mit fester Uhr: Gerät B hat abgeglichen, ist 91 Tage offline und importiert in… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #107/AK2 | Antwort «Behalten»: Y bleibt auf B mit Audiodatei und kommt auf A und in die Cloud. X kom… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #107/AK3 | Antwort «Entfernen»: Y ist auf B gelöscht, samt Audiodatei, wie bisher. | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #107/AK4 | Dasselbe für Ordner (behalten oder entfernen; Titel darin bleiben in jedem Fall erhalten,… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #107/AK5 | Bleibt die Frage unbeantwortet (App geschlossen, abgebrochen, Gerät wieder offline), geht… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #107/AK6 | Ein Abgleich, bei dem nichts verloren ginge, fragt nicht (kein Dialog bei gewöhnlichem Ab… | `app/test/sync_test.dart` | sync (M10) |  | offen |
-| #107/AK7 | Die Frage nennt die Zahl und die Namen der betroffenen Einträge (Mehrzahl im ICU-Format)… | `app/test/sync_app_test.dart` | sync (M10) |  | offen |
-| #107/AK8 | Die Zufallstests des Abgleichs (app/test/property/sync_property_test.dart) beantworten di… | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
+| #107/AK1 | Unit-Test mit fester Uhr: Gerät B hat abgeglichen, ist 91 Tage offline und importiert in… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #107/AK2 | Antwort «Behalten»: Y bleibt auf B mit Audiodatei und kommt auf A und in die Cloud. X kom… | `app/test/sync_test.dart` | sync (M10) | `apps/woodshed/src/lib/ui/ui-glue.test.ts`, `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #107/AK3 | Antwort «Entfernen»: Y ist auf B gelöscht, samt Audiodatei, wie bisher. | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #107/AK4 | Dasselbe für Ordner (behalten oder entfernen; Titel darin bleiben in jedem Fall erhalten,… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #107/AK5 | Bleibt die Frage unbeantwortet (App geschlossen, abgebrochen, Gerät wieder offline), geht… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #107/AK6 | Ein Abgleich, bei dem nichts verloren ginge, fragt nicht (kein Dialog bei gewöhnlichem Ab… | `app/test/sync_test.dart` | sync (M10) | `packages/sync/src/sync-engine.test.ts` | neu geprüft |
+| #107/AK7 | Die Frage nennt die Zahl und die Namen der betroffenen Einträge (Mehrzahl im ICU-Format)… | `app/test/sync_app_test.dart` | sync (M10) | `apps/woodshed/src/lib/ui/ui-texts.test.ts` | neu geprüft |
+| #107/AK8 | Die Zufallstests des Abgleichs (app/test/property/sync_property_test.dart) beantworten di… | `app/test/property/sync_property_test.dart` | sync (M10) | `packages/sync/src/sync-property.test.ts` | neu geprüft |
 | #107/AK9 | docs/PLAN-WEB-UND-SYNC.md (Abschnitt Bereinigungs-Horizont, «Folge») und README.md beschr… |  |  |  | ohne Test |
 | #108/AK1 | Jeder der 6 Mutanten wird von einem Test erkannt oder ist mit Begründung in tools/mutants… | `app/test/sync_test.dart`, `core/tests/device_tests.cpp` | audio-core (M2) |  | offen |
 | #108/AK2 | Die neuen Tests nennen dieses Issue und das Kriterium. |  |  |  | ohne Test |
@@ -661,9 +661,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #110/AK3 | Solange der Hinweis nicht geschlossen wurde, verhält er sich wie bisher (iPhone/iPad im B… | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `packages/platform/src/install-hint.test.ts` | neu geprüft |
 | #110/AK4 | Lässt sich die Wahl nicht speichern (z. B. privates Surfen), erscheint der Hinweis wie bi… | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `packages/platform/src/install-hint.test.ts`, `packages/storage/src/library-device.test.ts` | neu geprüft |
 | #110/AK5 | Desktop und die nativen Apps bleiben unverändert. | `app/test/pwa_test.dart` | apps/woodshed (UI) (M8) | `packages/platform/src/install-hint.test.ts` | neu geprüft |
-| #111/AK1 | Kein Reparatur-Dialog mehr; repairCloudState, CloudStateRepair und CloudRepairResult gibt… | `app/test/cloud_state_message_test.dart` | sync (M10) |  | offen |
-| #111/AK2 | Die Meldungen CloudStateUnreadable, Restored, Overwritten, ReadableAgain, NoBackup und Re… | `app/test/cloud_state_message_test.dart` | sync (M10) |  | offen |
-| #111/AK3 | cloudStateTooNew («App aktualisieren») bleibt und wird weiter gezeigt | `app/test/cloud_state_message_test.dart` | sync (M10) |  | offen |
+| #111/AK1 | Kein Reparatur-Dialog mehr; repairCloudState, CloudStateRepair und CloudRepairResult gibt… | `app/test/cloud_state_message_test.dart` | sync (M10) | — (im neuen Stack nie vorhanden: weder Dialog noch repairCloudState) | von Hand geprüft |
+| #111/AK2 | Die Meldungen CloudStateUnreadable, Restored, Overwritten, ReadableAgain, NoBackup und Re… | `app/test/cloud_state_message_test.dart` | sync (M10) | — (im neuen Stack nie vorhanden: keine dieser Meldungen) | von Hand geprüft |
+| #111/AK3 | cloudStateTooNew («App aktualisieren») bleibt und wird weiter gezeigt | `app/test/cloud_state_message_test.dart` | sync (M10) | `apps/woodshed/src/lib/ui/ui-texts.test.ts`, `apps/woodshed/src/lib/app/app-controller.test.ts` | neu geprüft |
 | #111/AK4 | make test und make lint grün; Tests zu #65 entfernt oder angepasst |  |  |  | ohne Test |
 | #111/AK5 | README und docs/TESTS.md nachgeführt |  |  |  | ohne Test |
 | #112/AK1 | Die Ursache ist gefunden und im Kommentar beschrieben (welcher Test oder welcher Teil hän… |  |  |  | ohne Test |
@@ -680,14 +680,14 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #113/AK7 | README (Funktionstabelle, Datenschutz) nennt die Mikrofon-Aufnahme |  |  |  | ohne Test |
 | #114/AK1 | Eine Playlist lässt sich anlegen, umbenennen und löschen; beim Löschen bleiben die Titel… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK2 | Titel lassen sich einer Playlist hinzufügen (Kontextmenü und Ziehen) und aus ihr entferne… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
-| #114/AK3 | Derselbe Titel kann in mehreren Playlists und mehrfach in einer Playlist stehen | `app/test/playlist_test.dart` | sync (M10) |  | offen |
+| #114/AK3 | Derselbe Titel kann in mehreren Playlists und mehrfach in einer Playlist stehen | `app/test/playlist_test.dart` | sync (M10) | `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK4 | Die Reihenfolge in einer Playlist lässt sich durch Ziehen ändern und bleibt nach einem Ne… | `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK5 | Wird eine Playlist abgespielt, folgt am Ende eines Titels automatisch der nächste; nach d… | `app/test/playlist_playback_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-playback.test.ts` | neu geprüft |
 | #114/AK6 | Ist bei einem Titel ein Loop aktiv, wiederholt er den Loop statt weiterzugehen | `app/test/playlist_playback_test.dart` | apps/woodshed (domain) (M6) | `apps/woodshed/src/lib/domain/player-playback.test.ts` | neu geprüft |
 | #114/AK7 | Wird ein Titel aus der Bibliothek gelöscht, verschwindet er aus allen Playlists | `app/test/playlist_test.dart`, `app/test/property/library_property_test.dart`, `app/test/property/sync_property_test.dart` | storage (M6) | `packages/storage/src/library-property.test.ts`, `packages/storage/src/playlist.test.ts` | neu geprüft |
-| #114/AK8 | Playlists stehen in library.json; geteilte Playlists werden wie Ordner zwischen Geräten a… | `app/test/playlist_test.dart` | sync (M10) |  | offen |
+| #114/AK8 | Playlists stehen in library.json; geteilte Playlists werden wie Ordner zwischen Geräten a… | `app/test/playlist_test.dart` | sync (M10) | `packages/storage/src/playlist.test.ts` | neu geprüft |
 | #114/AK9 | Je Playlist lässt sich wählen: «Auf allen Geräten» (wird mit den gekoppelten Geräten abge… | `app/test/playlist_playback_test.dart`, `app/test/playlist_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist.test.ts` | neu geprüft |
-| #114/AK10 | Eine Playlist «Nur auf diesem Gerät» erscheint auf keinem anderen Gerät; wird sie wieder… | `app/test/playlist_test.dart`, `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
+| #114/AK10 | Eine Playlist «Nur auf diesem Gerät» erscheint auf keinem anderen Gerät; wird sie wieder… | `app/test/playlist_test.dart`, `app/test/property/sync_property_test.dart` | sync (M10) | `packages/storage/src/library-mutation-cases.test.ts`, `packages/sync/src/sync-property.test.ts` | neu geprüft |
 | #114/AK11 | Die Bibliothek zeigt je Playlist, ob sie geteilt ist (Symbol Wolke bzw. Gerät) |  |  |  | ohne Test |
 | #114/AK12 | README (Funktionstabelle) beschreibt Playlists |  |  |  | ohne Test |
 | #115/AK1 | Auf Desktop, Tablet und Phone lässt sich jederzeit zwischen Player, Üben und Metronom wec… | `app/test/areas_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/e2e/parity.spec.ts` | neu geprüft |
@@ -709,10 +709,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #116/AK2 | Der Bereich zwischen den Grenzen lässt sich vor dem Kürzen probehören | `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) | `apps/woodshed/src/lib/domain/domain-rules.test.ts`, `apps/woodshed/src/lib/domain/player-playback.test.ts` | neu geprüft |
 | #116/AK3 | Vor dem Kürzen fragt die App nach, mit dem Hinweis, dass es nicht rückgängig zu machen is… | `app/test/trim_view_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/e2e/parity.spec.ts` | neu geprüft |
 | #116/AK4 | Nach dem Kürzen beginnt und endet der Titel an den gewählten Stellen (Abweichung höchsten… | `app/test/web/web_core_test.dart`, `app/test/wp_trim_ffi_test.dart`, `core/tests/reference_tests.cpp` +2 | audio-core (M2) | `packages/audio-web/src/web-audio-core.test.ts` (Web; nativ: M4) | neu geprüft |
-| #116/AK5 | Titel, Artist, Ordner, Playlists und Tempo bleiben erhalten | `app/test/trim_test.dart` | sync (M10) |  | offen |
-| #116/AK6 | Loops werden um den abgeschnittenen Anfang verschoben, sodass sie dieselbe Stelle im Stüc… | `app/test/trim_test.dart` | sync (M10) |  | offen |
+| #116/AK5 | Titel, Artist, Ordner, Playlists und Tempo bleiben erhalten | `app/test/trim_test.dart` | sync (M10) | `packages/storage/src/trim.test.ts` | neu geprüft |
+| #116/AK6 | Loops werden um den abgeschnittenen Anfang verschoben, sodass sie dieselbe Stelle im Stüc… | `app/test/trim_test.dart` | sync (M10) | `packages/storage/src/track.test.ts`, `packages/storage/src/trim.test.ts` | neu geprüft |
 | #116/AK7 | Der verbleibende Bereich muss mindestens 1 s lang sein, das Ende liegt immer nach dem Anf… | `app/test/trim_test.dart`, `app/test/trim_view_test.dart`, `app/test/wp_trim_ffi_test.dart` +2 | audio-core (M2) |  | offen |
-| #116/AK8 | Mit Abgleich erscheint auf anderen Geräten der gekürzte Titel anstelle des alten, nicht a… | `app/test/property/sync_property_test.dart`, `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | sync (M10) | `packages/audio-web/src/web-audio-core.test.ts` (nur das Kürzen im Browser; Abgleich: M10) | offen |
+| #116/AK8 | Mit Abgleich erscheint auf anderen Geräten der gekürzte Titel anstelle des alten, nicht a… | `app/test/property/sync_property_test.dart`, `app/test/trim_test.dart`, `app/test/web/web_core_test.dart` | sync (M10) | `packages/storage/src/trim.test.ts`, `packages/sync/src/sync-property.test.ts` | neu geprüft |
 | #116/AK9 | Schlägt das Kürzen fehl (z. B. kein Speicherplatz), bleibt der Titel unverändert und ein… | `app/test/fakes.dart`, `app/test/trim_test.dart`, `app/test/trim_view_test.dart` | storage (M6) | `packages/storage/src/trim.test.ts` | neu geprüft |
 | #116/AK10 | README (Funktionstabelle) beschreibt das Abschneiden |  |  |  | ohne Test |
 | #117/AK1 | app/ios/ und app/packages/wp_core/ios/ sind entfernt, ebenso der Zweig Platform.isIOS in… |  |  |  | Issue offen |
@@ -758,9 +758,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #123/AK4 | Der gerade spielende Titel bleibt erreichbar, auch wenn die Bibliothek eingeklappt ist (ü… | `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/e2e/parity.spec.ts` | neu geprüft |
 | #123/AK5 | Auf die eingeklappte Bibliothek lassen sich weiterhin Titel ziehen | `app/test/library_section_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/src/lib/ui/drop-hit.test.ts` | neu geprüft |
 | #124/AK1 | Das Kontextmenü der Playlist bietet «Sortieren nach» mit denselben Kriterien wie die Bibl… | `app/test/playlist_sort_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist-sort.test.ts` | neu geprüft |
-| #124/AK2 | Nach dem Sortieren stehen die Titel in der gewählten Reihenfolge (auch mehrfach enthalten… | `app/test/playlist_sort_test.dart` | sync (M10) |  | offen |
+| #124/AK2 | Nach dem Sortieren stehen die Titel in der gewählten Reihenfolge (auch mehrfach enthalten… | `app/test/playlist_sort_test.dart` | sync (M10) | `packages/storage/src/playlist-sort.test.ts` | neu geprüft |
 | #124/AK3 | Die Reihenfolge lässt sich danach weiter durch Ziehen ändern | `app/test/playlist_sort_test.dart`, `app/test/playlist_view_test.dart` | apps/woodshed (domain) (M6) | `packages/storage/src/playlist-sort.test.ts` | neu geprüft |
-| #124/AK4 | Eine geteilte Playlist erscheint nach dem Abgleich auf den anderen Geräten in derselben R… | `app/test/playlist_sort_test.dart` | sync (M10) |  | offen |
+| #124/AK4 | Eine geteilte Playlist erscheint nach dem Abgleich auf den anderen Geräten in derselben R… | `app/test/playlist_sort_test.dart` | sync (M10) | `packages/storage/src/playlist-sort.test.ts` | neu geprüft |
 | #124/AK5 | Spielt gerade ein Titel der Playlist, läuft er weiter; danach folgt der nächste Titel nac… | `app/test/playlist_playback_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/src/lib/app/playlist-playback.test.ts` | neu geprüft |
 | #124/AK6 | Alle neuen Texte stehen in allen ARB-Dateien |  |  |  | ohne Test |
 | #125/AK1 | Jeder bedingt laufende Test (Dart und C++) meldet beim Überspringen einen Grund in der Te… |  |  |  | ohne Test |
@@ -794,9 +794,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #130/AK3 | Eine Mindestgrösse verhindert, dass das Fenster so klein gezogen wird, dass Bedienelement… | `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/src/boot/start-appearance.test.ts` | neu geprüft |
 | #130/AK4 | Eine geänderte Fenstergrösse bleibt nach einem Neustart erhalten |  |  |  | ohne Test |
 | #130/AK5 | Ein Test prüft die drei Bereiche bei der Standardgrösse auf Überlauf | `app/test/window_size_test.dart` | apps/woodshed (UI) (M8) | `apps/woodshed/e2e/parity.spec.ts` | neu geprüft |
-| #131/AK1 | Googles Antwort im Fragment wird übernommen, auch wenn das Google-Modul erst nach dem ers… | `app/test/web/oauth_return_web_test.dart` | sync (M10) |  | offen |
-| #131/AK2 | Nach der Übernahme steht das Token weder in der Seitenadresse noch im Verlauf (Test). | `app/test/oauth_return_test.dart`, `app/test/web/oauth_return_web_test.dart` | sync (M10) |  | offen |
-| #131/AK3 | Eine Antwort mit fremdem oder fehlendem state wird weiterhin verworfen (Test). | `app/test/web/oauth_return_web_test.dart` | sync (M10) |  | offen |
+| #131/AK1 | Googles Antwort im Fragment wird übernommen, auch wenn das Google-Modul erst nach dem ers… | `app/test/web/oauth_return_web_test.dart` | sync (M10) | `packages/sync/src/google/oauth-return.test.ts`, `packages/sync/src/google/google-auth-web.test.ts` | neu geprüft |
+| #131/AK2 | Nach der Übernahme steht das Token weder in der Seitenadresse noch im Verlauf (Test). | `app/test/oauth_return_test.dart`, `app/test/web/oauth_return_web_test.dart` | sync (M10) | `packages/sync/src/google/oauth-return.test.ts` | neu geprüft |
+| #131/AK3 | Eine Antwort mit fremdem oder fehlendem state wird weiterhin verworfen (Test). | `app/test/web/oauth_return_web_test.dart` | sync (M10) | `packages/sync/src/google/google-auth-web.test.ts` | neu geprüft |
 | #131/AK4 | Von Hand: In der Web-App auf dem iPhone (Home-Bildschirm) und im Desktop-Browser bleibt d… |  |  |  | ohne Test |
 | #132/AK1 | Jedes Testprogramm unter core/tests/ legt seine Dateien in einem eigenen temporären Ordne… |  |  |  | ohne Test |
 | #132/AK2 | capi_tests und capi_null_backend_tests laufen parallel 30 Mal hintereinander grün (ctest… |  |  |  | ohne Test |
@@ -818,7 +818,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #136/AK3 | Beide Fallseeds stehen in test/property/regressions.json, je mit benanntem Regressionstes… |  |  |  | ohne Test |
 | #136/AK4 | Der Zufallstest besteht mit Lauf-Seed 45159576773 und 3000 Fällen |  |  |  | ohne Test |
 | #137/AK1 | Die Ursache ist benannt (welche Folge zu verschiedenen Ständen führt und warum) |  |  |  | ohne Test |
-| #137/AK2 | Alle Geräte haben nach dem letzten Abgleich denselben Stand | `app/test/property/sync_property_test.dart` | sync (M10) |  | offen |
+| #137/AK2 | Alle Geräte haben nach dem letzten Abgleich denselben Stand | `app/test/property/sync_property_test.dart` | sync (M10) | `packages/sync/src/sync-property.test.ts` | neu geprüft |
 | #137/AK3 | Der Fallseed steht in test/property/regressions.json mit benanntem Regressionstest (#127) |  |  |  | ohne Test |
 | #137/AK4 | Der Zufallstest besteht mit Lauf-Seed 45159576773 und 900 Fällen |  |  |  | ohne Test |
 | #138/AK1 | Geklärt ist, warum CI andere Mutanten erzeugt oder erkennt als lokal (Plattform, Mull-Ver… | `app/tool/mutants_test.dart` | Werkzeuge und CI (M2) |  | offen |
@@ -1012,8 +1012,8 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #160/AK4 | CHANGELOG.md und CHANGELOG.en.md haben einen Eintrag «Version 1.0.0», der alle Versionen… |  |  |  | ohne Test |
 | #160/AK5 | Version 1.0.0 in app/pubspec.yaml und app/lib/app/app_info.dart; python3 tools/changelog.… |  |  |  | ohne Test |
 | #160/AK6 | Tag v1.0.0 gepusht; Release-Workflow und Pages grün, Release-Entwurf «Woodshed Player 1.0… |  |  |  | ohne Test |
-| #161/AK1 | Anmeldung bei Google unter Windows und Linux über das System-Browserfenster mit Rückleitu… | `app/test/google_windows_linux_test.dart` | sync (M10) |  | offen |
-| #161/AK2 | Das Token liegt unter Windows in der Anmeldeinformationsverwaltung, unter Linux über libs… | `app/test/google_windows_linux_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) |  | offen |
+| #161/AK1 | Anmeldung bei Google unter Windows und Linux über das System-Browserfenster mit Rückleitu… | `app/test/google_windows_linux_test.dart` | sync (M10) | `packages/sync/src/google/google-auth.test.ts` | neu geprüft |
+| #161/AK2 | Das Token liegt unter Windows in der Anmeldeinformationsverwaltung, unter Linux über libs… | `app/test/google_windows_linux_test.dart`, `app/test/sync_settings_test.dart` | sync (M10) | `apps/woodshed/src-tauri/src/secrets.rs`, `packages/platform/src/tauri/tauri.test.ts`, `packages/sync/src/google/google-auth-desktop.test.ts` | neu geprüft |
 | #161/AK3 | Abgleich, Abmelden und Konflikte verhalten sich wie am Mac (bestehende Tests der Abgleich… |  |  |  | ohne Test |
 | #161/AK4 | docs/FUNKTIONEN.md (Abgleich, Datenschutz) und beide READMEs nachgeführt; neue Texte in a… |  |  |  | ohne Test |
 | #161/AK5 | Von Hand geprüft unter Windows und Linux: anmelden, abgleichen mit einem zweiten Gerät, a… | `app/test/google_windows_linux_test.dart`, `app/test/smoke_test.dart` | apps/woodshed (Integration) (M9) | Abgleich unter Windows und Linux folgt in M10/M11 | offen |

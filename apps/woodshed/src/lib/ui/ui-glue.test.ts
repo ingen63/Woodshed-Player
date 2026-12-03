@@ -60,6 +60,16 @@ describe('#175 Overlays', () => {
     expect(o.dialogs[0]?.spec).toEqual({ kind: 'name', title: 'N', initial: 'old' });
   });
 
+  it('#107/AK2, AK3, AK5: the question about held entries answers keep, remove or later', async () => {
+    const o = new Overlays();
+    for (const answer of [true, false, null]) {
+      const asked = o.askHeld(['x', 'y']);
+      expect(o.dialogs[0]?.spec).toEqual({ kind: 'held', names: ['x', 'y'] });
+      o.dialogs[0]?.close(answer);
+      expect(await asked).toBe(answer);
+    }
+  });
+
   it('opens and closes a menu at a position', () => {
     const o = new Overlays();
     expect(o.menu).toBeNull();

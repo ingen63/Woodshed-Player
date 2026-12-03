@@ -19,6 +19,7 @@ export type DialogSpec =
   | { kind: 'syncSettings' }
   | { kind: 'syncRestore' }
   | { kind: 'syncFolders' }
+  | { kind: 'held'; names: readonly string[] }
   | { kind: 'help'; topics: HelpTopics }
   | { kind: 'shortcuts' }
   | { kind: 'about' };
@@ -38,6 +39,8 @@ export interface DialogAnswer {
   syncSettings: true;
   syncRestore: CloudBackup;
   syncFolders: true;
+  /** #107: true keep, false remove (null: later). */
+  held: boolean;
   help: true;
   shortcuts: true;
   about: true;
@@ -104,6 +107,11 @@ export class Overlays {
   /** Asks for a confirmation; true only for the action. */
   async confirm(title: string, text: string, action: string): Promise<boolean> {
     return (await this.ask({ kind: 'confirm', title, text, action })) === true;
+  }
+
+  /** #107: keep (true) or remove (false) the held tracks and folders; null for «Later» or closed. */
+  askHeld(names: readonly string[]): Promise<boolean | null> {
+    return this.ask({ kind: 'held', names });
   }
 
   /** Asks for a name; null when cancelled. */

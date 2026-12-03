@@ -145,3 +145,15 @@ export function withBold(text: string, value: string): [string, string | null, s
   if (i < 0) return [text, null, ''];
   return [text.substring(0, i), value, text.substring(i + boldMark.length)];
 }
+
+/** #107/AK7: names shown in the question about held tracks and folders (heldNamesShown of library_view.dart). */
+export const heldNamesShown = 10;
+
+/** #107/AK7: the held names as a list, the first `heldNamesShown` by name, the rest counted. */
+export function heldNamesText(l: Translator, names: readonly string[]): string {
+  const more = names.length - heldNamesShown;
+  return [
+    ...names.slice(0, heldNamesShown).map((n) => `• ${n}`),
+    ...(more > 0 ? [l.t('heldMore', { count: more })] : []),
+  ].join('\n');
+}

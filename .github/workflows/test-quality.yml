@@ -98,7 +98,7 @@ jobs:
             echo "code=$(has '^(packages/audio-core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"
             echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|packages/audio-core/(src|include|web)/|packages/audio-web/wasm/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
             # #169: TypeScript and Rust of the migration to Tauri
-            echo "ts=$(has '^(packages/|apps/woodshed/|package\.json$|pnpm-(lock|workspace)\.yaml$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\.toml$|tsconfig\.base\.json$|eslint\.config\.js$|vitest\.config\.ts$|stryker\.config\.json$|\.prettier|tools/(eslint/|architecture_check\.py$|licenses\.json$)|Makefile$|\.github/workflows/test-quality\.yml$)')"
+            echo "ts=$(has '^(packages/|apps/woodshed/|package\.json$|pnpm-(lock|workspace)\.yaml$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\.toml$|tsconfig\.base\.json$|eslint\.config\.js$|vitest\.config\.ts$|stryker\.config\.json$|\.prettier|tools/(eslint/|architecture_check\.py$|licenses\.json$|sync_cross_test\.sh$)|app/lib/(sync|library)/|app/tool/sync_cross_test\.dart$|Makefile$|\.github/workflows/test-quality\.yml$)')"
           } >> "$GITHUB_OUTPUT"
 
   checks:
@@ -386,6 +386,13 @@ jobs:
           make test-e2e
       - name: Tests of the architecture check (#169/AK5)
         run: python3 -m unittest -q tools/test_architecture_check.py
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - name: Cross test of the sync, Flutter app and new app (#177/AK2)
+        run: |
+          (cd app && flutter pub get >/dev/null)
+          make test-sync-cross
 
   nightly-gate:
     if: github.event_name == 'schedule'

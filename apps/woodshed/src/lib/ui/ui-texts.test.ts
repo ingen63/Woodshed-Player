@@ -11,6 +11,8 @@ import {
   areaLabel,
   boldMark,
   emptyLibraryHint,
+  heldNamesShown,
+  heldNamesText,
   libraryMessageText,
   loadErrorMessage,
   openFileHint,
@@ -172,6 +174,23 @@ async function library() {
   const id = (title: string) => (lib.tracks.find((t) => t.title === title) as { id: string }).id;
   return { app, lib, id };
 }
+
+describe('#107/AK7 the names in the question about held entries', () => {
+  it('lists up to ten names and counts the rest', () => {
+    const en = translator('en');
+    const names = Array.from({ length: 12 }, (_, i) => `N${i + 1}`);
+    expect(heldNamesShown).toBe(10);
+    expect(heldNamesText(en, ['A', 'B'])).toBe('• A\n• B');
+    expect(heldNamesText(en, names.slice(0, 10)).split('\n')).toHaveLength(10);
+    expect(heldNamesText(en, names.slice(0, 11)).split('\n').at(-1)).toBe('and 1 more');
+    const lines = heldNamesText(en, names).split('\n');
+    expect(lines).toHaveLength(11);
+    expect(lines.slice(0, 10)).toEqual(names.slice(0, 10).map((n) => `• ${n}`));
+    expect(lines.at(-1)).toBe(en.t('heldMore', { count: 2 }));
+    expect(lines.at(-1)).toBe('and 2 more');
+    expect(heldNamesText(en, [])).toBe('');
+  });
+});
 
 describe('#175 rows of the library', () => {
   it('#123 the section «Library» closed: its count and the playlists only', async () => {
