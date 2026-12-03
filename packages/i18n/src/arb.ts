@@ -1,7 +1,7 @@
-// #174 (docs/UMBAUPLAN-TAURI.md, M7, BP12): the ARB files of the Flutter app (app/lib/l10n/app_*.arb) as ICU messages
-// for intl-messageformat, and the TypeScript types of their keys and placeholders, as gen-l10n writes them for Dart.
-// Until the switch (M12) the ARB files stay the source; `tools/arb-to-json.ts` writes the result to src/generated/
-// and a test checks that it is up to date.
+// #174 (docs/UMBAUPLAN-TAURI.md, M7, BP12): the ARB files (packages/i18n/l10n/app_*.arb, before #189 in app/lib/l10n/)
+// as ICU messages for intl-messageformat, and the TypeScript types of their keys and placeholders, as gen-l10n writes
+// them for Dart. The ARB files are the source; `tools/arb-to-json.ts` writes the result to src/generated/ and a test
+// checks that it is up to date. HEADER keeps the old path so that the generated files stay byte-identical (#189/AK4).
 
 /** An ARB file as JSON: messages, their `@` entries and `@@locale`. */
 export type Arb = Readonly<Record<string, unknown>>;

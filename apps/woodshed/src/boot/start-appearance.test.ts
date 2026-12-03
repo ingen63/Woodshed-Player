@@ -10,7 +10,7 @@ import infoPlist from '../../src-tauri/Info.plist?raw';
 import conf from '../../src-tauri/tauri.conf.json?raw';
 import flutterInfoPlist from '../../../../app/macos/Runner/Info.plist?raw';
 import mainFlutterWindow from '../../../../app/macos/Runner/MainFlutterWindow.swift?raw';
-import arbEn from '../../../../app/lib/l10n/app_en.arb?raw';
+import arbEn from '../../../../packages/i18n/l10n/app_en.arb?raw';
 
 const hex = dark.bg.toUpperCase();
 const window = (JSON.parse(conf) as { app: { windows: Record<string, unknown>[] } }).app.windows[0] ?? {};

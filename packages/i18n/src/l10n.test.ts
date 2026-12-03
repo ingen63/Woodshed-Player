@@ -23,10 +23,10 @@ const fs = (globalThis as unknown as { process: { getBuiltinModule(name: string)
   'node:fs',
 ) as NodeFs;
 
-const arbDir = new URL('../../../app/lib/l10n/', import.meta.url);
+const arbDir = new URL('../l10n/', import.meta.url);
 const generatedDir = new URL('./generated/', import.meta.url);
 
-/** The ARB files of the Flutter app by language code. */
+/** The ARB files (packages/i18n/l10n/) by language code. */
 function readArbs(): Map<string, Arb> {
   const arbs = new Map<string, Arb>();
   for (const name of fs.readdirSync(arbDir)) {

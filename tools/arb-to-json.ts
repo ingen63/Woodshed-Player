@@ -1,12 +1,12 @@
-// #174 (docs/UMBAUPLAN-TAURI.md, M7): writes the ICU JSON and the types of the keys from the ARB files of the Flutter
-// app to packages/i18n/src/generated/. With --check it only compares and exits with 1 if a file is out of date.
+// #174 (docs/UMBAUPLAN-TAURI.md, M7): writes the ICU JSON and the types of the keys from the ARB files
+// (packages/i18n/l10n/, #189) to packages/i18n/src/generated/. With --check it only compares and exits with 1 if a file is out of date.
 // Run: node tools/arb-to-json.ts [--check]   (or: pnpm --filter @woodshed/i18n run generate)
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { generate, type Arb } from '../packages/i18n/src/arb.ts';
 
 const root = join(import.meta.dirname, '..');
-const arbDir = join(root, 'app/lib/l10n');
+const arbDir = join(root, 'packages/i18n/l10n');
 const outDir = join(root, 'packages/i18n/src/generated');
 
 const arbs = new Map<string, Arb>();
