@@ -17,6 +17,7 @@ import {
   rampStatus,
   sortOrderLabel,
   storageLabel,
+  subdivisionLabel,
   syncStatusText,
   withBold,
 } from './messages.ts';
@@ -108,6 +109,13 @@ describe('#175 texts of the views', () => {
       en.t('areaPlayer'),
       en.t('areaPractice'),
       en.t('areaMetronome'),
+    ]);
+    expect([1, 2, 3, 4, 5].map((x) => subdivisionLabel(de, x))).toEqual([
+      de.t('subdivisionQuarter'),
+      de.t('subdivisionEighth'),
+      de.t('subdivisionTriplet'),
+      de.t('subdivisionSixteenth'),
+      '',
     ]);
     expect(['off', 'idle', 'syncing', 'offline', 'error'].map((s) => syncStatusText(en, s as 'off'))).toEqual([
       en.t('syncStatusOff'),

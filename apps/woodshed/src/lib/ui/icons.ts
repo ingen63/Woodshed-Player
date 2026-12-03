@@ -11,6 +11,7 @@ const chevron = (d: string): IconShape => ({ stroke: [d] });
 export const icons = {
   play: { fill: ['M7 4.5v15l12.5-7.5z'] },
   pause: { fill: ['M6.5 4.5h4v15h-4z', 'M13.5 4.5h4v15h-4z'] },
+  stop: { fill: ['M6 6h12v12H6z'] },
   backwardEnd: { fill: ['M18.5 5v14L8 12z', 'M5.5 5h2.5v14H5.5z'] },
   forwardEnd: { fill: ['M5.5 5v14L16 12z', 'M16 5h2.5v14H16z'] },
   back15: { stroke: ['M4.5 12a7.5 7.5 0 1 0 2.2-5.3', 'M4 3.5v4h4'], fill: [] },
@@ -82,6 +83,7 @@ export const icons = {
   share: { stroke: ['M12 3v12', 'M8 7l4-4 4 4', 'M6 11H5v10h14V11h-1'] },
   sort: { stroke: ['M7 4v16', 'M4 17l3 3 3-3', 'M17 20V4', 'M14 7l3-3 3 3'] },
   warning: { stroke: ['M12 4l9 16H3z', 'M12 10v4.5', 'M12 17v.5'] },
+  speedometer: { stroke: ['M3.5 16a8.5 8.5 0 1 1 17 0', 'M12 16l4-5.5', 'M6 16h1.5', 'M16.5 16H18'] },
   record: { fill: ['M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z'] },
 } as const satisfies Record<string, IconShape>;
 

@@ -110,6 +110,22 @@ export function areaLabel(l: Translator, a: AppArea): string {
   return a === 'player' ? l.t('areaPlayer') : a === 'practice' ? l.t('areaPractice') : l.t('areaMetronome');
 }
 
+/** Name of the metronome's clicks per beat (subdivisionLabel of messages.dart); empty for an unknown one. */
+export function subdivisionLabel(l: Translator, subdivision: number): string {
+  switch (subdivision) {
+    case 1:
+      return l.t('subdivisionQuarter');
+    case 2:
+      return l.t('subdivisionEighth');
+    case 3:
+      return l.t('subdivisionTriplet');
+    case 4:
+      return l.t('subdivisionSixteenth');
+    default:
+      return '';
+  }
+}
+
 /** «75% · 7 of 10», at the target «100% · target reached · 3 passes». */
 export function rampStatus(l: Translator, s: PlaybackSettings, passes: number): string {
   return LoopRamp.atTarget(s)
