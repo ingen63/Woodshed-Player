@@ -24,6 +24,7 @@ import {
   type Repeat,
 } from '../domain/index.ts';
 import { appVersion } from './app-info.ts';
+import type { TrackExporter } from './track-export.ts';
 import { ValueNotifier } from './value-notifier.ts';
 
 /** #115: the three areas of the app, in the order of their tabs (⌘1, ⌘2, ⌘3). */
@@ -68,6 +69,8 @@ export interface AppControllerOptions {
   random?: RandomSource;
   /** #116: cuts audio files; null where trimming is not available. */
   trimmer?: AudioTrimmer | null;
+  /** #141: exports tracks as MP3 files; null where the export is not offered (all but the Mac). */
+  exporter?: TrackExporter | null;
 }
 
 export class AppController extends ChangeNotifier {
@@ -78,6 +81,7 @@ export class AppController extends ChangeNotifier {
   readonly session: PracticeSession;
   readonly sync: SyncPort;
   readonly trimmer: AudioTrimmer | null;
+  readonly exporter: TrackExporter | null;
   readonly #random: RandomSource;
 
   /** Title of the window and of the browser tab, with version, build date and commit once the build info is read. */
@@ -112,6 +116,7 @@ export class AppController extends ChangeNotifier {
     this.files = o.files;
     this.sync = o.sync ?? noSync;
     this.trimmer = o.trimmer ?? null;
+    this.exporter = o.exporter ?? null;
     this.#random = o.random ?? secureRandom;
     this.session = new PracticeSession(this.player, this.metronome);
     this.player.onSettingsChanged = (id, s) => this.library.updateSettings(id, s);

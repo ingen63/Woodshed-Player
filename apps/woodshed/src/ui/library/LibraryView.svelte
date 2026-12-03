@@ -64,6 +64,10 @@
       confirm: (title, text, action) => overlays.confirm(title, text, action),
       editTrack: (track) => overlays.ask({ kind: 'editTrack', track }),
       trim: (trackId) => overlays.ask({ kind: 'trim', trackId }),
+      export: {
+        progress: (titles, state, cancel) => overlays.show({ kind: 'exportProgress', titles, state, cancel }),
+        result: (lines) => overlays.ask({ kind: 'exportResult', lines }),
+      },
     },
   };
 

@@ -13,6 +13,7 @@ import { WpCode } from '@woodshed/audio-web';
 import { MetronomeController, PlayerService, type PeriodicTimer } from '../../domain/index.ts';
 import { FakeCore, FakeMetronome, FakeTimer } from '../../domain/testing/fakes.ts';
 import { AppController, type SyncPort } from '../app-controller.ts';
+import type { TrackExporter } from '../track-export.ts';
 
 /** Import sources of the tests: name → contents (generated text, no real audio). */
 export const sources = new Map<string, Uint8Array>();
@@ -122,6 +123,7 @@ export interface TestAppOptions {
   sync?: (library: Library) => SyncPort;
   random?: RandomSource;
   trimmer?: AudioTrimmer;
+  exporter?: TrackExporter;
   /** #123: the section «Library» is closed on a new device; tests about its rows start with it open. */
   libraryOpen?: boolean;
   build?: BuildInfo;
@@ -169,6 +171,7 @@ export class TestApp {
       ...(o.sync === undefined ? {} : { sync: o.sync(this.library) }),
       random: o.random ?? new Random(7),
       ...(o.trimmer === undefined ? {} : { trimmer: o.trimmer }),
+      ...(o.exporter === undefined ? {} : { exporter: o.exporter }),
     });
   }
 

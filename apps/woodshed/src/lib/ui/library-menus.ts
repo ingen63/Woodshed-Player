@@ -4,6 +4,13 @@
 import type { Translator } from '@woodshed/i18n';
 import { Library, type Playlist, type PlaylistSortKey, type Track, type TrackFolder } from '@woodshed/storage';
 import type { AppController } from '../app/app-controller.ts';
+import { type ExportDialogs, exportMenuItem } from './export-flow.ts';
+
+/** The export item as a list: empty where the export is not offered. */
+function exportItems(d: MenuDeps, ids: readonly string[]): MenuEntry[] {
+  const item = exportMenuItem(d.c, d.l, d.ask.export, ids);
+  return item === null ? [] : [item];
+}
 import type { MenuEntry } from './overlays.svelte.ts';
 
 export interface Ask {
@@ -12,6 +19,8 @@ export interface Ask {
   editTrack(t: Track): Promise<{ title: string; artist: string } | null>;
   /** #116: shows the trim view of the loaded track `trackId` until it is closed. */
   trim(trackId: string): Promise<unknown>;
+  /** #141: the dialogs of the export. */
+  readonly export: ExportDialogs;
 }
 
 export interface MenuDeps {
@@ -137,6 +146,7 @@ export function trackMenu(d: MenuDeps, t: Track, o: { selecting: boolean; startS
       : []),
     { id: 'editTrack', label: l.t('editTrackEllipsis'), icon: 'pencil', onSelect: () => void editTrack(d, t) },
     trimMenuItem(d, t),
+    ...exportItems(d, [t.id]),
     folderMenu(d, [t.id]),
     playlistMenu(d, [t.id]),
     {
@@ -164,6 +174,7 @@ export function tracksMenu(d: MenuDeps, ids: readonly string[], done: () => void
   return [
     playlistMenu(d, ids),
     folderMenu(d, ids),
+    ...exportItems(d, ids),
     {
       id: 'deleteSelected',
       label: d.l.t('delete'),

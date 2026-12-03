@@ -1,7 +1,8 @@
 <!-- #175: the dialogs and the menu a view opened through Overlays (showDialog, MenuAnchor). -->
 <script lang="ts">
   import { app } from '../lib/ui/app-context.ts';
-  import type { MenuEntry, OpenDialog } from '../lib/ui/overlays.svelte.ts';
+  import { heldDialogs, type MenuEntry, type OpenDialog } from '../lib/ui/overlays.svelte.ts';
+  import ExportProgress from './ExportProgress.svelte';
   import Icon from './Icon.svelte';
   import TrimView from './TrimView.svelte';
 
@@ -44,8 +45,9 @@
     if (overlays.menu !== null) {
       overlays.closeMenu();
       open = null;
-    } else if (top !== null) top.close(null);
-    else return;
+    } else if (top !== null) {
+      if (!heldDialogs.has(top.spec.kind)) top.close(null);
+    } else return;
     e.stopPropagation();
     e.preventDefault();
   }
@@ -119,7 +121,13 @@
 
 {#each overlays.dialogs as dlg (dlg)}
   {@const d = dlg.spec}
-  <div class="scrim" role="presentation" onclick={() => dlg.close(null)}></div>
+  <div
+    class="scrim"
+    role="presentation"
+    onclick={() => {
+      if (!heldDialogs.has(d.kind)) dlg.close(null);
+    }}
+  ></div>
   <div class="dialog" class:wide={d.kind === 'trim'} role="dialog" aria-modal="true" data-testid="dialog:{d.kind}">
     {#if d.kind === 'message'}
       <p data-testid="message">{d.text}</p>
@@ -166,6 +174,12 @@
       </form>
     {:else if d.kind === 'trim'}
       <TrimView trackId={d.trackId} close={() => dlg.close(true)} />
+    {:else if d.kind === 'exportProgress'}
+      <ExportProgress titles={d.titles} state={d.state} cancel={d.cancel} />
+    {:else if d.kind === 'exportResult'}
+      <h2>{l.t('exportResultTitle')}</h2>
+      {#each d.lines as line, i (i)}<p data-testid={i === 0 ? 'exportSummary' : 'exportFailed'}>{line}</p>{/each}
+      <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
     {/if}
   </div>
 {/each}

@@ -1,6 +1,8 @@
 // #175: dialogs and menus of the views, as showDialog and MenuAnchor in Flutter: a view asks, the host
 // (ui/Overlays.svelte) draws the open one and gives the answer back.
 import type { Track } from '@woodshed/storage';
+import type { ValueNotifier } from '../app/value-notifier.ts';
+import type { ExportState } from './export-flow.ts';
 import type { IconName } from './icons.ts';
 
 /** The dialogs of the library and the player. */
@@ -9,7 +11,12 @@ export type DialogSpec =
   | { kind: 'confirm'; title: string; text: string; action: string }
   | { kind: 'name'; title: string; initial: string }
   | { kind: 'editTrack'; track: Track }
-  | { kind: 'trim'; trackId: string };
+  | { kind: 'trim'; trackId: string }
+  | { kind: 'exportProgress'; titles: readonly string[]; state: ValueNotifier<ExportState>; cancel: () => void }
+  | { kind: 'exportResult'; lines: readonly string[] };
+
+/** Dialogs that neither Escape nor a click beside them closes (barrierDismissible: false). */
+export const heldDialogs: ReadonlySet<DialogSpec['kind']> = new Set(['exportProgress']);
 
 /** What each dialog answers; null: cancelled. */
 export interface DialogAnswer {
@@ -18,6 +25,8 @@ export interface DialogAnswer {
   name: string;
   editTrack: { title: string; artist: string };
   trim: true;
+  exportProgress: true;
+  exportResult: true;
 }
 
 export interface OpenDialog {
@@ -63,6 +72,18 @@ export class Overlays {
       };
       this.dialogs = [...this.dialogs, d];
     });
+  }
+
+  /** Shows `spec` until the returned function closes it (a dialog that waits for work, not for an answer). */
+  show(spec: DialogSpec): () => void {
+    const d: OpenDialog = {
+      spec,
+      close: () => {
+        this.dialogs = this.dialogs.filter((x) => x !== d);
+      },
+    };
+    this.dialogs = [...this.dialogs, d];
+    return () => d.close(null);
   }
 
   /** Asks for a confirmation; true only for the action. */

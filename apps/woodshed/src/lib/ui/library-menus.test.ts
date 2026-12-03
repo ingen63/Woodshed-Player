@@ -3,14 +3,18 @@
 import { translator } from '@woodshed/i18n';
 import type { Track } from '@woodshed/storage';
 import { describe, expect, it } from 'vitest';
-import { eventually, loadedApp, src, type TestApp } from '../app/testing/test-app.ts';
-import { entryMenu, type MenuDeps, openTrim, trackMenu, trimMenuItem } from './library-menus.ts';
+import { eventually, loadedApp, src, type TestApp, type TestAppOptions } from '../app/testing/test-app.ts';
+import { entryMenu, type MenuDeps, openTrim, trackMenu, tracksMenu, trimMenuItem } from './library-menus.ts';
 import type { MenuItem } from './overlays.svelte.ts';
 
 const en = translator('en');
 
 async function withTracks(...names: string[]): Promise<TestApp> {
-  const a = await loadedApp();
+  return withOptions({}, ...names);
+}
+
+async function withOptions(o: TestAppOptions, ...names: string[]): Promise<TestApp> {
+  const a = await loadedApp(o);
   const f = a.controller.importFiles(names.map((n) => src(n)));
   await eventually(() => {
     a.finishLoads(10);
@@ -35,6 +39,7 @@ function deps(a: TestApp, asked: string[]): MenuDeps {
         a.player.previewRange(0, 1);
         return Promise.resolve(true);
       },
+      export: { progress: () => () => undefined, result: () => Promise.resolve(true) },
     },
   };
 }
@@ -89,5 +94,20 @@ describe('#116 «Trim start and end …» in the library menus', () => {
     const p = a.library.playlists[0];
     if (p === undefined) throw new Error('no playlist');
     expect(ids(entryMenu(d, p, 0, t))).toEqual(['removeFromPlaylist', 'editTrack', 'trimTrack']);
+  });
+
+  it('#141/AK4 with an exporter «Export as MP3 …» follows «Trim» and, for several tracks, «Move to folder»', async () => {
+    const exporter = { run: () => Promise.reject(new Error('not run')) };
+    const a = await withOptions({ exporter }, 'a.mp3', 'b.mp3');
+    const d = deps(a, []);
+    const t = byTitle(a, 'a');
+    const ids = (m: ReturnType<typeof trackMenu>): (string | undefined)[] =>
+      m.map((e) => (e === 'divider' ? 'divider' : e.id));
+    const one = ids(trackMenu(d, t, { selecting: false, startSelection: () => undefined }));
+    expect(one.indexOf('exportTracks')).toBe(one.indexOf('trimTrack') + 1);
+    const several = ids(tracksMenu(d, [t.id, byTitle(a, 'b').id], () => undefined));
+    expect(several.slice(-2)).toEqual(['exportTracks', 'deleteSelected']);
+    const none = deps(await withTracks('a.mp3'), []);
+    expect(ids(tracksMenu(none, [t.id], () => undefined))).not.toContain('exportTracks');
   });
 });
