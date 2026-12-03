@@ -1,6 +1,6 @@
 # ADR 0006: Kein Netzwerk ausser Sync und Laden der Web-App
 
-- **Status:** Vorgeschlagen (gesammelt am 02.12.2026)
+- **Status:** Angenommen (gesammelt am 02.12.2026, freigegeben am 03.12.2026)
 - **Quelle:** `CLAUDE.md` (Regeln), `docs/KONZEPT-SYNC.md`, #41
 
 ## Kontext

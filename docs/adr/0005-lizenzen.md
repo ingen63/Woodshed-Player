@@ -1,6 +1,6 @@
 # ADR 0005: Nur MIT-verträgliche Lizenzen; LAME dynamisch
 
-- **Status:** Vorgeschlagen (gesammelt am 02.12.2026)
+- **Status:** Angenommen (gesammelt am 02.12.2026, freigegeben am 03.12.2026)
 - **Quelle:** `CLAUDE.md` (Lizenzen), #119, #141, #60, #161
 
 ## Kontext

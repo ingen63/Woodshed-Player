@@ -1,6 +1,6 @@
 # ADR 0001: Audio-Kern in C++ mit C-API, im Web als WASM
 
-- **Status:** Vorgeschlagen (gesammelt am 02.12.2026)
+- **Status:** Angenommen (gesammelt am 02.12.2026, freigegeben am 03.12.2026)
 - **Quelle:** `CLAUDE.md` (Technik), `docs/UMBAUPLAN-FLUTTER.md`, `docs/UMBAUPLAN-TAURI.md` (Ziel: Kern bleibt)
 
 ## Kontext

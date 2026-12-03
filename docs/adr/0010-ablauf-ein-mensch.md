@@ -1,6 +1,6 @@
 # ADR 0010: Arbeit direkt auf main, ein Issue je Änderung
 
-- **Status:** Vorgeschlagen (gesammelt am 02.12.2026)
+- **Status:** Angenommen (gesammelt am 02.12.2026, freigegeben am 03.12.2026)
 - **Quelle:** `CLAUDE.md` (Ablauf pro Issue)
 
 ## Kontext

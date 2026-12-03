@@ -1,6 +1,6 @@
 # ADR 0008: Oberfläche mehrsprachig, Englisch als Rückfall
 
-- **Status:** Vorgeschlagen (gesammelt am 02.12.2026)
+- **Status:** Angenommen (gesammelt am 02.12.2026, freigegeben am 03.12.2026)
 - **Quelle:** `CLAUDE.md` (Sprache)
 
 ## Kontext
