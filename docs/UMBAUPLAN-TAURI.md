@@ -311,7 +311,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | M5 platform | #172 | erledigt | 02.12.2026 |
 | M6 Fachlogik | #173 | erledigt | 02.12.2026 |
 | M7 i18n | #174 | erledigt | 03.12.2026 |
-| M8 Oberfläche | #175 | offen |  |
+| M8 Oberfläche | #175 | erledigt | 03.12.2026 |
 | M9 Integration | #176 | offen |  |
 | M10 Sync | #177 | offen |  |
 | M11 Release | #178 | offen |  |
