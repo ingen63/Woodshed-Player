@@ -453,7 +453,6 @@ def main():
     out.append("| entfällt (Issue offen) | Issue noch offen, auch die Vorgängerversion erfüllt es nicht; kommt mit dem "
                "Issue in die App |")
     out.append("| von Hand prüfen | Prüfung von Hand durch Dich steht aus (Gerät oder Berechtigung, die Claude nicht hat) |")
-    out.append("| offen (CI) | braucht einen Rauchtest der Tauri-App unter Windows und Linux in CI |")
     out.append("")
     out.append("## Kriterien\n")
     out.append("| Kriterium | Kurztext | Heutiger Test | Zielpaket (Schritt) | Neuer Test | Status |")
