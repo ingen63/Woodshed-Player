@@ -194,6 +194,8 @@ export const messageKeys = [
   'menuHelp',
   'aboutVersion',
   'aboutLicense',
+  'aboutViewLicenses',
+  'licensesTitle',
   'privacyPolicy',
   'termsOfUse',
   'sourceCode',
@@ -620,6 +622,8 @@ export interface MessageArgs {
   menuHelp: undefined;
   aboutVersion: { version: string };
   aboutLicense: undefined;
+  aboutViewLicenses: undefined;
+  licensesTitle: undefined;
   privacyPolicy: undefined;
   termsOfUse: undefined;
   sourceCode: undefined;

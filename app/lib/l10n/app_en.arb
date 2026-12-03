@@ -461,6 +461,14 @@
     }
   },
   "aboutLicense": "Open source under the MIT License. The name “Woodshed Player” is not covered by it.",
+  "aboutViewLicenses": "View licenses",
+  "@aboutViewLicenses": {
+    "description": "About dialog (#179, #27/AK4, #119): opens the licence texts of the app, the fonts and the libraries of the audio engine."
+  },
+  "licensesTitle": "Licenses",
+  "@licensesTitle": {
+    "description": "Title of the licence list in the About dialog (#179)."
+  },
   "privacyPolicy": "Privacy policy",
   "@privacyPolicy": {
     "description": "About dialog link (#50): opens the published privacy policy in the browser."

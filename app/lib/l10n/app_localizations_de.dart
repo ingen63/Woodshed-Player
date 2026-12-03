@@ -744,6 +744,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Open Source unter der MIT-Lizenz. Der Name «Woodshed Player» ist davon nicht umfasst.';
 
   @override
+  String get aboutViewLicenses => 'Lizenzen ansehen';
+
+  @override
+  String get licensesTitle => 'Lizenzen';
+
+  @override
   String get privacyPolicy => 'Datenschutzerklärung';
 
   @override

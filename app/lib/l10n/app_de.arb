@@ -194,6 +194,8 @@
   "menuHelp": "Hilfe",
   "aboutVersion": "Version {version}",
   "aboutLicense": "Open Source unter der MIT-Lizenz. Der Name «Woodshed Player» ist davon nicht umfasst.",
+  "aboutViewLicenses": "Lizenzen ansehen",
+  "licensesTitle": "Lizenzen",
   "privacyPolicy": "Datenschutzerklärung",
   "termsOfUse": "Nutzungsbedingungen",
   "sourceCode": "Quelltext",

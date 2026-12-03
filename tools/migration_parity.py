@@ -314,10 +314,10 @@ FEATURES = {
 
 
 def feature_rows():
-    """Rows of the feature tables of the Flutter app in docs/FUNKTIONEN.md."""
+    """Rows of the feature tables of the app in docs/FUNKTIONEN.md (#178: the section of the Tauri app)."""
     with open(os.path.join(ROOT, "docs", "FUNKTIONEN.md"), encoding="utf-8") as f:
         text = f.read()
-    start = text.index("## Flutter-App")
+    start = text.index("## App (`apps/woodshed/`)")
     end = text.index("\n## ", start + 1)
     rows = []
     for line in text[start:end].splitlines():
@@ -410,7 +410,7 @@ def main():
     for i, (number, ak, text, files, area, status) in enumerate(rows):
         new_test, old_status = kept.get(f"#{number}/AK{ak}", ("", ""))
         if old_status and old_status not in ("offen", "ohne Test", "prüfen (E3?)", "Issue offen", "unklar",
-                                             "bleibt (Kern)", "entfällt (verworfen)", "entfällt (E3)",
+                                             "entfällt (verworfen)", "entfällt (E3)",
                                              "entfällt (#117)"):
             status = old_status
         rows[i] = (number, ak, text, files, area, status, new_test)
@@ -445,6 +445,15 @@ def main():
     out.append("| Issue offen | Issue noch offen, Kriterium nicht erfüllt |")
     out.append("| unklar | Kennung im Test, aber ohne passendes Kriterium im Issue |")
     out.append("| neu geprüft / von Hand geprüft / entfällt / Abweichung | gesetzt während M3–M12 |")
+    out.append("| bleibt (Werkzeug) | Test von Repo, Werkzeug, Workflow oder Doku (z. B. `app/tool/`, "
+               "`test_quality_workflow_test.dart`), kein Verhalten der App; läuft weiter, Umzug mit #185 |")
+    out.append("| bleibt (Repo) | Prozess, Werkzeug, CI, Doku oder Machbarkeitstest, unabhängig von der App |")
+    out.append("| entfällt (Vorgängerversion) | betrifft nur Swift, Flutter oder die native iOS-App (Build, Testwerkzeug, "
+               "Bindung) |")
+    out.append("| entfällt (Issue offen) | Issue noch offen, auch die Vorgängerversion erfüllt es nicht; kommt mit dem "
+               "Issue in die App |")
+    out.append("| von Hand prüfen | Prüfung von Hand durch Dich steht aus (Gerät oder Berechtigung, die Claude nicht hat) |")
+    out.append("| offen (CI) | braucht einen Rauchtest der Tauri-App unter Windows und Linux in CI |")
     out.append("")
     out.append("## Kriterien\n")
     out.append("| Kriterium | Kurztext | Heutiger Test | Zielpaket (Schritt) | Neuer Test | Status |")

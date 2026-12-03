@@ -1262,6 +1262,18 @@ abstract class AppLocalizations {
   /// **'Open source under the MIT License. The name “Woodshed Player” is not covered by it.'**
   String get aboutLicense;
 
+  /// About dialog (#179, #27/AK4, #119): opens the licence texts of the app, the fonts and the libraries of the audio engine.
+  ///
+  /// In en, this message translates to:
+  /// **'View licenses'**
+  String get aboutViewLicenses;
+
+  /// Title of the licence list in the About dialog (#179).
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get licensesTitle;
+
   /// About dialog link (#50): opens the published privacy policy in the browser.
   ///
   /// In en, this message translates to:

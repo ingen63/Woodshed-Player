@@ -424,6 +424,10 @@ class PseudoLocalizations extends AppLocalizationsEn {
   @override
   String get aboutLicense => pseudo(super.aboutLicense);
   @override
+  String get aboutViewLicenses => pseudo(super.aboutViewLicenses);
+  @override
+  String get licensesTitle => pseudo(super.licensesTitle);
+  @override
   String get privacyPolicy => pseudo(super.privacyPolicy);
   @override
   String get termsOfUse => pseudo(super.termsOfUse);

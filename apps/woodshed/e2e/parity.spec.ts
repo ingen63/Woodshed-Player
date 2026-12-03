@@ -416,6 +416,25 @@ test('#50/AK6 «About» links to the privacy policy and the terms', async ({ pag
   await expect(page.getByTestId('aboutTerms')).toBeVisible();
 });
 
+test('#179 (#27/AK4, #119/AK2) «About» › «View licenses»: fonts and engine in the browser, no LAME there', async ({
+  page,
+}) => {
+  await page.setViewportSize(sizes.desktop);
+  await studio(page);
+  await page.getByTestId('libraryMoreMenu').click();
+  await page.getByTestId('aboutButton').click();
+  await page.getByTestId('aboutLicenses').click();
+  await expect(page.getByTestId('licensesView')).toContainText(await text(page, 'licensesTitle'));
+  for (const name of ['Woodshed Player', 'Inter', 'JetBrains Mono', 'miniaudio', 'Signalsmith Stretch', 'libFLAC']) {
+    await expect(page.getByTestId(`license:${name}`)).toBeVisible();
+  }
+  await expect(page.getByTestId('license:LAME')).toHaveCount(0);
+  await page.getByTestId('license:Inter').locator('summary').click();
+  await expect(page.getByTestId('license:Inter')).toContainText('SIL OPEN FONT LICENSE Version 1.1');
+  await page.getByTestId('licensesClose').click();
+  await expect(page.getByTestId('aboutDialog')).toBeVisible();
+});
+
 test('#42/AK4 in the browser the hints without a track name the file picker', async ({ page }) => {
   await page.setViewportSize(sizes.desktop);
   await start(page);

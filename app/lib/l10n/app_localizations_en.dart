@@ -737,6 +737,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open source under the MIT License. The name “Woodshed Player” is not covered by it.';
 
   @override
+  String get aboutViewLicenses => 'View licenses';
+
+  @override
+  String get licensesTitle => 'Licenses';
+
+  @override
   String get privacyPolicy => 'Privacy policy';
 
   @override
