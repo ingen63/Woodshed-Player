@@ -21,10 +21,15 @@
   import MetronomeScreen from './MetronomeScreen.svelte';
   import PlayerScreen from './player/PlayerScreen.svelte';
   import Practice from './player/Practice.svelte';
+  import RecordingSlot from './RecordingSlot.svelte';
+  import { recordingShown } from '../lib/ui/recording-texts.ts';
 
   let { installHint = false }: { installHint?: boolean } = $props();
   const ctx = app();
   const { c, l, platform, overlays, keyboard } = ctx;
+  // #30/AK10, #157/AK1: «Record» and «Armed» where this platform records
+  const recordingOffered =
+    (ctx.recording !== null || ctx.practiceRecording !== null) && recordingShown(ctx.hint === 'browser', platform);
   const w = listen(c, c.player, c.metronome, c.library);
 
   let width = $state(innerWidth);
@@ -250,7 +255,9 @@
       <header class="titlebar">
         <span></span>
         <AreaSwitcher area={view.area} running={view.running} onselect={setArea} />
-        <span class="recording"></span>
+        <span class="recording">
+          {#if recordingOffered}<RecordingSlot area={view.area} />{/if}
+        </span>
       </header>
       <div class="body">
         {#if view.area === 'player'}
@@ -287,7 +294,9 @@
           />
         </span>
         <AreaSwitcher area={view.area} running={view.running} onselect={setArea} />
-        <span class="end"></span>
+        <span class="end">
+          {#if recordingOffered}<RecordingSlot area={view.area} />{/if}
+        </span>
       </header>
       <main class="content">{@render content(null)}</main>
       {@render mini()}
@@ -300,6 +309,9 @@
     </div>
   {:else}
     <div class="layout" data-testid="layout:phone">
+      {#if recordingOffered}
+        <div class="phone-recording" data-testid="phoneRecordingBar"><RecordingSlot area={view.area} /></div>
+      {/if}
       {#if view.area === 'player' && !phonePlayer}
         <main class="content"><LibraryView {searchRequest} onselected={() => (phonePlayer = true)} /></main>
         {#if view.metronomeRunning}{@render metronomeMini()}{/if}
@@ -347,6 +359,12 @@
   }
   .recording {
     justify-self: end;
+  }
+  .phone-recording {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--ws-space-s) var(--ws-space-l) 0;
   }
   .body {
     position: relative;

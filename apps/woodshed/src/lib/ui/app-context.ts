@@ -3,6 +3,7 @@ import { getContext, setContext } from 'svelte';
 import type { Translator } from '@woodshed/i18n';
 import type { PlatformKind } from '@woodshed/ui-kit';
 import type { AppController } from '../app/app-controller.ts';
+import type { PracticeRecordingPort, RecordingPort } from '../app/recording-port.ts';
 import type { KeyboardPresence } from './keyboard.svelte.ts';
 import type { Overlays } from './overlays.svelte.ts';
 import type { HintPlatform } from './ui-platform.ts';
@@ -20,6 +21,10 @@ export interface AppContext {
   readonly artworkUrl: (path: string | null) => string | null;
   /** #39/AK6: the hint to install the web app on iPhone and iPad. */
   readonly installHint: boolean;
+  /** #4: the recording button; null where nothing is recorded (until M9 everywhere but the demo). */
+  readonly recording: RecordingPort | null;
+  /** #147: the switch «Armed»; null where there is none. */
+  readonly practiceRecording: PracticeRecordingPort | null;
 }
 
 const key = Symbol('woodshed');
