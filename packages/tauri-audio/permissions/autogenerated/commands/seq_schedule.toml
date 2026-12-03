@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-schedule"
+description = "Enables the seq_schedule command without any pre-configured scope."
+commands.allow = ["seq_schedule"]
+
+[[permission]]
+identifier = "deny-seq-schedule"
+description = "Denies the seq_schedule command without any pre-configured scope."
+commands.deny = ["seq_schedule"]

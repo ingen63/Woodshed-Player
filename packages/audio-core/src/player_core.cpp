@@ -37,6 +37,14 @@ const char *errorMessage(int code) {
     return "MP3 encoder not available";
   case kErrFileUnwritable:
     return "File cannot be written";
+  case kErrUnknownSample:
+    return "Unknown sample";
+  case kErrInPast:
+    return "Event lies in the past";
+  case kErrEmptyPlan:
+    return "Nothing planned";
+  case kErrSampleInUse:
+    return "Sample still planned";
   default:
     return "Unknown error";
   }
@@ -336,6 +344,7 @@ Player::Player(int sampleRate) : sampleRate_(sampleRate) {
   const int configured = sampleRateSupported() ? sampleRate_ : kMinSampleRate;
   engine_.configure(kChannels, configured);
   metronome_.setSampleRate(configured);
+  sequencer_.setSampleRate(configured);
 }
 
 Player::~Player() {
@@ -350,6 +359,49 @@ void Player::render(float *out, int frames) {
   }
   engine_.render(out, frames);
   metronome_.renderAdd(out, frames, kChannels);
+  sequencer_.renderAdd(out, frames, kChannels);
+}
+
+namespace {
+
+int takeSample(Sequencer &seq, int err, Source &s) {
+  return err != kOk ? err : seq.addSample(std::move(s.data));
+}
+
+} // namespace
+
+int Player::loadSampleFile(const std::string &path) {
+  if (path.empty())
+    return kErrInvalidArgument;
+  if (!sampleRateSupported())
+    return kErrUnsupportedSampleRate;
+  try {
+    Source s;
+    const std::atomic<bool> cancel{false};
+    std::atomic<double> progress{0.0};
+    return takeSample(sequencer_, decodeFile(path, sampleRate_, cancel, progress, s), s);
+  } catch (const std::bad_alloc &) {
+    return kErrOutOfMemory;
+  }
+}
+
+int Player::loadSampleMemory(const void *data, size_t size) {
+  try {
+    Source s;
+    return takeSample(sequencer_, decodeMemory(data, size, sampleRate_, s), s);
+  } catch (const std::bad_alloc &) {
+    return kErrOutOfMemory;
+  }
+}
+
+int Player::loadSamplePcm(const float *interleaved, int channels, long long frames, int rate) {
+  try {
+    Source s;
+    return takeSample(sequencer_, convertPcm(interleaved, channels, frames, rate, sampleRate_, s),
+                      s);
+  } catch (const std::bad_alloc &) {
+    return kErrOutOfMemory;
+  }
 }
 
 void Player::cancelLoad() {

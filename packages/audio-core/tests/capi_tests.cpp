@@ -263,6 +263,42 @@ void metronomeThroughCApi() {
   wp_destroy(p);
 }
 
+// #188: the sequencer through the shared library with the device's render thread: a sample loaded
+// by path, a plan in a loop, the position moves while the device plays (only where there is one).
+void sequencerThroughCApi() {
+  wp_player *p = wp_create();
+  CHECK(p != nullptr);
+  if (!p)
+    return;
+  const int id = wp_seq_sample_load(p, kSine.c_str());
+  CHECK(id > 0);
+  CHECK(wp_seq_sample_load(p, (kSine + ".missing").c_str()) == WP_ERR_FILE_NOT_FOUND);
+  wp_seq_track_volume(p, 0, 0.0f); // silent in the test
+  wp_seq_event e{};
+  e.beat = 1.0;
+  e.volume = 1.0f;
+  e.sample = id;
+  CHECK(wp_seq_schedule(p, 1.0, &e, 1) == WP_OK);
+  wp_seq_set_bpm(p, 300);
+  wp_seq_set_loop(p, 1.0, 2.0);
+  CHECK(wp_seq_start(p, 1.0) == WP_OK);
+  const bool device = wp_load(p, kSine.c_str()) != WP_ERR_DEVICE_UNAVAILABLE;
+  if (device) {
+    long long passes = 0;
+    for (int i = 0; i < 300 && passes < 2; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      passes = wp_seq_loop_passes(p);
+    }
+    CHECK(passes >= 2); // 0.2 s per pass at 300 BPM
+    CHECK(wp_seq_is_running(p) == 1);
+    CHECK(wp_seq_bpm(p) == 300.0);
+  }
+  wp_seq_stop(p);
+  CHECK(wp_seq_clear_from(p, 1.0) == WP_OK);
+  CHECK(wp_seq_sample_free(p, id) == WP_OK);
+  wp_destroy(p);
+}
+
 // Recording itself needs real system audio and the user's permission (#51); only the states
 // before a recording and the argument check are tested. Windows and Linux have recorder_desktop.cpp
 // (#162, tested with its artificial input in recorder_desktop_tests), iOS the stub.
@@ -362,6 +398,7 @@ int main(int argc, char **argv) {
       {"pathEndingInDot", pathEndingInDot},
       {"loadAndTransport", loadAndTransport},
       {"metronomeThroughCApi", metronomeThroughCApi},
+      {"#188 sequencerThroughCApi", sequencerThroughCApi},
       {"recorderStartsIdle", recorderStartsIdle},
       {"requiredVariable", requiredVariable},
   };

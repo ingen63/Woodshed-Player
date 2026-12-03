@@ -9,6 +9,8 @@ export const WP_ERR_OUT_OF_MEMORY = -5;
 export const MAX_BLOCK = 4096;
 // Frames the worklet copies per render block while taking over a title (#42): about 0.2 ms of work.
 export const PCM_CHUNK = 32768;
+// Size of wp_seq_event (#188): beat, length (f64), volume, pan (f32), sample, track (i32).
+export const SEQ_EVENT_BYTES = 32;
 
 const ENOSYS = 52;
 const imports = {
@@ -164,6 +166,56 @@ export class WpCore {
   metroSetTimedRamp(enabled, start, target, seconds) {
     this.x.wp_metro_set_ramp_timed(this.p, enabled ? 1 : 0, start, target, seconds);
   }
+
+  // Sample sequencer (#188, wp_seq_* in wp_core.h). Beats count from 1. Loading returns the sample id (> 0)
+  // or an error code.
+  seqLoadEncoded(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    return this.#withCopy(u8, (ptr) => this.x.wp_seq_sample_load_memory(this.p, ptr, u8.byteLength));
+  }
+  // One Float32Array per channel (like AudioBuffer.getChannelData), any sample rate.
+  seqLoadPcm(channels, sampleRate) {
+    const n = channels.length;
+    const frames = n ? channels[0].length : 0;
+    if (!n || !frames || channels.some((c) => c.length !== frames)) return WP_ERR_INVALID_ARGUMENT;
+    const inter = new Float32Array(frames * n);
+    for (let c = 0; c < n; c++) {
+      const src = channels[c];
+      for (let i = 0; i < frames; i++) inter[i * n + c] = src[i];
+    }
+    return this.#withCopy(inter, (ptr) => this.x.wp_seq_sample_load_pcm(this.p, ptr, n, frames, sampleRate));
+  }
+  seqFree(sample) { return this.x.wp_seq_sample_free(this.p, sample); }
+  // events: [{ beat, sample, volume = 1, pan = 0, length = 0, track = 0 }], laid out as wp_seq_event (32 bytes).
+  seqSchedule(fromBeat, events) {
+    if (!events.length) return this.x.wp_seq_clear_from(this.p, fromBeat);
+    const buf = new ArrayBuffer(events.length * SEQ_EVENT_BYTES);
+    const v = new DataView(buf);
+    events.forEach((e, i) => {
+      const o = i * SEQ_EVENT_BYTES;
+      v.setFloat64(o, e.beat, true);
+      v.setFloat64(o + 8, e.length ?? 0, true);
+      v.setFloat32(o + 16, e.volume ?? 1, true);
+      v.setFloat32(o + 20, e.pan ?? 0, true);
+      v.setInt32(o + 24, e.sample, true);
+      v.setInt32(o + 28, e.track ?? 0, true);
+    });
+    return this.#withCopy(new Uint8Array(buf), (ptr) => this.x.wp_seq_schedule(this.p, fromBeat, ptr, events.length));
+  }
+  seqClearFrom(fromBeat) { return this.x.wp_seq_clear_from(this.p, fromBeat); }
+  seqStart(beat = 1) { return this.x.wp_seq_start(this.p, beat); }
+  seqStop() { this.x.wp_seq_stop(this.p); }
+  get seqRunning() { return this.x.wp_seq_is_running(this.p) !== 0; }
+  seqSetBpm(bpm) { this.x.wp_seq_set_bpm(this.p, bpm); }
+  get seqBpm() { return this.x.wp_seq_bpm(this.p); }
+  seqSetLoop(a, b) { this.x.wp_seq_set_loop(this.p, a, b); }
+  get seqLoopPasses() { return Number(this.x.wp_seq_loop_passes(this.p)); }
+  seqSetRamp(enabled, start, target, step, everyPasses) {
+    this.x.wp_seq_set_ramp(this.p, enabled ? 1 : 0, start, target, step, everyPasses);
+  }
+  seqTrackVolume(track, volume) { this.x.wp_seq_track_volume(this.p, track, volume); }
+  seqTrackMute(track, muted) { this.x.wp_seq_track_mute(this.p, track, muted ? 1 : 0); }
+  get seqPositionBeats() { return this.x.wp_seq_position_beats(this.p); }
 }
 
 // Decoding without a player (#42), e.g. in a Worker next to the AudioWorklet. Each result holds the PCM

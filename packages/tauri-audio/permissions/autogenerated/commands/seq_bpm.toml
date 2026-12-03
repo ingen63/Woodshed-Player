@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-bpm"
+description = "Enables the seq_bpm command without any pre-configured scope."
+commands.allow = ["seq_bpm"]
+
+[[permission]]
+identifier = "deny-seq-bpm"
+description = "Denies the seq_bpm command without any pre-configured scope."
+commands.deny = ["seq_bpm"]

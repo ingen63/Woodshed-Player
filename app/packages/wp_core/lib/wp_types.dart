@@ -29,6 +29,12 @@ abstract final class WpCode {
   /// #141: the exported file cannot be written.
   static const fileUnwritable = -13;
 
+  /// #188: sequencer errors (wp_seq_*); the Flutter app does not use the sequencer.
+  static const unknownSample = -14;
+  static const inPast = -15;
+  static const emptyPlan = -16;
+  static const sampleInUse = -17;
+
   static const loadIdle = 0;
   static const loadRunning = 1;
   static const loadReady = 2;

@@ -12,6 +12,7 @@
 #include "engine.hpp"
 #include "metronome.hpp"
 #include "sample_rate.hpp"
+#include "sequencer.hpp"
 #include "waveform.hpp"
 
 namespace wp {
@@ -31,6 +32,10 @@ enum ErrorCode {
   // -10, -11: trimming MP4 (wp_core.h)
   kErrEncoderUnavailable = -12, // #141: MP3 export without its encoder library
   kErrFileUnwritable = -13,     // #141: the exported file cannot be written
+  kErrUnknownSample = -14,      // #188: sequencer sample id unknown or removed
+  kErrInPast = -15,             // #188: event before the start, the replanned beat or the position
+  kErrEmptyPlan = -16,          // #188: sequencer started without events
+  kErrSampleInUse = -17,        // #188: sample removed while events still use it
 };
 
 // Deutscher Text zu einem Fehlercode (statisch, nie nullptr).
@@ -77,6 +82,7 @@ public:
 
   Engine &engine() { return engine_; }
   Metronome &metronome() { return metronome_; }
+  Sequencer &sequencer() { return sequencer_; }
   int sampleRate() const { return sampleRate_; }
   // Whether the rate given to the constructor lies within kMinSampleRate (#76) and kMaxSampleRate
   // (#97). If not, render() outputs silence and every load reports kErrUnsupportedSampleRate.
@@ -107,6 +113,13 @@ public:
   // kErrInvalidArgument until the next title with peaks.
   int setSource(std::unique_ptr<Source> source, bool withPeaks = true);
 
+  // #188: decodes a sample for the sequencer (file: MP3, WAV, FLAC like titles; memory; PCM of any
+  // channel count and rate) and hands it over. > 0 = sample id, < 0 = error code. Not on the audio
+  // thread.
+  int loadSampleFile(const std::string &path);
+  int loadSampleMemory(const void *data, size_t size);
+  int loadSamplePcm(const float *interleaved, int channels, long long frames, int rate);
+
   int loadState() const { return loadState_.load(); }
   double loadProgress() const {
     return loadProgress_.load();
@@ -127,6 +140,7 @@ private:
   const int sampleRate_;
   Engine engine_;
   Metronome metronome_;
+  Sequencer sequencer_;
   std::atomic<bool> deviceAvailable_{true};
 
   std::mutex loadMutex_; // nur Steuer-Threads, nie der Audio-Thread

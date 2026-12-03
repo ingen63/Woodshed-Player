@@ -264,10 +264,12 @@ packages/audio-core/src/player_core.cpp | cxx_eq_to_ne | if (r != MA_SUCCESS && 
 packages/audio-core/src/player_core.cpp | cxx_remove_void_call | ma_data_converter_uninit(&conv, nullptr);
 # Mull-Grenze: Von Hand gemessen, die Tests erkennen jeden dieser Aufrufe (ohne data.reserve scheitern
 # longTitleReservesHeaderLength und longTitleFromFileReservesOnce, ohne setSampleRate
-# metronomeRunsAtThePlayerRate, ohne loader_.join() 79 Prüfungen in player_tests und 3 in
+# metronomeRunsAtThePlayerRate, ohne sequencer_.setSampleRate 2 Prüfungen in
+# sequencerWrappersReachTheCore (#188), ohne loader_.join() 79 Prüfungen in player_tests und 3 in
 # device_tests); Mull schaltet sie nicht wirksam (Konstruktor, try-Block, lock_guard, docs/TESTS.md).
 packages/audio-core/src/player_core.cpp | cxx_remove_void_call | data.reserve(count);
 packages/audio-core/src/player_core.cpp | cxx_remove_void_call | metronome_.setSampleRate(configured);
+packages/audio-core/src/player_core.cpp | cxx_remove_void_call | sequencer_.setSampleRate(configured);
 packages/audio-core/src/player_core.cpp | cxx_remove_void_call | loader_.join();
 # Speicherfreigabe: Gibt ersetzte Titel frei, nichts sonst ändert sich (Lecks zählen im
 # Mutationslauf nicht): im Destruktor der Engine und vor dem Laden im Browser-Kern.

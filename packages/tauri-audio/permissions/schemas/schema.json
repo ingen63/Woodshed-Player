@@ -811,6 +811,210 @@
           "markdownDescription": "Denies the seek command without any pre-configured scope."
         },
         {
+          "description": "Enables the seq_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-bpm",
+          "markdownDescription": "Enables the seq_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-bpm",
+          "markdownDescription": "Denies the seq_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_clear_from command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-clear-from",
+          "markdownDescription": "Enables the seq_clear_from command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_clear_from command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-clear-from",
+          "markdownDescription": "Denies the seq_clear_from command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_is_running command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-is-running",
+          "markdownDescription": "Enables the seq_is_running command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_is_running command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-is-running",
+          "markdownDescription": "Denies the seq_is_running command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_loop_passes command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-loop-passes",
+          "markdownDescription": "Enables the seq_loop_passes command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_loop_passes command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-loop-passes",
+          "markdownDescription": "Denies the seq_loop_passes command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_position_beats command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-position-beats",
+          "markdownDescription": "Enables the seq_position_beats command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_position_beats command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-position-beats",
+          "markdownDescription": "Denies the seq_position_beats command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_sample_free command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-sample-free",
+          "markdownDescription": "Enables the seq_sample_free command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_sample_free command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-sample-free",
+          "markdownDescription": "Denies the seq_sample_free command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_sample_load command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-sample-load",
+          "markdownDescription": "Enables the seq_sample_load command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_sample_load command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-sample-load",
+          "markdownDescription": "Denies the seq_sample_load command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_sample_load_memory command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-sample-load-memory",
+          "markdownDescription": "Enables the seq_sample_load_memory command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_sample_load_memory command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-sample-load-memory",
+          "markdownDescription": "Denies the seq_sample_load_memory command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_sample_load_pcm command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-sample-load-pcm",
+          "markdownDescription": "Enables the seq_sample_load_pcm command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_sample_load_pcm command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-sample-load-pcm",
+          "markdownDescription": "Denies the seq_sample_load_pcm command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_schedule command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-schedule",
+          "markdownDescription": "Enables the seq_schedule command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_schedule command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-schedule",
+          "markdownDescription": "Denies the seq_schedule command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_set_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-set-bpm",
+          "markdownDescription": "Enables the seq_set_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_set_bpm command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-set-bpm",
+          "markdownDescription": "Denies the seq_set_bpm command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_set_loop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-set-loop",
+          "markdownDescription": "Enables the seq_set_loop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_set_loop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-set-loop",
+          "markdownDescription": "Denies the seq_set_loop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_set_ramp command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-set-ramp",
+          "markdownDescription": "Enables the seq_set_ramp command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_set_ramp command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-set-ramp",
+          "markdownDescription": "Denies the seq_set_ramp command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-start",
+          "markdownDescription": "Enables the seq_start command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-start",
+          "markdownDescription": "Denies the seq_start command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-stop",
+          "markdownDescription": "Enables the seq_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-stop",
+          "markdownDescription": "Denies the seq_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_track_mute command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-track-mute",
+          "markdownDescription": "Enables the seq_track_mute command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_track_mute command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-track-mute",
+          "markdownDescription": "Denies the seq_track_mute command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_track_volume command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-track-volume",
+          "markdownDescription": "Enables the seq_track_volume command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_track_volume command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-track-volume",
+          "markdownDescription": "Denies the seq_track_volume command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_loop command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-loop",

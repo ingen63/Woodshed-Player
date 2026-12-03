@@ -1,0 +1,225 @@
+// Sample sequencer (#188): plays short samples at planned beats, mixed exactly to the sample. The
+// core knows no chords or songs: the caller loads samples (stereo at the core's rate) and schedules
+// events (beat, sample, volume, pan, optional length). Beats count from 1 like musicians count:
+// beat 1.0 is the start. A tempo change applies from the next whole beat; samples keep their pitch.
+//
+// Control functions run on any thread (serialized by a mutex that the audio thread never takes);
+// they reach the audio thread through a lock-free queue. renderAdd() neither allocates nor frees
+// nor locks: replaced plans and removed samples go back through a second queue and are freed by
+// collectGarbage() on a control thread.
+#pragma once
+
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <vector>
+
+#include "command_queue.hpp"
+
+namespace wp {
+
+// Error codes of the sequencer, the same as WP_ERR_* in wp_core.h.
+enum SeqError {
+  kSeqOk = 0,
+  kSeqErrInvalidArgument = -1,
+  kSeqErrOutOfMemory = -5,
+  kSeqErrBusy = -8,
+  kSeqErrUnknownSample = -14,
+  kSeqErrInPast = -15,
+  kSeqErrEmptyPlan = -16,
+  kSeqErrSampleInUse = -17,
+};
+
+// One planned sample, the same layout as wp_seq_event in wp_core.h.
+struct SeqEvent {
+  double beat = 1.0;   // when it starts, from 1.0
+  double length = 0.0; // in beats, then damped; 0 = the whole sample
+  float volume = 1.0f; // 0–1
+  float pan = 0.0f;    // −1 (left only) … 0 (unchanged) … 1 (right only)
+  int sample = 0;      // id from addSample()
+  int track = 0;       // 0 … kTracks − 1
+};
+
+class Sequencer {
+public:
+  static constexpr int kTracks = 8;
+  static constexpr int kMaxSamples = 256;
+  static constexpr int kMaxVoices = 128;
+  static constexpr int kMaxEvents = 65536;
+  static constexpr double kMinBpm = 20.0;
+  static constexpr double kMaxBpm = 300.0;
+  static constexpr double kFirstBeat = 1.0;
+  static constexpr double kMaxBeat = 1e6;
+  static constexpr double kMinLoopBeats = 1.0;
+  // Track volume and mute glide, damping and stop fade out over this time.
+  static constexpr double kFadeSeconds = 0.005;
+  static constexpr size_t kQueueCapacity = 1024;
+
+  explicit Sequencer(int sampleRate = 48000);
+  ~Sequencer();
+  Sequencer(const Sequencer &) = delete;
+  Sequencer &operator=(const Sequencer &) = delete;
+
+  // Only while renderAdd() is not running.
+  void setSampleRate(int sampleRate);
+  int sampleRate() const { return sampleRate_; }
+
+  // Takes a sample (interleaved stereo at the sample rate). > 0 = id, else kSeqErrInvalidArgument
+  // (empty or odd length), kSeqErrOutOfMemory (all kMaxSamples in use) or kSeqErrBusy.
+  int addSample(std::vector<float> stereo);
+  // kSeqOk, kSeqErrUnknownSample or kSeqErrSampleInUse (events still use it). Voices that still
+  // sound fade out.
+  int freeSample(int id);
+
+  // Replaces every event from fromBeat on by `events` (sorted here, ties keep their order). The
+  // whole list is checked first; an error leaves the plan as it was. kSeqOk,
+  // kSeqErrInvalidArgument (fromBeat, track, volume, pan, length or beat not a valid number, more
+  // than kMaxEvents), kSeqErrUnknownSample, kSeqErrInPast (an event before kFirstBeat, before
+  // fromBeat or, while running without loop, before the current position) or kSeqErrBusy.
+  int schedule(double fromBeat, const SeqEvent *events, int count);
+  int clearFrom(double fromBeat) { return schedule(fromBeat, nullptr, 0); }
+
+  // Starts at `beat` (>= kFirstBeat). kSeqOk, kSeqErrInvalidArgument, kSeqErrEmptyPlan or
+  // kSeqErrBusy.
+  int start(double beat);
+  void stop(); // sounding samples fade out, the position stays
+  bool running() const { return publishedRunning_.load(); }
+
+  static double clampBpm(double bpm);
+  // Applies from the next whole beat while running, at once otherwise.
+  void setBpm(double bpm);
+  double bpm() const { return publishedBpm_.load(); }
+
+  // Repeats [a, b) beats; b − a < kMinLoopBeats, a < kFirstBeat or NaN switches the loop off.
+  void setLoop(double a, double b);
+  // Loop passes since the core started; only the difference of two readings counts.
+  long long loopPasses() const { return publishedPasses_.load(); }
+
+  // Tempo increase per loop pass, like Metronome::setRamp: every `everyPasses` passes by stepBpm up
+  // to targetBpm, which holds one step, then back to startBpm. Enabling sets the tempo to startBpm.
+  void setRamp(bool enabled, double startBpm, double targetBpm, double stepBpm, int everyPasses);
+
+  void setTrackVolume(int track, float volume); // 0–1
+  void setTrackMute(int track, bool muted);
+
+  // Beat of the frame after the last rendered block (ahead of the audible one by the output
+  // latency).
+  double positionBeats() const { return publishedPosition_.load(); }
+
+  // Frees replaced plans and removed samples. Not on the audio thread.
+  void collectGarbage();
+
+  // Audio thread: adds the sequencer to `out` (interleaved, `channels` >= 2, first two used).
+  void renderAdd(float *out, int frames, int channels);
+
+private:
+  struct Sample {
+    std::vector<float> data;
+    long long frames = 0;
+    int slot = 0;
+  };
+  struct Plan {
+    std::vector<SeqEvent> events;
+  };
+  struct Command {
+    enum Type : unsigned char {
+      AddSample,
+      FreeSample,
+      SetPlan,
+      Start,
+      Stop,
+      Bpm,
+      Loop,
+      Ramp,
+      TrackVolume,
+      TrackMute
+    } type = Stop;
+    double a = 0, b = 0, c = 0;
+    int i = 0, j = 0;
+    Sample *sample = nullptr;
+    Plan *plan = nullptr;
+  };
+  struct Garbage {
+    Sample *sample = nullptr;
+    Plan *plan = nullptr;
+  };
+  struct Voice {
+    const Sample *sample = nullptr;
+    int slot = -1; // -1 = free
+    int track = 0;
+    int delay = 0;
+    long long pos = 0;
+    long long dampAt = 0;
+    float gainL = 0, gainR = 0;
+    float fade = 1.0f;
+    bool releasing = false;
+  };
+  enum class Boundary { None, Loop, Tempo };
+
+  bool send(const Command &c);
+  void collectLocked();
+  int idOf(int slot) const;
+  int slotOf(int id) const;
+
+  // Audio thread
+  void applyCommands();
+  void apply(const Command &c);
+  void retire(Sample *s, Plan *p);
+  double frameAt(double beat) const;
+  double beatAt(double frame) const;
+  long long trigger(double beat) const;
+  size_t firstPending() const;
+  void startVoice(const SeqEvent &e, int delay);
+  void triggerUntil(double boundary, long long chunkEnd);
+  void crossBoundary(Boundary kind, double beat);
+  void rampStep();
+  void setTempo(double bpm);
+  void mix(float *out, int frames, int channels);
+  void retireDyingSlots();
+
+  int sampleRate_;
+  float fadeStep_ = 0;
+
+  // Control side (controlMutex_)
+  std::mutex controlMutex_;
+  std::vector<int> slotIds_;       // 0 = free
+  std::vector<bool> slotRetiring_; // freed, not yet back from the audio thread
+  int generation_ = 0;
+  std::vector<SeqEvent> events_; // mirror of the plan sent last
+  bool loopOn_ = false;
+
+  CommandQueue<Command> commands_{kQueueCapacity};
+  CommandQueue<Garbage> garbage_{4 * kQueueCapacity};
+
+  // Audio thread
+  std::vector<Sample *> samples_;
+  std::vector<bool> dying_;
+  int dyingCount_ = 0;
+  Plan *plan_ = nullptr;
+  size_t cursor_ = 0;
+  bool running_ = false;
+  long long now_ = 0;   // frames rendered while running
+  double segFrame_ = 0; // the segment: beat segBeat_ falls on frame segFrame_ …
+  double segBeat_ = 1.0;
+  double bpm_ = 120.0;    // … and beats follow at this tempo
+  double fpb_ = 24000.0;  // frames per beat
+  double pendingBpm_ = 0; // > 0: applies at the next whole beat
+  bool loop_ = false;
+  double loopA_ = 1.0, loopB_ = 1.0;
+  long long passes_ = 0;
+  bool rampOn_ = false;
+  double rampStart_ = 0, rampTarget_ = 0, rampStep_ = 0;
+  int rampEvery_ = 1, passesSinceChange_ = 0;
+  float trackTarget_[kTracks];
+  float trackVolume_[kTracks];
+  bool trackMuted_[kTracks];
+  float trackGain_[kTracks];
+  Voice voices_[kMaxVoices];
+
+  std::atomic<bool> publishedRunning_{false};
+  std::atomic<double> publishedPosition_{1.0};
+  std::atomic<double> publishedBpm_{120.0};
+  std::atomic<long long> publishedPasses_{0};
+};
+
+} // namespace wp

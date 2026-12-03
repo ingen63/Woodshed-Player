@@ -44,6 +44,41 @@ pub fn file_duration(path: &Path) -> f64 {
     }
 }
 
+/// One planned sample of the sequencer (#188), as `wp_seq_event` of the core.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeqEvent {
+    pub beat: f64,
+    #[serde(default)]
+    pub length: f64,
+    pub volume: f32,
+    #[serde(default)]
+    pub pan: f32,
+    pub sample: i32,
+    #[serde(default)]
+    pub track: i32,
+}
+
+/// Tempo increase of the sequencer per loop pass (#188).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeqRamp {
+    pub enabled: bool,
+    pub start: f64,
+    pub target: f64,
+    pub step: f64,
+    pub every_passes: i32,
+}
+
+/// A sample id (> 0) or the error code of the core.
+fn sample_id(code: c_int) -> Result<i32, Code> {
+    if code > 0 {
+        Ok(code)
+    } else {
+        Err(code)
+    }
+}
+
 /// The player of the core: playback, loop, tempo, waveform and metronome.
 pub struct Player(NonNull<ffi::wp_player>);
 
@@ -213,6 +248,109 @@ impl Player {
 
     pub fn metro_set_ramp_timed(&self, r: TimedRamp) {
         unsafe { ffi::wp_metro_set_ramp_timed(self.p(), c_int::from(r.enabled), r.start, r.target, r.seconds) }
+    }
+
+    // ---- Sample sequencer (#188) ----
+
+    pub fn seq_sample_load(&self, path: &Path) -> Result<i32, Code> {
+        let path = c_path(path)?;
+        // SAFETY: a valid C string for the duration of the call.
+        sample_id(unsafe { ffi::wp_seq_sample_load(self.p(), path.as_ptr()) })
+    }
+
+    pub fn seq_sample_load_memory(&self, data: &[u8]) -> Result<i32, Code> {
+        // SAFETY: `data` is valid for its length during the call; the core copies what it decodes.
+        sample_id(unsafe { ffi::wp_seq_sample_load_memory(self.p(), data.as_ptr().cast(), data.len()) })
+    }
+
+    /// Interleaved PCM of `channels` channels at `rate`.
+    pub fn seq_sample_load_pcm(&self, interleaved: &[f32], channels: i32, rate: i32) -> Result<i32, Code> {
+        let per_frame = usize::try_from(channels).map_err(|_| ERR_INVALID_ARGUMENT)?;
+        if per_frame == 0 || !interleaved.len().is_multiple_of(per_frame) {
+            return Err(ERR_INVALID_ARGUMENT);
+        }
+        let frames = i32::try_from(interleaved.len() / per_frame).map_err(|_| ERR_INVALID_ARGUMENT)?;
+        // SAFETY: `interleaved` holds frames · channels samples, valid during the call.
+        sample_id(unsafe { ffi::wp_seq_sample_load_pcm(self.p(), interleaved.as_ptr(), channels, frames, rate) })
+    }
+
+    pub fn seq_sample_free(&self, sample: i32) -> Result<(), Code> {
+        result(unsafe { ffi::wp_seq_sample_free(self.p(), sample) })
+    }
+
+    pub fn seq_schedule(&self, from_beat: f64, events: &[SeqEvent]) -> Result<(), Code> {
+        let raw: Vec<ffi::wp_seq_event> = events
+            .iter()
+            .map(|e| ffi::wp_seq_event {
+                beat: e.beat,
+                length: e.length,
+                volume: e.volume,
+                pan: e.pan,
+                sample: e.sample,
+                track: e.track,
+            })
+            .collect();
+        let count = c_int::try_from(raw.len()).map_err(|_| ERR_INVALID_ARGUMENT)?;
+        let ptr = if raw.is_empty() { std::ptr::null() } else { raw.as_ptr() };
+        // SAFETY: `raw` holds `count` events, valid during the call; the core copies them.
+        result(unsafe { ffi::wp_seq_schedule(self.p(), from_beat, ptr, count) })
+    }
+
+    pub fn seq_clear_from(&self, from_beat: f64) -> Result<(), Code> {
+        result(unsafe { ffi::wp_seq_clear_from(self.p(), from_beat) })
+    }
+
+    pub fn seq_start(&self, beat: f64) -> Result<(), Code> {
+        result(unsafe { ffi::wp_seq_start(self.p(), beat) })
+    }
+
+    pub fn seq_stop(&self) {
+        unsafe { ffi::wp_seq_stop(self.p()) }
+    }
+
+    pub fn seq_is_running(&self) -> bool {
+        unsafe { ffi::wp_seq_is_running(self.p()) != 0 }
+    }
+
+    pub fn seq_set_bpm(&self, bpm: f64) {
+        unsafe { ffi::wp_seq_set_bpm(self.p(), bpm) }
+    }
+
+    pub fn seq_bpm(&self) -> f64 {
+        unsafe { ffi::wp_seq_bpm(self.p()) }
+    }
+
+    pub fn seq_set_loop(&self, a: f64, b: f64) {
+        unsafe { ffi::wp_seq_set_loop(self.p(), a, b) }
+    }
+
+    pub fn seq_loop_passes(&self) -> i64 {
+        unsafe { ffi::wp_seq_loop_passes(self.p()) }
+    }
+
+    pub fn seq_set_ramp(&self, r: SeqRamp) {
+        unsafe {
+            ffi::wp_seq_set_ramp(
+                self.p(),
+                c_int::from(r.enabled),
+                r.start,
+                r.target,
+                r.step,
+                r.every_passes,
+            )
+        }
+    }
+
+    pub fn seq_track_volume(&self, track: i32, volume: f32) {
+        unsafe { ffi::wp_seq_track_volume(self.p(), track, volume) }
+    }
+
+    pub fn seq_track_mute(&self, track: i32, muted: bool) {
+        unsafe { ffi::wp_seq_track_mute(self.p(), track, c_int::from(muted)) }
+    }
+
+    pub fn seq_position_beats(&self) -> f64 {
+        unsafe { ffi::wp_seq_position_beats(self.p()) }
     }
 }
 

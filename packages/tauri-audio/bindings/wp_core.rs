@@ -6,6 +6,16 @@ pub struct wp_player {
     _unused: [u8; 0],
 }
 #[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct wp_seq_event {
+    pub beat: f64,
+    pub length: f64,
+    pub volume: f32,
+    pub pan: f32,
+    pub sample: ::std::os::raw::c_int,
+    pub track: ::std::os::raw::c_int,
+}
+#[repr(C)]
 #[derive(Debug)]
 pub struct wp_trim_result {
     _unused: [u8; 0],
@@ -24,11 +34,22 @@ pub const WP_ERR_MULTIPLE_TRACKS: i32 = -10;
 pub const WP_ERR_FRAGMENTED: i32 = -11;
 pub const WP_ERR_ENCODER_UNAVAILABLE: i32 = -12;
 pub const WP_ERR_FILE_UNWRITABLE: i32 = -13;
+pub const WP_ERR_UNKNOWN_SAMPLE: i32 = -14;
+pub const WP_ERR_IN_PAST: i32 = -15;
+pub const WP_ERR_EMPTY_PLAN: i32 = -16;
+pub const WP_ERR_SAMPLE_IN_USE: i32 = -17;
 pub const WP_MIN_SAMPLE_RATE: u32 = 8000;
 pub const WP_MAX_SAMPLE_RATE: u32 = 192000;
 pub const WP_LOAD_IDLE: u32 = 0;
 pub const WP_LOAD_RUNNING: u32 = 1;
 pub const WP_LOAD_READY: u32 = 2;
+pub const WP_SEQ_TRACKS: u32 = 8;
+pub const WP_SEQ_MAX_SAMPLES: u32 = 256;
+pub const WP_SEQ_MAX_EVENTS: u32 = 65536;
+pub const WP_SEQ_MAX_VOICES: u32 = 128;
+pub const WP_SEQ_MIN_BPM: f64 = 20.0;
+pub const WP_SEQ_MAX_BPM: f64 = 300.0;
+pub const WP_SEQ_FADE_SECONDS: f64 = 0.005;
 pub const WP_TRIM_MIN_SECONDS: f64 = 1.0;
 pub const WP_MP3_SAMPLE_RATE: u32 = 44100;
 pub const WP_MP3_MIN_BITRATE: u32 = 32;
@@ -108,6 +129,45 @@ unsafe extern "C" {
         target_bpm: ::std::os::raw::c_int,
         duration_seconds: ::std::os::raw::c_int,
     );
+    pub fn wp_seq_sample_load(p: *mut wp_player, path: *const ::std::os::raw::c_char) -> ::std::os::raw::c_int;
+    pub fn wp_seq_sample_load_memory(
+        p: *mut wp_player,
+        data: *const ::std::os::raw::c_void,
+        size: usize,
+    ) -> ::std::os::raw::c_int;
+    pub fn wp_seq_sample_load_pcm(
+        p: *mut wp_player,
+        interleaved: *const f32,
+        channels: ::std::os::raw::c_int,
+        frames: ::std::os::raw::c_int,
+        sample_rate: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn wp_seq_sample_free(p: *mut wp_player, sample: ::std::os::raw::c_int) -> ::std::os::raw::c_int;
+    pub fn wp_seq_schedule(
+        p: *mut wp_player,
+        from_beat: f64,
+        events: *const wp_seq_event,
+        count: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn wp_seq_clear_from(p: *mut wp_player, from_beat: f64) -> ::std::os::raw::c_int;
+    pub fn wp_seq_start(p: *mut wp_player, beat: f64) -> ::std::os::raw::c_int;
+    pub fn wp_seq_stop(p: *mut wp_player);
+    pub fn wp_seq_is_running(p: *mut wp_player) -> ::std::os::raw::c_int;
+    pub fn wp_seq_set_bpm(p: *mut wp_player, bpm: f64);
+    pub fn wp_seq_bpm(p: *mut wp_player) -> f64;
+    pub fn wp_seq_set_loop(p: *mut wp_player, a: f64, b: f64);
+    pub fn wp_seq_loop_passes(p: *mut wp_player) -> ::std::os::raw::c_longlong;
+    pub fn wp_seq_set_ramp(
+        p: *mut wp_player,
+        enabled: ::std::os::raw::c_int,
+        start_bpm: f64,
+        target_bpm: f64,
+        step_bpm: f64,
+        every_passes: ::std::os::raw::c_int,
+    );
+    pub fn wp_seq_track_volume(p: *mut wp_player, track: ::std::os::raw::c_int, volume: f32);
+    pub fn wp_seq_track_mute(p: *mut wp_player, track: ::std::os::raw::c_int, muted: ::std::os::raw::c_int);
+    pub fn wp_seq_position_beats(p: *mut wp_player) -> f64;
     pub fn wp_trim(
         data: *const ::std::os::raw::c_void,
         size: usize,

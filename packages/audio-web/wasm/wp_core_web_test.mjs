@@ -161,6 +161,88 @@ const tests = {
     for (let i = 1; i < SR; i++) if (L[i - 1] === 0 && L[i] !== 0) clicks++;
     check(clicks === 2, `${clicks} clicks in 1 s at 120 BPM instead of 2`);
   },
+  async sequencerThroughTheWrapper() { // #188: samples, plan, loop, errors through wp_core_web.mjs
+    const core = await createCore(wasm, SR);
+    const impulse = new Float32Array(8);
+    impulse[0] = 1;
+    const id = core.seqLoadPcm([impulse], SR);
+    check(id > 0, `sample id ${id}`);
+    check(core.seqLoadEncoded(new TextEncoder().encode('no audio')) === WP_ERR_UNSUPPORTED_FORMAT, 'no audio');
+    check(core.seqLoadEncoded(indexWav(1000)) > 0, 'WAV bytes');
+    check(core.seqStart() === -16, 'empty plan');
+    check(core.seqSchedule(1, [{ beat: 2, sample: id + 99 }]) === -14, 'unknown sample');
+    check(core.seqSchedule(1, [{ beat: 0.5, sample: id }]) === -15, 'in the past');
+    check(core.seqSchedule(1, [{ beat: 2, sample: id }, { beat: 1.5, sample: id, track: 3, pan: -1 }]) === WP_OK,
+      'schedule');
+    core.seqSetBpm(120);
+    core.seqSetLoop(1, 3);
+    core.seqTrackVolume(1, 0.5);
+    core.seqTrackMute(2, true);
+    core.seqSetRamp(false, 100, 120, 5, 1);
+    check(core.seqStart(1) === WP_OK, 'start');
+    const { L, R } = render(core, 2 * 48000 + 128);
+    const at = [];
+    for (let i = 0; i < L.length; i++) if (L[i] !== 0) at.push(i);
+    // 120 BPM: beat 1.5 at 12000, beat 2 at 24000 (AK2), loop of 48000 frames
+    check(JSON.stringify(at) === JSON.stringify([12000, 24000, 60000, 72000]), `onsets ${at}`);
+    check(R[12000] === 0 && R[24000] === 1, 'pan −1 leaves the right channel silent');
+    check(core.seqRunning && core.seqBpm === 120 && core.seqLoopPasses === 2, 'running, passes');
+    near(core.seqPositionBeats, 1 + 128 / 24000, 1e-12, 'position in beats');
+    check(core.seqFree(id) === -17, 'sample in use');
+    check(core.seqClearFrom(1) === WP_OK && core.seqSchedule(1, []) === WP_OK, 'clear');
+    core.seqStop();
+    render(core, 128);
+    check(!core.seqRunning && core.seqFree(id) === WP_OK, 'stopped, sample removed');
+  },
+  async sequencerUnderLoad() { // #188/AK8: 300 BPM, 3 tracks, 32 bars in a loop, 5 min in blocks of 128 frames
+    const core = await createCore(wasm, SR);
+    const tone = (freqs, seconds, decay) => {
+      const v = new Float32Array(Math.round(seconds * SR));
+      for (let i = 0; i < v.length; i++) {
+        const t = i / SR;
+        v[i] = 0.2 * Math.exp(-t / decay) * freqs.reduce((a, f) => a + Math.sin(2 * Math.PI * f * t), 0);
+      }
+      return [v, v];
+    };
+    const guitar = core.seqLoadPcm(tone([196, 246.9, 293.7], 1, 0.3), SR);
+    const bass = core.seqLoadPcm(tone([55, 110], 1.5, 0.5), SR);
+    const click = core.seqLoadPcm(tone([2000], 0.05, 0.01), SR);
+    const plan = [];
+    for (let bar = 0; bar < 32; bar++) {
+      for (let e = 0; e < 8; e++) {
+        plan.push({ beat: 1 + bar * 4 + e / 2, length: 0.45, volume: e % 2 ? 0.5 : 0.8, pan: e % 2 ? 0.2 : -0.2,
+          sample: guitar, track: 0 });
+      }
+      for (let b = 0; b < 4; b++) {
+        plan.push({ beat: 1 + bar * 4 + b, length: 0.9, volume: 0.9, sample: bass, track: 1 });
+        plan.push({ beat: 1 + bar * 4 + b, volume: b ? 0.6 : 1, sample: click, track: 2 });
+      }
+    }
+    check(core.seqSchedule(1, plan) === WP_OK, 'plan of 512 events');
+    core.seqSetBpm(300);
+    core.seqSetLoop(1, 129);
+    check(core.seqStart(1) === WP_OK, 'start');
+    const block = 128, blocks = (5 * 60 * SR) / block, budget = (block / SR) * 1000;
+    const L = new Float32Array(block), R = new Float32Array(block);
+    const times = new Float64Array(blocks);
+    let finite = true;
+    for (let i = 0; i < blocks; i++) {
+      const t0 = performance.now();
+      core.render(L, R);
+      times[i] = performance.now() - t0;
+      if (!Number.isFinite(L[0] + L[block - 1] + R[0] + R[block - 1])) finite = false;
+    }
+    let sum = 0, over = 0;
+    for (const t of times) { sum += t; if (t > budget) over++; }
+    const sorted = Float64Array.from(times).sort();
+    const p99 = sorted[Math.floor(blocks * 0.99)];
+    console.log(`  BENCH wasm sequencer mean ${(sum / blocks).toFixed(4)} ms, p99 ${p99.toFixed(4)} ms, `
+      + `max ${sorted[blocks - 1].toFixed(3)} ms of ${budget.toFixed(3)} ms, ${over} of ${blocks} blocks over`);
+    check(finite && core.seqRunning && core.seqLoopPasses >= 11, 'five minutes rendered');
+    check(sum / blocks < budget / 2 && p99 < budget / 2, 'mean and p99 below half the budget');
+    // Single blocks of a busy machine (GC, scheduling) are not the load; more than 0.01 % would be.
+    check(over <= blocks / 10000, `${over} blocks over the real-time budget`);
+  },
   async decoderInWorkerTakenOverInPieces() { // #42/AK1, #42/AK2: decode elsewhere, old title plays on
     const decoder = await createDecoder(wasm);
     const d = decoder.decode(indexWav(3 * SR), SR);

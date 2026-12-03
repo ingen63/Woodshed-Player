@@ -324,4 +324,63 @@ void wp_metro_set_ramp_timed(wp_player *p, int enabled, int start, int target, i
     p->core->metronome().setTimedRamp(enabled != 0, start, target, seconds);
 }
 
+// ---- Sample sequencer (#188) ----
+int wp_seq_sample_load_memory(wp_player *p, const void *data, size_t size) {
+  return p ? p->core->loadSampleMemory(data, size) : WP_ERR_INVALID_ARGUMENT;
+}
+int wp_seq_sample_load_pcm(wp_player *p, const float *interleaved, int channels, int frames,
+                           int sample_rate) {
+  return p ? p->core->loadSamplePcm(interleaved, channels, frames, sample_rate)
+           : WP_ERR_INVALID_ARGUMENT;
+}
+int wp_seq_sample_free(wp_player *p, int sample) {
+  return p ? p->core->sequencer().freeSample(sample) : WP_ERR_INVALID_ARGUMENT;
+}
+int wp_seq_schedule(wp_player *p, double from_beat, const wp_seq_event *events, int count) {
+  static_assert(sizeof(wp_seq_event) == sizeof(wp::SeqEvent), "wp_seq_event layout");
+  return p ? p->core->sequencer().schedule(from_beat,
+                                           reinterpret_cast<const wp::SeqEvent *>(events), count)
+           : WP_ERR_INVALID_ARGUMENT;
+}
+int wp_seq_clear_from(wp_player *p, double from_beat) {
+  return p ? p->core->sequencer().clearFrom(from_beat) : WP_ERR_INVALID_ARGUMENT;
+}
+int wp_seq_start(wp_player *p, double beat) {
+  return p ? p->core->sequencer().start(beat) : WP_ERR_INVALID_ARGUMENT;
+}
+void wp_seq_stop(wp_player *p) {
+  if (p)
+    p->core->sequencer().stop();
+}
+int wp_seq_is_running(wp_player *p) { return p && p->core->sequencer().running() ? 1 : 0; }
+void wp_seq_set_bpm(wp_player *p, double bpm) {
+  if (p)
+    p->core->sequencer().setBpm(bpm);
+}
+double wp_seq_bpm(wp_player *p) { return p ? p->core->sequencer().bpm() : 0.0; }
+void wp_seq_set_loop(wp_player *p, double a, double b) {
+  if (p)
+    p->core->sequencer().setLoop(a, b);
+}
+long long wp_seq_loop_passes(wp_player *p) { return p ? p->core->sequencer().loopPasses() : 0; }
+void wp_seq_set_ramp(wp_player *p, int enabled, double start_bpm, double target_bpm,
+                     double step_bpm, int every_passes) {
+  if (p)
+    p->core->sequencer().setRamp(enabled != 0, start_bpm, target_bpm, step_bpm, every_passes);
+}
+void wp_seq_track_volume(wp_player *p, int track, float volume) {
+  if (p)
+    p->core->sequencer().setTrackVolume(track, volume);
+}
+void wp_seq_track_mute(wp_player *p, int track, int muted) {
+  if (p)
+    p->core->sequencer().setTrackMute(track, muted != 0);
+}
+double wp_seq_position_beats(wp_player *p) {
+  return p ? p->core->sequencer().positionBeats() : 1.0;
+}
+int wp_seq_sample_load(wp_player *p, const char *path) {
+  return p && path ? p->core->loadSampleFile(path) : WP_ERR_INVALID_ARGUMENT;
+}
+
 } // extern "C"

@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-sample-free"
+description = "Enables the seq_sample_free command without any pre-configured scope."
+commands.allow = ["seq_sample_free"]
+
+[[permission]]
+identifier = "deny-seq-sample-free"
+description = "Denies the seq_sample_free command without any pre-configured scope."
+commands.deny = ["seq_sample_free"]

@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1023** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 594
-- Status «Issue offen»: 13
-- Status «bleibt (Kern)»: 86
+- Kriterien: **1045** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 606
+- Status «Issue offen»: 23
+- Status «bleibt (Kern)»: 97
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -17,6 +17,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 - Status «entfällt (Vorgängerversion)»: 85
 - Status «entfällt (verworfen)»: 31
 - Status «neu geprüft»: 415
+- Status «offen»: 1
 - Status «von Hand geprüft»: 20
 - Status «von Hand prüfen»: 6
 
@@ -1067,6 +1068,28 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #184/AK2 | Regressionstest; grün in 20 Läufen unter Last. |  |  |  | Issue offen |
 | #185/AK1 | app/ und WoodshedPlayer/ (mit Xcode-Projekt und Tests) sind entfernt; Make-Ziele, Workflo… |  |  |  | Issue offen |
 | #185/AK2 | Die Sandbox reicht danach mit allowUnsandboxedCommands: false; sonst ist der Grund dokume… |  |  |  | Issue offen |
+| #186/AK1 | .claude/hooks/agent_guard.py lehnt im Agenten Write/Edit ausserhalb der Testpfade ab (Exi… |  |  |  | Issue offen |
+| #186/AK2 | Bash nur mit Befehlen der Freigabeliste in agent_guard.json; git checkout/stash/reset/cle… |  |  |  | Issue offen |
+| #186/AK3 | Beim Beenden vergleicht der Hook mit dem Stand beim ersten Werkzeugaufruf (eigene test(au… |  |  |  | Issue offen |
+| #186/AK4 | maxTurns ist gesetzt; tools: schliesst Web und Agent schon aus. |  |  |  | Issue offen |
+| #186/AK5 | tools/test_agent_guard.py prüft die Beispiele in agent_guard.json und die Hooks in einem… |  |  |  | Issue offen |
+| #187/AK1 | test_weakening.py und agent_guard.py laufen aus dem Plugin; die Kopien unter .claude/hook… |  |  |  | Issue offen |
+| #187/AK2 | Der Wächter greift nur im Test-Agenten des Projekts (agents in agent_guard.json, Feld age… |  |  |  | Issue offen |
+| #187/AK3 | make dev-agents-config prüft die Beispiele der Konfiguration und läuft in den Make-Zielen… |  |  |  | Issue offen |
+| #187/AK4 | .claude/settings.json kennt den Marktplatz und aktiviert dev-agents@projekte; claude plug… |  |  |  | Issue offen |
+| #187/AK5 | Der ADR zu Test-Abschwächung nennt die neue Prüfstelle. |  |  |  | Issue offen |
+| #188/AK1 | Samples laden: Der Aufrufer übergibt Samples als Datei oder Speicherblock und erhält eine… | `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK2 | Ereignisse planen: Ein Ereignis hat Zeitpunkt in Schlägen (Bruchteile erlaubt, z. B. 1,5… | `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK3 | Spuren: Ereignisse gehören zu einer Spur (mindestens 4). Lautstärke und Stumm je Spur wir… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK4 | Loop: Ein Bereich in Schlägen wird nahtlos wiederholt; ein Ereignis genau auf der Loop-Gr… | `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK5 | Tempo ändern während des Abspielens: Ereignisse ab dem nächsten Schlag folgen dem neuen T… | `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK6 | Neuplanung: Der Aufrufer kann den Plan ab einem Schlag ersetzen (z. B. nach einer Änderun… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK7 | Position: Der Kern meldet die aktuelle Position in Schlägen, damit die Oberfläche den lau… | `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK8 | Last: Bei Tempo 300 mit 3 Spuren (Gitarre mit Auf- und Abschlägen, Bass, Click) und 32 Ta… | `packages/audio-core/tests/bench_tests.cpp`, `packages/audio-web/wasm/wp_core_web_test.mjs` | audio-core (M2) |  | offen |
+| #188/AK9 | Gleiche Ausgabe nativ und WASM: make test-wasm vergleicht einen gerenderten Plan Sample f… | `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK10 | Tests nur mit synthetischen Klängen (Sinus, Klicks), erzeugt im Test oder mit Herkunft in… | `packages/audio-core/tests/bench_tests.cpp`, `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK11 | Fehlerfälle: unbekannte Sample-ID, Ereignis in der Vergangenheit, leerer Plan, Sample nac… | `packages/audio-core/tests/fuzz/fuzz_seq.cpp`, `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #188/AK12 | Bestehende Funktionen (Titel, Metronom, Aufnahme) verhalten sich unverändert; Sequenzer u… | `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 

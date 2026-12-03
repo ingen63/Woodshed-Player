@@ -128,7 +128,7 @@ if(EMSCRIPTEN)
 endif()
 
 # Wiedergabe-Logik ohne Audiogerät (für Tests und Offline-Rendering)
-add_library(wp_engine STATIC src/engine.cpp src/metronome.cpp src/waveform.cpp)
+add_library(wp_engine STATIC src/engine.cpp src/metronome.cpp src/sequencer.cpp src/waveform.cpp)
 target_include_directories(wp_engine PUBLIC src)
 target_include_directories(wp_engine SYSTEM PUBLIC
   ${WP_THIRD_PARTY}/signalsmith-stretch/include
@@ -295,6 +295,12 @@ target_link_libraries(metronome_tests PRIVATE wp_engine)
 wp_strict_warnings(metronome_tests)
 add_test(NAME metronome_tests COMMAND metronome_tests)
 
+# #188: sample sequencer with generated samples
+add_executable(sequencer_tests tests/sequencer_tests.cpp)
+target_link_libraries(sequencer_tests PRIVATE wp_engine)
+wp_strict_warnings(sequencer_tests)
+add_test(NAME sequencer_tests COMMAND sequencer_tests)
+
 add_executable(waveform_tests tests/waveform_tests.cpp)
 target_link_libraries(waveform_tests PRIVATE wp_engine)
 wp_strict_warnings(waveform_tests)
@@ -421,7 +427,9 @@ if(WP_BENCH)
   add_test(NAME bench_long_file COMMAND bench_tests long-file)
   add_test(NAME bench_memory_limit COMMAND bench_tests memory-limit)
   add_test(NAME bench_reserve_fallback COMMAND bench_tests reserve-fallback)
+  add_test(NAME bench_sequencer COMMAND bench_tests sequencer) # #188/AK8
   set_tests_properties(bench_stretch bench_long_file bench_memory_limit bench_reserve_fallback
+    bench_sequencer
     PROPERTIES LABELS bench RUN_SERIAL ON TIMEOUT 900)
 endif()
 
@@ -436,10 +444,10 @@ include(tests/fuzz/fuzz.cmake)
 # mutants_selftest checks that an endless loop with and without growing
 # memory ends as killed or timeout (#11/AK4).
 if(WP_MULL_PLUGIN)
-  set(WP_MUTANT_TESTS engine_tests metronome_tests waveform_tests player_tests recorder_tests
+  set(WP_MUTANT_TESTS engine_tests metronome_tests sequencer_tests waveform_tests player_tests recorder_tests
     sound_gate_tests stream_recorder_tests cli_tests capi_tests mp3_export_tests
     device_tests realtime_tests reference_tests trim_tests fuzz_decoder_replay fuzz_capi_replay
-    fuzz_trim_replay)
+    fuzz_trim_replay fuzz_seq_replay)
   foreach(t IN LISTS WP_MUTANT_TESTS)
     target_sources(${t} PRIVATE tests/mutants/memory_guard.cpp tests/mutants/mutant_switch.cpp)
   endforeach()

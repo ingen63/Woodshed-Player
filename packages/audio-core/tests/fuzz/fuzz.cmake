@@ -11,7 +11,8 @@ set(WP_FUZZ_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz)
 set(wp_fuzz_libs_decoder wp_playercore)
 set(wp_fuzz_libs_capi wp_core_offline)
 set(wp_fuzz_libs_trim wp_trim) # #116
-foreach(name decoder capi trim)
+set(wp_fuzz_libs_seq wp_core_offline) # #188
+foreach(name decoder capi trim seq)
   set(src ${WP_FUZZ_DIR}/fuzz_${name}.cpp)
   add_executable(fuzz_${name}_replay ${src} ${WP_FUZZ_DIR}/replay_main.cpp)
   target_link_libraries(fuzz_${name}_replay PRIVATE ${wp_fuzz_libs_${name}})
@@ -31,3 +32,7 @@ endforeach()
 add_test(NAME fuzz_capi_reached
   COMMAND fuzz_capi_replay --reached ${WP_FUZZ_DIR}/fuzz_capi.cpp ${WP_FUZZ_DIR}/regressions/capi
     ${WP_FUZZ_DIR}/corpus/capi)
+# #188: the same for the sequencer target fuzz_seq.
+add_test(NAME fuzz_seq_reached
+  COMMAND fuzz_seq_replay --reached ${WP_FUZZ_DIR}/fuzz_seq.cpp ${WP_FUZZ_DIR}/regressions/seq
+    ${WP_FUZZ_DIR}/corpus/seq)

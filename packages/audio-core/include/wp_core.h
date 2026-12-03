@@ -35,6 +35,10 @@ typedef struct wp_player wp_player;
 #define WP_ERR_FRAGMENTED -11             /* trimming: fragmented MP4 (#120) */
 #define WP_ERR_ENCODER_UNAVAILABLE -12    /* MP3 export: encoder library missing (#141) */
 #define WP_ERR_FILE_UNWRITABLE -13        /* MP3 export: output file cannot be written (#141) */
+#define WP_ERR_UNKNOWN_SAMPLE -14         /* sequencer: sample id unknown or removed (#188) */
+#define WP_ERR_IN_PAST -15                /* sequencer: event in the past (#188) */
+#define WP_ERR_EMPTY_PLAN -16             /* sequencer: started without events (#188) */
+#define WP_ERR_SAMPLE_IN_USE -17          /* sequencer: sample still planned (#188) */
 
 /* Range of sample rates the core accepts, both limits included (#76, #97). A player configured
  * outside it renders silence and answers every load with WP_ERR_UNSUPPORTED_SAMPLE_RATE. */
@@ -111,6 +115,75 @@ WP_API void wp_metro_set_ramp(wp_player *p, int enabled, int start_bpm, int targ
  * Taktanfang; danach eine Stufe Ziel, dann wieder Start. Ersetzt die Steigerung nach Takten. */
 WP_API void wp_metro_set_ramp_timed(wp_player *p, int enabled, int start_bpm, int target_bpm,
                                     int duration_seconds);
+
+/* ---- Sample sequencer (#188), runs with and without title and metronome ---- */
+/* Plays short samples at planned beats, mixed exactly to the sample. The core knows no chords or
+ * songs: the caller loads samples and schedules events. Beats count from 1 like musicians count:
+ * beat 1.0 is the start, so at 120 BPM and 48 kHz beat 2.0 starts 24000 frames after it. */
+#define WP_SEQ_TRACKS 8         /* tracks 0 … WP_SEQ_TRACKS − 1 */
+#define WP_SEQ_MAX_SAMPLES 256  /* samples loaded at the same time */
+#define WP_SEQ_MAX_EVENTS 65536 /* events in the plan */
+#define WP_SEQ_MAX_VOICES 128   /* samples sounding at the same time; more stay silent */
+#define WP_SEQ_MIN_BPM 20.0
+#define WP_SEQ_MAX_BPM 300.0
+#define WP_SEQ_FADE_SECONDS 0.005 /* track volume and mute glide, damping and stop fade out */
+/* One planned sample. */
+typedef struct wp_seq_event {
+  double beat;   /* start in beats, from 1.0; fractions allowed (1.5, 1 + 2/3) */
+  double length; /* in beats, then damped (faded out over WP_SEQ_FADE_SECONDS); 0 = whole sample */
+  float volume;  /* 0–1 */
+  float pan;     /* -1 left only, 0 unchanged, 1 right only (balance) */
+  int sample;    /* id from wp_seq_sample_load* */
+  int track;     /* 0 … WP_SEQ_TRACKS − 1 */
+} wp_seq_event;
+/* Loads a sample (formats like wp_load) and returns its id (> 0) or an error code:
+ * WP_ERR_INVALID_ARGUMENT, WP_ERR_FILE_NOT_FOUND, WP_ERR_FILE_UNREADABLE,
+ * WP_ERR_UNSUPPORTED_FORMAT, WP_ERR_UNSUPPORTED_SAMPLE_RATE, WP_ERR_OUT_OF_MEMORY (also:
+ * WP_SEQ_MAX_SAMPLES in use) or WP_ERR_BUSY. Blocks while decoding; not from the audio thread. */
+WP_API int wp_seq_sample_load(wp_player *p, const char *path);
+/* The same from the bytes of a file in memory. */
+WP_API int wp_seq_sample_load_memory(wp_player *p, const void *data, size_t size);
+/* The same from decoded PCM (interleaved, any channel count and rate), e.g. AAC decoded by the
+ * browser. */
+WP_API int wp_seq_sample_load_pcm(wp_player *p, const float *interleaved, int channels, int frames,
+                                  int sample_rate);
+/* Removes a sample; samples still sounding fade out. WP_OK, WP_ERR_UNKNOWN_SAMPLE or
+ * WP_ERR_SAMPLE_IN_USE (events still use it: clear them first). */
+WP_API int wp_seq_sample_free(wp_player *p, int sample);
+/* Replaces every planned event from from_beat on by `count` events (any order), without a gap in
+ * playback. The whole list is checked first; an error leaves the plan as it was. WP_OK,
+ * WP_ERR_INVALID_ARGUMENT (from_beat, beat, track, volume, pan or length out of range or not a
+ * number, more than WP_SEQ_MAX_EVENTS), WP_ERR_UNKNOWN_SAMPLE, WP_ERR_IN_PAST (an event before 1.0,
+ * before from_beat or, while running without loop, before wp_seq_position_beats) or WP_ERR_BUSY. */
+WP_API int wp_seq_schedule(wp_player *p, double from_beat, const wp_seq_event *events, int count);
+/* wp_seq_schedule without events: removes every event from from_beat on. */
+WP_API int wp_seq_clear_from(wp_player *p, double from_beat);
+/* Starts at `beat` (>= 1.0). WP_OK, WP_ERR_INVALID_ARGUMENT, WP_ERR_EMPTY_PLAN or WP_ERR_BUSY. */
+WP_API int wp_seq_start(wp_player *p, double beat);
+/* Stops; sounding samples fade out, the position stays. */
+WP_API void wp_seq_stop(wp_player *p);
+WP_API int wp_seq_is_running(wp_player *p);
+/* WP_SEQ_MIN_BPM–WP_SEQ_MAX_BPM, clamped. While running it applies from the next whole beat;
+ * samples already sounding go on unchanged (no pitch change, no cut). */
+WP_API void wp_seq_set_bpm(wp_player *p, double bpm);
+/* Tempo in effect as of the last rendered block. */
+WP_API double wp_seq_bpm(wp_player *p);
+/* Repeats the beats [a, b) without a seam: an event on a plays once in every pass, one on b no
+ * longer belongs to the loop. b < a + 1, a < 1 or NaN switches the loop off. */
+WP_API void wp_seq_set_loop(wp_player *p, double a, double b);
+/* Loop passes like wp_loop_passes: only the difference of two readings counts. */
+WP_API long long wp_seq_loop_passes(wp_player *p);
+/* Tempo increase per loop pass like wp_metro_set_ramp: every every_passes passes by step_bpm up to
+ * target_bpm, which holds one step, then back to start_bpm. Enabling sets the tempo to start_bpm.
+ */
+WP_API void wp_seq_set_ramp(wp_player *p, int enabled, double start_bpm, double target_bpm,
+                            double step_bpm, int every_passes);
+/* Volume (0–1) and mute of a track; both glide over WP_SEQ_FADE_SECONDS, no click. */
+WP_API void wp_seq_track_volume(wp_player *p, int track, float volume);
+WP_API void wp_seq_track_mute(wp_player *p, int track, int muted);
+/* Beat at the end of the last rendered block: ahead of the audible beat by at most the output
+ * latency. 1.0 before the first start. */
+WP_API double wp_seq_position_beats(wp_player *p);
 
 /* ---- Trimming start and end of a file (#116) ---- */
 /* Shortest part that may remain, in seconds. */

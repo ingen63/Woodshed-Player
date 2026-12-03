@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-position-beats"
+description = "Enables the seq_position_beats command without any pre-configured scope."
+commands.allow = ["seq_position_beats"]
+
+[[permission]]
+identifier = "deny-seq-position-beats"
+description = "Denies the seq_position_beats command without any pre-configured scope."
+commands.deny = ["seq_position_beats"]

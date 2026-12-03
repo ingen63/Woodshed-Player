@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-set-ramp"
+description = "Enables the seq_set_ramp command without any pre-configured scope."
+commands.allow = ["seq_set_ramp"]
+
+[[permission]]
+identifier = "deny-seq-set-ramp"
+description = "Denies the seq_set_ramp command without any pre-configured scope."
+commands.deny = ["seq_set_ramp"]

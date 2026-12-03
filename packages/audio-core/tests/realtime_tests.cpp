@@ -283,6 +283,61 @@ void counterSeesAllocations() {
 #endif
 }
 
+// #188: the sequencer's part of Player::render() allocates, frees and locks nothing either: events
+// start and end, loop passes with a tempo ramp, a tempo change, track volume and mute, a replanning
+// and a removed sample. Control calls (they allocate the plan and lock their mutex) run between
+// the counted blocks, as a control thread would.
+void sequencerRenderIsRealtimeSafe() {
+  wp::Player p(kSr);
+  wp::Sequencer &s = p.sequencer();
+  const int a = s.addSample(sine(330, 0.4)->data);
+  const int b = s.addSample(sine(110, 0.8)->data);
+  std::vector<wp::SeqEvent> plan;
+  for (int k = 0; k < 32; ++k) {
+    plan.push_back({1.0 + k * 0.5, 0.4, 0.7f, -0.2f, a, 0});
+    plan.push_back({1.0 + k * 0.5, 0.0, 0.9f, 0.3f, b, 1});
+  }
+  CHECK(s.schedule(1.0, plan.data(), static_cast<int>(plan.size())) == wp::kSeqOk);
+  s.setLoop(1.0, 9.0);
+  s.setRamp(true, 200, 300, 50, 1);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  std::vector<float> out(512 * 2);
+  bool finite = true;
+  auto block = [&](int n) {
+    tCount = true;
+    for (int i = 0; i < n; ++i) {
+      std::fill(out.begin(), out.end(), 0.0f);
+      p.render(out.data(), 512);
+      for (float x : out)
+        finite = finite && std::isfinite(x);
+    }
+    tCount = false;
+  };
+  gAllocs = 0;
+  gLocks = 0;
+  block(400);
+  s.setTrackVolume(0, 0.3f);
+  s.setTrackMute(1, true);
+  s.setBpm(150);
+  block(100);
+  const wp::SeqEvent again{5.0, 0.0, 1.0f, 0.0f, a, 2};
+  CHECK(s.schedule(5.0, &again, 1) == wp::kSeqOk);
+  s.setTrackMute(1, false);
+  block(200);
+  CHECK(s.clearFrom(1.0) == wp::kSeqOk);
+  CHECK(s.freeSample(b) == wp::kSeqOk);
+  block(50);
+  CHECK(gAllocs.load() == 0);
+  CHECK(gLocks.load() == 0);
+  if (gAllocs.load() != 0 || gLocks.load() != 0)
+    std::printf("  render thread: %ld allocations or frees, %ld mutex locks\n", gAllocs.load(),
+                gLocks.load());
+  s.collectGarbage();
+  CHECK(finite);
+  CHECK(s.loopPasses() >= 3);
+  CHECK(s.addSample(sine(440, 0.1)->data) > 0); // the removed sample's slot came back
+}
+
 } // namespace
 
 int main() {
@@ -291,6 +346,9 @@ int main() {
   const int before = failures;
   renderPathIsRealtimeSafe();
   std::printf("%s renderPathIsRealtimeSafe\n", failures == before ? "ok  " : "FAIL");
+  const int beforeSeq = failures;
+  sequencerRenderIsRealtimeSafe();
+  std::printf("%s #188 sequencerRenderIsRealtimeSafe\n", failures == beforeSeq ? "ok  " : "FAIL");
   std::printf("libc hooks (malloc, pthread_mutex_lock): %s\n", WP_COUNT_LIBC ? "on" : "off");
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;

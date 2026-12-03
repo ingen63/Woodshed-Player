@@ -9,6 +9,10 @@
 //   bench_tests long-file  #59/AK2: a generated 60-minute stereo WAV (written to the temp folder,
 //                          deleted afterwards) is loaded, its waveform computed and the whole title
 //                          rendered offline; the peak memory is measured against kLongFileLimit.
+//   bench_tests sequencer  #188/AK8: the sample sequencer at 300 BPM with three tracks and 32 bars
+//                          in a loop for 5 minutes in blocks of 128 frames; fails if the mean or
+//                          the 99th percentile needs more than 50 % of the budget or more than
+//                          0.01 % of the blocks take longer than their own duration.
 //   bench_tests memory-limit  #59/AK4: the limit itself works (self-test).
 //   bench_tests reserve-fallback  #75/AK1: a 6-minute title still loads when reserving its length
 //                          from the header fails (the allocator fails that request once).
@@ -286,6 +290,100 @@ void stretchPerBuffer() {
   checkMemory("stretch", kStretchLimit);
 }
 
+// ---- #188/AK8: sample sequencer under load ----
+
+// A generated sample (#188/AK10): decaying sines at the given frequencies, stereo at kSr.
+std::vector<float> seqSample(std::initializer_list<double> freqs, double seconds, double decay) {
+  const auto frames = static_cast<std::size_t>(seconds * kSr);
+  std::vector<float> v(frames * 2);
+  for (std::size_t i = 0; i < frames; ++i) {
+    const double t = static_cast<double>(i) / kSr;
+    double x = 0;
+    for (double f : freqs)
+      x += std::sin(2 * kPi * f * t);
+    v[i * 2] = v[i * 2 + 1] = static_cast<float>(0.2 * std::exp(-t / decay) * x);
+  }
+  return v;
+}
+
+void sequencerUnderLoad() {
+  // Tempo 300, 32 bars of 4/4 in a loop, three tracks: guitar with down and up strokes on every
+  // eighth (damped), bass on every beat, click on every beat. Five minutes of output in blocks of
+  // 128 frames (the AudioWorklet's block); a block rendered later than its own duration would be
+  // an underrun.
+  constexpr int kBlock = 128;
+  std::printf("#188/AK8 sequencer, 300 BPM, 3 tracks, 32 bars in a loop, 5 min in blocks of %d\n",
+              kBlock);
+  setMemoryLimit(kStretchLimit);
+  wp::Player p(kSr);
+  wp::Sequencer &seq = p.sequencer();
+  const int guitar = seq.addSample(seqSample({196.0, 246.9, 293.7}, 1.0, 0.3));
+  const int bass = seq.addSample(seqSample({55.0, 110.0}, 1.5, 0.5));
+  const int click = seq.addSample(seqSample({2000.0}, 0.05, 0.01));
+  CHECK(guitar > 0 && bass > 0 && click > 0);
+  std::vector<wp::SeqEvent> plan;
+  for (int bar = 0; bar < 32; ++bar) {
+    for (int eighth = 0; eighth < 8; ++eighth) {
+      const bool down = eighth % 2 == 0;
+      plan.push_back(
+          {1.0 + bar * 4 + eighth * 0.5, 0.45, down ? 0.8f : 0.5f, down ? -0.2f : 0.2f, guitar, 0});
+    }
+    for (int beat = 0; beat < 4; ++beat) {
+      plan.push_back({1.0 + bar * 4 + beat, 0.9, 0.9f, 0.0f, bass, 1});
+      plan.push_back({1.0 + bar * 4 + beat, 0.0, beat == 0 ? 1.0f : 0.6f, 0.0f, click, 2});
+    }
+  }
+  CHECK(seq.schedule(1.0, plan.data(), static_cast<int>(plan.size())) == wp::kSeqOk);
+  seq.setBpm(300);
+  seq.setLoop(1.0, 129.0);
+  CHECK(seq.start(1.0) == wp::kSeqOk);
+  const double budget = static_cast<double>(kBlock) / kSr;
+  constexpr long long kBlocks = 5LL * 60 * kSr / kBlock;
+  std::vector<float> out(kBlock * 2);
+  std::vector<double> times;
+  times.reserve(kBlocks);
+  bool finite = true;
+  for (long long i = 0; i < kBlocks; ++i) {
+    std::fill(out.begin(), out.end(), 0.0f);
+    const auto t0 = Clock::now();
+    p.render(out.data(), kBlock);
+    times.push_back(seconds(Clock::now() - t0));
+    for (float x : out)
+      finite = finite && std::isfinite(x);
+  }
+  CHECK(finite);
+  CHECK(seq.running());
+  CHECK(seq.loopPasses() >= 11); // 25.6 s per pass
+  double sum = 0;
+  long long over = 0;
+  for (double t : times) {
+    sum += t;
+    over += t > budget ? 1 : 0;
+  }
+  const double mean = sum / static_cast<double>(kBlocks);
+  std::sort(times.begin(), times.end());
+  const double p99 = times[static_cast<std::size_t>(static_cast<double>(kBlocks) * 0.99)];
+  const double worst = times.back();
+  std::printf("BENCH sequencer mean %.4f ms (%.2f %%), p99 %.4f ms (%.2f %%), max %.3f ms (%.1f "
+              "%%), %lld of %lld blocks over the budget\n",
+              mean * 1e3, 100 * mean / budget, p99 * 1e3, 100 * p99 / budget, worst * 1e3,
+              100 * worst / budget, over, kBlocks);
+  for (const auto &[what, value] : {std::pair{"mean", mean}, std::pair{"p99", p99}}) {
+    if (kTimingChecks && value > kMaxBudgetShare * budget) {
+      ++failures;
+      std::printf("  FAILED sequencer: %s needs %.1f %% of the real-time budget (limit %.0f %%)\n",
+                  what, 100 * value / budget, 100 * kMaxBudgetShare);
+    }
+  }
+  // A block over its own duration is an underrun. A few single ones on a shared runner are the
+  // machine (the thread was not scheduled), not the load; more than 0.01 % is the load.
+  if (kTimingChecks && over > kBlocks / 10000) {
+    ++failures;
+    std::printf("  FAILED sequencer: %lld blocks over the real-time budget\n", over);
+  }
+  checkMemory("sequencer", kStretchLimit);
+}
+
 // ---- #59/AK2: a 60-minute file ----
 
 void put16(std::ofstream &f, std::uint16_t v) {
@@ -479,8 +577,10 @@ int main(int argc, char **argv) {
     memoryLimitHolds();
   } else if (mode == "reserve-fallback") {
     reserveFallback();
+  } else if (mode == "sequencer") {
+    sequencerUnderLoad();
   } else {
-    std::printf("usage: bench_tests stretch|long-file|memory-limit|reserve-fallback\n");
+    std::printf("usage: bench_tests stretch|long-file|memory-limit|reserve-fallback|sequencer\n");
     return 2;
   }
   reportTimingChecks(failures);

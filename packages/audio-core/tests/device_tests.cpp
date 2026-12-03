@@ -12,6 +12,7 @@
 #include <cstring>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <string>
 #include <thread>
 #include <utility>
@@ -278,6 +279,53 @@ void nullDeviceFillsInTheChannelCount() {
   wp_destroy(p);
 }
 
+// #188: the C wrappers of the sequencer reach the core. A player without a device, rendered by the
+// test itself, so every setter has a deterministic, audible effect.
+float renderSeq(wp_player &w, int frames) {
+  std::vector<float> out(2 * 512);
+  float last = 0;
+  while (frames > 0) {
+    const int n = std::min(frames, 512);
+    w.core->render(out.data(), n);
+    last = out[static_cast<size_t>(n - 1) * 2];
+    frames -= n;
+  }
+  return last;
+}
+
+void sequencerWrappersReachTheCore() {
+  constexpr int kRate = 44100; // not the sequencer's default 48000 (#188/AK1)
+  wp_player w;
+  w.core = std::make_unique<wp::Player>(kRate);
+  const std::vector<float> dc(kRate, 0.5f); // one second of mono DC
+  const int id = wp_seq_sample_load_pcm(&w, dc.data(), 1, kRate, kRate);
+  CHECK(id > 0);
+  wp_seq_event e{};
+  e.beat = 2.0;
+  e.volume = 1.0f;
+  e.sample = id;
+  CHECK(wp_seq_schedule(&w, 1.0, &e, 1) == WP_OK);
+  wp_seq_set_bpm(&w, 120.0);
+  CHECK(wp_seq_start(&w, 1.0) == WP_OK);
+  // Beat 2 at 120 BPM starts at frame 22050 at 44.1 kHz, not at 24000.
+  CHECK(renderSeq(w, 22050) == 0.0f);
+  CHECK(renderSeq(w, 1000) != 0.0f);
+  wp_seq_track_mute(&w, 0, 1);
+  CHECK(renderSeq(w, 1000) == 0.0f); // the fade of 5 ms is over
+  wp_seq_track_mute(&w, 0, 0);
+  CHECK(renderSeq(w, 1000) != 0.0f);
+  wp_seq_track_volume(&w, 0, 0.0f);
+  CHECK(renderSeq(w, 1000) == 0.0f);
+  // A ramp switched on while running starts at the next whole beat (beat 3 at frame 44100).
+  wp_seq_set_ramp(&w, 1, 100.0, 120.0, 5.0, 1);
+  renderSeq(w, 44100 - 22050 - 4000 + 10);
+  CHECK(wp_seq_bpm(&w) == 100.0);
+  CHECK(wp_seq_is_running(&w) == 1);
+  wp_seq_stop(&w);
+  renderSeq(w, 1);
+  CHECK(wp_seq_is_running(&w) == 0);
+}
+
 int main() {
   nullBackendOnlyForNull(); // ends with WP_AUDIO_BACKEND=null for the tests below
   std::printf("WP_AUDIO_BACKEND=null\n");
@@ -292,6 +340,7 @@ int main() {
       {"createdPlayerKeepsOrCapsTheDeviceRate", createdPlayerKeepsOrCapsTheDeviceRate},
       {"nullDeviceInfoOnlyForPlayback", nullDeviceInfoOnlyForPlayback},
       {"nullDeviceFillsInTheChannelCount", nullDeviceFillsInTheChannelCount},
+      {"#188 sequencerWrappersReachTheCore", sequencerWrappersReachTheCore},
   };
   for (auto &[name, fn] : tests) {
     const int before = failures;

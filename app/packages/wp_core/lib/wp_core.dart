@@ -37,6 +37,22 @@ final class _Player extends Opaque {}
 
 final class _TrimResult extends Opaque {}
 
+/// #188: `wp_seq_event` of wp_core.h.
+final class _SeqEvent extends Struct {
+  @Double()
+  external double beat;
+  @Double()
+  external double length;
+  @Float()
+  external double volume;
+  @Float()
+  external double pan;
+  @Int32()
+  external int sample;
+  @Int32()
+  external int track;
+}
+
 final _create = _lib
     .lookupFunction<Pointer<_Player> Function(), Pointer<_Player> Function()>(
       'wp_create',
@@ -200,6 +216,115 @@ final _mSetRampTimed = _lib
       Void Function(Pointer<_Player>, Int32, Int32, Int32, Int32),
       void Function(Pointer<_Player>, int, int, int, int)
     >('wp_metro_set_ramp_timed');
+
+// #188: the sample sequencer, bound so the binding covers the whole C-API (test/ffi_coverage_test.dart). The
+// frozen Flutter app does not use it; the lookups run only when [wpSequencerBindings] is read.
+final _seqSampleLoad = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Pointer<Utf8>),
+      int Function(Pointer<_Player>, Pointer<Utf8>)
+    >('wp_seq_sample_load');
+final _seqSampleLoadMemory = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Pointer<Void>, Size),
+      int Function(Pointer<_Player>, Pointer<Void>, int)
+    >('wp_seq_sample_load_memory');
+final _seqSampleLoadPcm = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Pointer<Float>, Int32, Int32, Int32),
+      int Function(Pointer<_Player>, Pointer<Float>, int, int, int)
+    >('wp_seq_sample_load_pcm');
+final _seqSampleFree = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Int32),
+      int Function(Pointer<_Player>, int)
+    >('wp_seq_sample_free');
+final _seqSchedule = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Double, Pointer<_SeqEvent>, Int32),
+      int Function(Pointer<_Player>, double, Pointer<_SeqEvent>, int)
+    >('wp_seq_schedule');
+final _seqClearFrom = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Double),
+      int Function(Pointer<_Player>, double)
+    >('wp_seq_clear_from');
+final _seqStart = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Double),
+      int Function(Pointer<_Player>, double)
+    >('wp_seq_start');
+final _seqStop = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>),
+      void Function(Pointer<_Player>)
+    >('wp_seq_stop');
+final _seqIsRunning = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>),
+      int Function(Pointer<_Player>)
+    >('wp_seq_is_running');
+final _seqSetBpm = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>, Double),
+      void Function(Pointer<_Player>, double)
+    >('wp_seq_set_bpm');
+final _seqBpm = _lib
+    .lookupFunction<
+      Double Function(Pointer<_Player>),
+      double Function(Pointer<_Player>)
+    >('wp_seq_bpm');
+final _seqSetLoop = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>, Double, Double),
+      void Function(Pointer<_Player>, double, double)
+    >('wp_seq_set_loop');
+final _seqLoopPasses = _lib
+    .lookupFunction<
+      Int64 Function(Pointer<_Player>),
+      int Function(Pointer<_Player>)
+    >('wp_seq_loop_passes');
+final _seqSetRamp = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>, Int32, Double, Double, Double, Int32),
+      void Function(Pointer<_Player>, int, double, double, double, int)
+    >('wp_seq_set_ramp');
+final _seqTrackVolume = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>, Int32, Float),
+      void Function(Pointer<_Player>, int, double)
+    >('wp_seq_track_volume');
+final _seqTrackMute = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>, Int32, Int32),
+      void Function(Pointer<_Player>, int, int)
+    >('wp_seq_track_mute');
+final _seqPositionBeats = _lib
+    .lookupFunction<
+      Double Function(Pointer<_Player>),
+      double Function(Pointer<_Player>)
+    >('wp_seq_position_beats');
+
+/// #188: the bound sequencer functions (see above).
+List<Function> get wpSequencerBindings => [
+  _seqSampleLoad,
+  _seqSampleLoadMemory,
+  _seqSampleLoadPcm,
+  _seqSampleFree,
+  _seqSchedule,
+  _seqClearFrom,
+  _seqStart,
+  _seqStop,
+  _seqIsRunning,
+  _seqSetBpm,
+  _seqBpm,
+  _seqSetLoop,
+  _seqLoopPasses,
+  _seqSetRamp,
+  _seqTrackVolume,
+  _seqTrackMute,
+  _seqPositionBeats,
+];
 
 final _recAvailable = _lib.lookupFunction<Int32 Function(), int Function()>(
   'wp_rec_available',

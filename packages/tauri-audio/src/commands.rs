@@ -9,7 +9,7 @@ use std::sync::Arc;
 use tauri::ipc::{Channel, InvokeBody, Request, Response};
 use tauri::{async_runtime, State};
 
-use crate::core::{self, rec, Armed, Code, Mp3Job, Ramp, TimedRamp, ERR_INVALID_ARGUMENT};
+use crate::core::{self, rec, Armed, Code, Mp3Job, Ramp, SeqEvent, SeqRamp, TimedRamp, ERR_INVALID_ARGUMENT};
 use crate::ticker::CoreState;
 use crate::Audio;
 
@@ -185,6 +185,115 @@ pub fn metro_set_ramp(audio: State<'_, Audio>, ramp: Ramp) {
 pub fn metro_set_ramp_timed(audio: State<'_, Audio>, ramp: TimedRamp) {
     audio.player.metro_set_ramp_timed(ramp);
     audio.changed();
+}
+
+// ---- Sample sequencer (#188) ----
+
+#[tauri::command]
+pub async fn seq_sample_load(audio: State<'_, Audio>, path: PathBuf) -> Result<i32> {
+    let player = Arc::clone(&audio.player);
+    blocking(move || player.seq_sample_load(&path)).await
+}
+
+/// The bytes of an audio file as the binary body.
+#[tauri::command]
+pub async fn seq_sample_load_memory(audio: State<'_, Audio>, request: Request<'_>) -> Result<i32> {
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err(ERR_INVALID_ARGUMENT);
+    };
+    let (player, data) = (Arc::clone(&audio.player), data.clone());
+    blocking(move || player.seq_sample_load_memory(&data)).await
+}
+
+/// Interleaved PCM as f32 little endian in the binary body, `channels` and `rate` in the headers `x-channels` and
+/// `x-rate`.
+#[tauri::command]
+pub async fn seq_sample_load_pcm(audio: State<'_, Audio>, request: Request<'_>) -> Result<i32> {
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err(ERR_INVALID_ARGUMENT);
+    };
+    let (samples, rest) = data.as_chunks::<4>();
+    if !rest.is_empty() {
+        return Err(ERR_INVALID_ARGUMENT);
+    }
+    let pcm: Vec<f32> = samples.iter().map(|b| f32::from_le_bytes(*b)).collect();
+    let channels = header_f64(&request, "x-channels")? as i32;
+    let rate = header_f64(&request, "x-rate")? as i32;
+    let player = Arc::clone(&audio.player);
+    blocking(move || player.seq_sample_load_pcm(&pcm, channels, rate)).await
+}
+
+#[tauri::command]
+pub fn seq_sample_free(audio: State<'_, Audio>, sample: i32) -> Result<()> {
+    audio.player.seq_sample_free(sample)
+}
+
+#[tauri::command]
+pub fn seq_schedule(audio: State<'_, Audio>, from_beat: f64, events: Vec<SeqEvent>) -> Result<()> {
+    audio.player.seq_schedule(from_beat, &events)
+}
+
+#[tauri::command]
+pub fn seq_clear_from(audio: State<'_, Audio>, from_beat: f64) -> Result<()> {
+    audio.player.seq_clear_from(from_beat)
+}
+
+#[tauri::command]
+pub fn seq_start(audio: State<'_, Audio>, beat: f64) -> Result<()> {
+    let r = audio.player.seq_start(beat);
+    audio.changed();
+    r
+}
+
+#[tauri::command]
+pub fn seq_stop(audio: State<'_, Audio>) {
+    audio.player.seq_stop();
+    audio.changed();
+}
+
+#[tauri::command]
+pub fn seq_is_running(audio: State<'_, Audio>) -> bool {
+    audio.player.seq_is_running()
+}
+
+#[tauri::command]
+pub fn seq_set_bpm(audio: State<'_, Audio>, bpm: f64) {
+    audio.player.seq_set_bpm(bpm);
+}
+
+#[tauri::command]
+pub fn seq_bpm(audio: State<'_, Audio>) -> f64 {
+    audio.player.seq_bpm()
+}
+
+#[tauri::command]
+pub fn seq_set_loop(audio: State<'_, Audio>, a: f64, b: f64) {
+    audio.player.seq_set_loop(a, b);
+}
+
+#[tauri::command]
+pub fn seq_loop_passes(audio: State<'_, Audio>) -> i64 {
+    audio.player.seq_loop_passes()
+}
+
+#[tauri::command]
+pub fn seq_set_ramp(audio: State<'_, Audio>, ramp: SeqRamp) {
+    audio.player.seq_set_ramp(ramp);
+}
+
+#[tauri::command]
+pub fn seq_track_volume(audio: State<'_, Audio>, track: i32, volume: f32) {
+    audio.player.seq_track_volume(track, volume);
+}
+
+#[tauri::command]
+pub fn seq_track_mute(audio: State<'_, Audio>, track: i32, muted: bool) {
+    audio.player.seq_track_mute(track, muted);
+}
+
+#[tauri::command]
+pub fn seq_position_beats(audio: State<'_, Audio>) -> f64 {
+    audio.player.seq_position_beats()
 }
 
 /// Reads a number from a header of a binary request.

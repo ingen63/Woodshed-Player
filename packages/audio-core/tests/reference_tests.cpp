@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
@@ -1360,6 +1361,211 @@ void sampleRateUpperLimit() {
   }
 }
 
+// ---- #188 sample sequencer ----
+
+wp_seq_event seqEvent(double beat, int sample, int track, float volume, float pan, double length) {
+  wp_seq_event e{};
+  e.beat = beat;
+  e.length = length;
+  e.volume = volume;
+  e.pan = pan;
+  e.sample = sample;
+  e.track = track;
+  return e;
+}
+
+std::vector<char> readFile(const std::string &path) {
+  std::ifstream f(path, std::ios::binary);
+  return std::vector<char>(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+
+void sequencerBeatTwoAt24000() {
+  // #188/AK2: beat 2.0 at 120 BPM and 48 kHz starts exactly 24 000 frames after the start (beat
+  // 1.0); an impulse sample (one frame 1.0, #188/AK10) marks the frame.
+  wp_player *p = wp_web_create(48000);
+  std::vector<float> impulse(8, 0.0f);
+  impulse[0] = 1.0f;
+  const int id = wp_seq_sample_load_pcm(p, impulse.data(), 1, 8, 48000);
+  CHECK(id > 0);
+  const wp_seq_event e = seqEvent(2.0, id, 0, 1.0f, 0.0f, 0.0);
+  CHECK(wp_seq_schedule(p, 1.0, &e, 1) == WP_OK);
+  wp_seq_set_bpm(p, 120);
+  CHECK(wp_seq_start(p, 1.0) == WP_OK);
+  const auto out = render(p, 30000);
+  std::vector<size_t> at;
+  for (size_t k = 0; k < out.size() / 2; ++k)
+    if (out[2 * k] != 0.0f)
+      at.push_back(k);
+  CHECK(at == std::vector<size_t>{24000});
+  CHECK(wp_seq_bpm(p) == 120.0);
+  wp_destroy(p);
+}
+
+// A plan like an accompaniment: guitar (down and up strokes, damped), bass and click on three
+// tracks, two bars in a loop with a tempo increase per pass, track volume and mute, and a
+// replanning.
+struct SeqSamples {
+  int guitar = 0, bass = 0, click = 0;
+};
+
+SeqSamples loadSeqSamples(wp_player *p) {
+  // Guitar: 0.3 s 220 Hz sine with decay, as a WAV file (wp_seq_sample_load); bass: the same bytes
+  // from memory; click: 2 kHz, 200 frames at 22 050 Hz as PCM (resampled to the player's rate).
+  const std::string path = std::string(WP_TEST_TMP_DIR) + "/reference_seq_sample.wav";
+  std::vector<float> mono(13230);
+  for (size_t i = 0; i < mono.size(); ++i)
+    mono[i] = static_cast<float>(0.4 * std::exp(-static_cast<double>(i) / 4000.0) *
+                                 std::sin(2 * kPi * 220 * static_cast<double>(i) / kRate));
+  writeWavFloat(path, mono, kRate);
+  SeqSamples s;
+  s.guitar = wp_seq_sample_load(p, path.c_str());
+  const std::vector<char> bytes = readFile(path);
+  s.bass = wp_seq_sample_load_memory(p, bytes.data(), bytes.size());
+  std::vector<float> click(200);
+  for (size_t i = 0; i < click.size(); ++i)
+    click[i] = static_cast<float>(0.5 * std::exp(-static_cast<double>(i) / 40.0) *
+                                  std::sin(2 * kPi * 2000 * static_cast<double>(i) / 22050));
+  s.click = wp_seq_sample_load_pcm(p, click.data(), 1, 200, 22050);
+  return s;
+}
+
+std::vector<wp_seq_event> seqBars(const SeqSamples &s, double from, int bars) {
+  std::vector<wp_seq_event> ev;
+  for (int bar = 0; bar < bars; ++bar) {
+    for (int beat = 0; beat < 4; ++beat) {
+      const double b = from + bar * 4 + beat;
+      ev.push_back(seqEvent(b, s.guitar, 0, 0.8f, -0.3f, 0.4));
+      ev.push_back(seqEvent(b + 2.0 / 3.0, s.guitar, 0, 0.5f, 0.3f, 0.25)); // swung up stroke
+      ev.push_back(seqEvent(b, s.bass, 1, 0.9f, 0.1f, 0.9));
+      ev.push_back(seqEvent(b, s.click, 2, beat == 0 ? 1.0f : 0.6f, 0.0f, 0.0));
+    }
+  }
+  return ev;
+}
+
+std::vector<float> renderSeqPlan(wp_player *p, bool start) {
+  const SeqSamples s = loadSeqSamples(p);
+  CHECK(s.guitar > 0 && s.bass > 0 && s.click > 0);
+  const auto plan = seqBars(s, 1.0, 2);
+  CHECK(wp_seq_schedule(p, 1.0, plan.data(), static_cast<int>(plan.size())) == WP_OK);
+  wp_seq_set_loop(p, 1.0, 9.0);
+  wp_seq_set_ramp(p, 1, 140, 160, 10, 1);
+  std::vector<float> out;
+  if (!start)
+    return render(p, kRate * 10);
+  CHECK(wp_seq_start(p, 1.0) == WP_OK);
+  render(p, kRate * 4, out); // 9.3 beats at 140: one pass
+  wp_seq_track_volume(p, 0, 0.5f);
+  wp_seq_track_mute(p, 2, 1);
+  // Replan the second bar of the loop: bass only, one beat later.
+  std::vector<wp_seq_event> bass;
+  bass.reserve(3);
+  for (int beat = 0; beat < 3; ++beat)
+    bass.push_back(seqEvent(6.0 + beat, s.bass, 1, 1.0f, -0.5f, 0.5));
+  CHECK(wp_seq_schedule(p, 5.0, bass.data(), static_cast<int>(bass.size())) == WP_OK);
+  render(p, kRate * 3, out, 333);
+  wp_seq_track_mute(p, 2, 0);
+  render(p, kRate * 3, out, 128);
+  return out;
+}
+
+void sequencerPlanNativeEqualsWasm() {
+  // #188/AK9: the rendered plan is compared sample by sample with the native core (record); the
+  // passes, tempo and position follow the loop and the ramp (#188/AK4, #188/AK5, #188/AK7).
+  Offline o;
+  const auto out = renderSeqPlan(o.p, true);
+  record("sequencer_plan", out);
+  float peak = 0;
+  for (float v : out)
+    peak = std::max(peak, std::fabs(v));
+  CHECK(peak > 0.3f && peak < 2.0f);
+  CHECK(wp_seq_is_running(o.p) == 1);
+  // 10 s: pass 1 at 140 BPM (3.43 s), pass 2 at 150 (3.2 s), pass 3 at 160 (3 s, until 9.63 s),
+  // then the target has held one pass and pass 4 is back at 140.
+  CHECK(wp_seq_loop_passes(o.p) == 3);
+  CHECK(wp_seq_bpm(o.p) == 140.0);
+  const double pos = wp_seq_position_beats(o.p);
+  CHECK(pos >= 1.0 && pos < 9.0);
+  wp_seq_stop(o.p);
+  render(o.p, 512);
+  CHECK(wp_seq_is_running(o.p) == 0);
+  CHECK(wp_seq_position_beats(o.p) == pos); // the position stays
+}
+
+void sequencerErrors() {
+  // #188/AK1, #188/AK11: defined error codes, no crash.
+  Offline o;
+  const SeqSamples s = loadSeqSamples(o.p);
+  CHECK(wp_seq_sample_load(o.p, (std::string(WP_TEST_TMP_DIR) + "/missing.wav").c_str()) ==
+        WP_ERR_FILE_NOT_FOUND);
+  const char junk[64] = "not an audio file at all, just some text bytes ...";
+  CHECK(wp_seq_sample_load_memory(o.p, junk, sizeof junk) == WP_ERR_UNSUPPORTED_FORMAT);
+  CHECK(wp_seq_sample_load_memory(o.p, nullptr, 10) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_sample_load_pcm(o.p, nullptr, 1, 10, 44100) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_sample_load(nullptr, "x.wav") == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_sample_load(o.p, nullptr) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_start(o.p, 1.0) == WP_ERR_EMPTY_PLAN);
+  wp_seq_event e = seqEvent(2.0, 9999, 0, 1.0f, 0.0f, 0.0);
+  CHECK(wp_seq_schedule(o.p, 1.0, &e, 1) == WP_ERR_UNKNOWN_SAMPLE);
+  e = seqEvent(0.5, s.click, 0, 1.0f, 0.0f, 0.0);
+  CHECK(wp_seq_schedule(o.p, 1.0, &e, 1) == WP_ERR_IN_PAST);
+  e = seqEvent(2.0, s.click, WP_SEQ_TRACKS, 1.0f, 0.0f, 0.0);
+  CHECK(wp_seq_schedule(o.p, 1.0, &e, 1) == WP_ERR_INVALID_ARGUMENT);
+  e = seqEvent(2.0, s.click, 0, 1.0f, 0.0f, 0.0);
+  CHECK(wp_seq_schedule(o.p, 1.0, &e, 1) == WP_OK);
+  CHECK(wp_seq_sample_free(o.p, s.click) == WP_ERR_SAMPLE_IN_USE);
+  CHECK(wp_seq_clear_from(o.p, 1.0) == WP_OK);
+  CHECK(wp_seq_sample_free(o.p, s.click) == WP_OK);
+  CHECK(wp_seq_sample_free(o.p, s.click) == WP_ERR_UNKNOWN_SAMPLE);
+  CHECK(std::string(wp_error_message(WP_ERR_UNKNOWN_SAMPLE)) == "Unknown sample");
+  CHECK(std::string(wp_error_message(WP_ERR_IN_PAST)) == "Event lies in the past");
+  CHECK(std::string(wp_error_message(WP_ERR_EMPTY_PLAN)) == "Nothing planned");
+  CHECK(std::string(wp_error_message(WP_ERR_SAMPLE_IN_USE)) == "Sample still planned");
+  // Without a player: nothing happens.
+  CHECK(wp_seq_sample_load_memory(nullptr, junk, sizeof junk) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_sample_load_pcm(nullptr, nullptr, 1, 1, 44100) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_sample_free(nullptr, 1) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_schedule(nullptr, 1.0, &e, 1) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_clear_from(nullptr, 1.0) == WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_start(nullptr, 1.0) == WP_ERR_INVALID_ARGUMENT);
+  wp_seq_stop(nullptr);
+  wp_seq_set_bpm(nullptr, 100);
+  wp_seq_set_loop(nullptr, 1, 5);
+  wp_seq_set_ramp(nullptr, 1, 100, 120, 5, 1);
+  wp_seq_track_volume(nullptr, 0, 1);
+  wp_seq_track_mute(nullptr, 0, 1);
+  CHECK(wp_seq_is_running(nullptr) == 0);
+  CHECK(wp_seq_bpm(nullptr) == 0.0);
+  CHECK(wp_seq_loop_passes(nullptr) == 0);
+  CHECK(wp_seq_position_beats(nullptr) == 1.0);
+}
+
+void sequencerWithTitleAndMetronome() {
+  // #188/AK12: title, metronome and sequencer play together; the sequencer only adds, so the output
+  // equals title and metronome alone plus the sequencer alone, sample for sample.
+  std::vector<float> title(static_cast<size_t>(4 * kRate) * 2);
+  for (size_t i = 0; i < title.size() / 2; ++i)
+    title[2 * i] = title[2 * i + 1] =
+        static_cast<float>(0.3 * std::sin(2 * kPi * 330 * static_cast<double>(i) / kRate));
+  auto both = [&](bool title_, bool seq) {
+    Offline o;
+    CHECK(loadStereo(o.p, title));
+    if (title_) {
+      wp_play(o.p);
+      wp_metro_start(o.p);
+    }
+    return renderSeqPlan(o.p, seq);
+  };
+  const auto all = both(true, true);
+  const auto titleOnly = both(true, false);
+  const auto seqOnly = both(false, true);
+  CHECK(all.size() == titleOnly.size() && all.size() == seqOnly.size());
+  bool same = all.size() == titleOnly.size() && all.size() == seqOnly.size();
+  for (size_t i = 0; same && i < all.size(); ++i)
+    same = all[i] == titleOnly[i] + seqOnly[i];
+  CHECK(same);
+}
+
 void run(const char *name, void (*test)()) {
   const int before = failures;
   test();
@@ -1402,6 +1608,10 @@ int main(int argc, char **argv) {
   run("#157/AK5 recording in the browser, armed and plain", webRecordingArmed);
   run("#76/AK1 #76/AK2 sample rate lower limit", sampleRateLowerLimit);
   run("#97/AK1 #97/AK2 #97/AK3 sample rate upper limit", sampleRateUpperLimit);
+  run("#188/AK2 sequencer: beat 2 at 120 BPM starts at frame 24000", sequencerBeatTwoAt24000);
+  run("#188/AK9 #188/AK4 #188/AK5 sequencer plan native = WASM", sequencerPlanNativeEqualsWasm);
+  run("#188/AK1 #188/AK11 sequencer errors", sequencerErrors);
+  run("#188/AK12 sequencer with title and metronome", sequencerWithTitleAndMetronome);
 
   if (mode == Mode::Dump) {
     const bool ok = writeDump(contractPath);

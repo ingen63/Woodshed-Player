@@ -3,7 +3,7 @@
 #  - Tests mit Threads (-pthread) unter Node.js, damit dieselben ctest-Fälle wie nativ laufen
 #    (Tempo, Loop-Grenzen, Seek, Laden). Node.js führt sie über CMAKE_CROSSCOMPILING_EMULATOR aus.
 #  - wp_core_web.wasm ohne Threads und ohne JS-Hülle (STANDALONE_WASM) fürs AudioWorklet.
-set(WP_ENGINE_SOURCES src/engine.cpp src/metronome.cpp src/waveform.cpp)
+set(WP_ENGINE_SOURCES src/engine.cpp src/metronome.cpp src/sequencer.cpp src/waveform.cpp)
 set(WP_ENGINE_INCLUDES src)
 set(WP_ENGINE_SYSTEM_INCLUDES ${WP_THIRD_PARTY}/signalsmith-stretch/include ${WP_THIRD_PARTY}/signalsmith-linear/include)
 # Im Browser nur Dekodieren: kein Audiogerät (das ist das AudioWorklet), keine Threads in miniaudio.
@@ -61,7 +61,7 @@ target_link_libraries(wp_streamrec PUBLIC wp_flacwriter)
 wp_strict_warnings(wp_streamrec)
 
 enable_testing()
-foreach(t engine metronome waveform)
+foreach(t engine metronome sequencer waveform)
   add_executable(${t}_tests tests/${t}_tests.cpp)
   target_link_libraries(${t}_tests PRIVATE wp_engine)
   wp_strict_warnings(${t}_tests)

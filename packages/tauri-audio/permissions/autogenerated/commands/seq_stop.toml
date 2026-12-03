@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-stop"
+description = "Enables the seq_stop command without any pre-configured scope."
+commands.allow = ["seq_stop"]
+
+[[permission]]
+identifier = "deny-seq-stop"
+description = "Denies the seq_stop command without any pre-configured scope."
+commands.deny = ["seq_stop"]

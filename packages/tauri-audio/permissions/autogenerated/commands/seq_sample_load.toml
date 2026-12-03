@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-seq-sample-load"
+description = "Enables the seq_sample_load command without any pre-configured scope."
+commands.allow = ["seq_sample_load"]
+
+[[permission]]
+identifier = "deny-seq-sample-load"
+description = "Denies the seq_sample_load command without any pre-configured scope."
+commands.deny = ["seq_sample_load"]
