@@ -5,7 +5,7 @@
 
 ## Kontext
 
-Woodshed und Djangolizer 2 sollen dieselbe Technik nutzen; Flutter verliert bei Web, Sandbox und Testbarkeit durch Agenten.
+Woodshed und Djangolizer sollen dieselbe Technik nutzen; Flutter verliert bei Web, Sandbox und Testbarkeit durch Agenten.
 
 ## Entscheid
 
