@@ -59,13 +59,19 @@ export interface AppKeyActions {
   newFolder(): void;
   area(a: AppArea): void;
   shortcuts(): void;
+  /** #148/AK1: ⌘? (Ctrl+? outside Apple) opens the help; null or missing where the menu bar has it (the Mac app). */
+  help?: (() => void) | null;
 }
 
-/** #148: ⌘K search, ⌘O import, ⇧⌘N new folder, ⌘1–3 the areas, «?» the shortcut overview (not while typing).
- *  True if the key was taken. */
+/** #148: ⌘K search, ⌘O import, ⇧⌘N new folder, ⌘1–3 the areas, ⌘? the help (without a menu bar), «?» the shortcut
+ *  overview (not while typing). True if the key was taken. */
 export function appKey(e: KeyInput, apple: boolean, typing: boolean, a: AppKeyActions): boolean {
   if (command(e, apple) && !e.alt) {
-    if (letter(e, 'k') && !e.shift) a.search();
+    const help = a.help ?? null;
+    // «?» by the character it types; ⌘⇧/ reports «/» on some systems
+    if (help !== null && (e.key === '?' || (e.shift && e.code === 'Slash'))) {
+      if (!e.repeat) help();
+    } else if (letter(e, 'k') && !e.shift) a.search();
     else if (letter(e, 'o') && !e.shift) a.open();
     else if (letter(e, 'n') && e.shift) a.newFolder();
     else if (!e.shift && (e.code === 'Digit1' || e.key === '1')) a.area('player');

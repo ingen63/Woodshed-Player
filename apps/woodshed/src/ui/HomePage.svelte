@@ -7,6 +7,7 @@
   import { sidebarWidth } from '../lib/app/sidebar-width.ts';
   import { app } from '../lib/ui/app-context.ts';
   import { listen } from '../lib/ui/listen.svelte.ts';
+  import { openHelp, openShortcuts } from '../lib/ui/help-open.ts';
   import { libraryMessageText } from '../lib/ui/messages.ts';
   import { appKey, keyInput, playerKey, practiceKey } from '../lib/ui/shortcuts.ts';
   import { isApplePlatform } from '../lib/ui/ui-platform.ts';
@@ -130,7 +131,9 @@
         open: () => void c.pickAndImport(),
         newFolder: () => void newFolder(),
         area: setArea,
-        shortcuts: () => undefined,
+        shortcuts: () => void openShortcuts(ctx),
+        // #148/AK1: on the Mac app the Help menu has ⌘? (M9); the browser has no menu bar
+        help: c.files.hasMenuBar ? null : () => void openHelp(ctx),
       }) ||
       (!typing() &&
         (c.area === 'player'

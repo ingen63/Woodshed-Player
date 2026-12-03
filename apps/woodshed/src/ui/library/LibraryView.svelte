@@ -9,6 +9,7 @@
   import { shortcutLabel } from '@woodshed/ui-kit';
   import { TrackSelection } from '../../lib/app/track-selection.ts';
   import { app } from '../../lib/ui/app-context.ts';
+  import { openHelp, openShortcuts } from '../../lib/ui/help-open.ts';
   import { listen } from '../../lib/ui/listen.svelte.ts';
   import {
     acceptsOnFolder,
@@ -48,7 +49,8 @@
 
   let { searchRequest = 0, onselected = null }: { searchRequest?: number; onselected?: (() => void) | null } = $props();
 
-  const { c, l, platform, overlays, keyboard, hint, cacheControls, artworkUrl } = app();
+  const ctx = app();
+  const { c, l, platform, overlays, keyboard, hint, cacheControls, artworkUrl } = ctx;
   const lib = c.library;
   const touch = isTouchPlatform(platform);
   const selection = new TrackSelection();
@@ -212,6 +214,13 @@
           checked: lib.appearance === a,
           onSelect: () => (lib.appearance = a),
         })),
+        'divider',
+        // #148/AK2: help always, the shortcuts with a keyboard (the rule of the badges)
+        { id: 'helpButton', label: l.t('menuHelp'), onSelect: () => void openHelp(ctx) },
+        ...(keyboard.available
+          ? [{ id: 'shortcutsButton', label: l.t('helpShortcutsTitle'), onSelect: () => void openShortcuts(ctx) }]
+          : []),
+        { id: 'aboutButton', label: l.t('aboutApp'), onSelect: () => void overlays.ask({ kind: 'about' }) },
       ],
       ...at(e),
     );

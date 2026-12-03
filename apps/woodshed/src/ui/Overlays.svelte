@@ -2,7 +2,10 @@
 <script lang="ts">
   import { app } from '../lib/ui/app-context.ts';
   import { heldDialogs, type MenuEntry, type OpenDialog } from '../lib/ui/overlays.svelte.ts';
+  import AboutDialog from './AboutDialog.svelte';
   import ExportProgress from './ExportProgress.svelte';
+  import HelpPage from './HelpPage.svelte';
+  import ShortcutsDialog from './ShortcutsDialog.svelte';
   import Icon from './Icon.svelte';
   import SyncFolders from './SyncFolders.svelte';
   import SyncRestore from './SyncRestore.svelte';
@@ -124,73 +127,87 @@
 
 {#each overlays.dialogs as dlg (dlg)}
   {@const d = dlg.spec}
-  <div
-    class="scrim"
-    role="presentation"
-    onclick={() => {
-      if (!heldDialogs.has(d.kind)) dlg.close(null);
-    }}
-  ></div>
-  <div class="dialog" class:wide={d.kind === 'trim'} role="dialog" aria-modal="true" data-testid="dialog:{d.kind}">
-    {#if d.kind === 'message'}
-      <p data-testid="message">{d.text}</p>
-      <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
-    {:else if d.kind === 'confirm'}
-      <h2>{d.title}</h2>
-      <p>{d.text}</p>
-      <div class="actions">
-        <button class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
-        <button class="text-button danger" data-testid="confirm" onclick={() => dlg.close(true)}>{d.action}</button>
-      </div>
-    {:else if d.kind === 'name'}
-      <h2>{d.title}</h2>
-      <form
-        onsubmit={(e) => {
-          e.preventDefault();
-          dlg.close(text);
-        }}
-      >
-        <input data-testid="nameField" bind:value={text} placeholder={l.t('nameHint')} use:focus />
+  {#if d.kind === 'help'}
+    <HelpPage topics={d.topics} close={() => dlg.close(true)} />
+  {:else}
+    <div
+      class="scrim"
+      role="presentation"
+      onclick={() => {
+        if (!heldDialogs.has(d.kind)) dlg.close(null);
+      }}
+    ></div>
+    <div
+      class="dialog"
+      class:wide={d.kind === 'trim' || d.kind === 'shortcuts'}
+      role="dialog"
+      aria-modal="true"
+      data-testid="dialog:{d.kind}"
+    >
+      {#if d.kind === 'message'}
+        <p data-testid="message">{d.text}</p>
+        <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
+      {:else if d.kind === 'confirm'}
+        <h2>{d.title}</h2>
+        <p>{d.text}</p>
         <div class="actions">
-          <button type="button" class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
-          <button type="submit" class="text-button" data-testid="nameOk">{l.t('ok')}</button>
+          <button class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
+          <button class="text-button danger" data-testid="confirm" onclick={() => dlg.close(true)}>{d.action}</button>
         </div>
-      </form>
-    {:else if d.kind === 'editTrack'}
-      <h2>{l.t('editTrackTitle')}</h2>
-      <form
-        onsubmit={(e) => {
-          e.preventDefault();
-          if (text.trim() !== '') dlg.close({ title: text, artist });
-        }}
-      >
-        <label>{l.t('titleLabel')}<input data-testid="titleField" bind:value={text} use:focus /></label>
-        <label>{l.t('artistLabel')}<input data-testid="artistField" bind:value={artist} /></label>
-        <div class="actions">
-          <button type="button" class="text-button" data-testid="editCancel" onclick={() => dlg.close(null)}>
-            {l.t('cancel')}
-          </button>
-          <button type="submit" class="text-button" data-testid="editSave" disabled={text.trim() === ''}>
-            {l.t('save')}
-          </button>
-        </div>
-      </form>
-    {:else if d.kind === 'trim'}
-      <TrimView trackId={d.trackId} close={() => dlg.close(true)} />
-    {:else if d.kind === 'exportProgress'}
-      <ExportProgress titles={d.titles} state={d.state} cancel={d.cancel} />
-    {:else if d.kind === 'exportResult'}
-      <h2>{l.t('exportResultTitle')}</h2>
-      {#each d.lines as line, i (i)}<p data-testid={i === 0 ? 'exportSummary' : 'exportFailed'}>{line}</p>{/each}
-      <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
-    {:else if d.kind === 'syncSettings'}
-      <SyncSettings close={() => dlg.close(true)} />
-    {:else if d.kind === 'syncRestore'}
-      <SyncRestore close={(b) => dlg.close(b)} />
-    {:else if d.kind === 'syncFolders'}
-      <SyncFolders close={() => dlg.close(true)} />
-    {/if}
-  </div>
+      {:else if d.kind === 'name'}
+        <h2>{d.title}</h2>
+        <form
+          onsubmit={(e) => {
+            e.preventDefault();
+            dlg.close(text);
+          }}
+        >
+          <input data-testid="nameField" bind:value={text} placeholder={l.t('nameHint')} use:focus />
+          <div class="actions">
+            <button type="button" class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
+            <button type="submit" class="text-button" data-testid="nameOk">{l.t('ok')}</button>
+          </div>
+        </form>
+      {:else if d.kind === 'editTrack'}
+        <h2>{l.t('editTrackTitle')}</h2>
+        <form
+          onsubmit={(e) => {
+            e.preventDefault();
+            if (text.trim() !== '') dlg.close({ title: text, artist });
+          }}
+        >
+          <label>{l.t('titleLabel')}<input data-testid="titleField" bind:value={text} use:focus /></label>
+          <label>{l.t('artistLabel')}<input data-testid="artistField" bind:value={artist} /></label>
+          <div class="actions">
+            <button type="button" class="text-button" data-testid="editCancel" onclick={() => dlg.close(null)}>
+              {l.t('cancel')}
+            </button>
+            <button type="submit" class="text-button" data-testid="editSave" disabled={text.trim() === ''}>
+              {l.t('save')}
+            </button>
+          </div>
+        </form>
+      {:else if d.kind === 'trim'}
+        <TrimView trackId={d.trackId} close={() => dlg.close(true)} />
+      {:else if d.kind === 'exportProgress'}
+        <ExportProgress titles={d.titles} state={d.state} cancel={d.cancel} />
+      {:else if d.kind === 'exportResult'}
+        <h2>{l.t('exportResultTitle')}</h2>
+        {#each d.lines as line, i (i)}<p data-testid={i === 0 ? 'exportSummary' : 'exportFailed'}>{line}</p>{/each}
+        <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
+      {:else if d.kind === 'syncSettings'}
+        <SyncSettings close={() => dlg.close(true)} />
+      {:else if d.kind === 'syncRestore'}
+        <SyncRestore close={(b) => dlg.close(b)} />
+      {:else if d.kind === 'syncFolders'}
+        <SyncFolders close={() => dlg.close(true)} />
+      {:else if d.kind === 'shortcuts'}
+        <ShortcutsDialog close={() => dlg.close(true)} />
+      {:else if d.kind === 'about'}
+        <AboutDialog close={() => dlg.close(true)} />
+      {/if}
+    </div>
+  {/if}
 {/each}
 
 <style>

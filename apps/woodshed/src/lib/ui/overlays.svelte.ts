@@ -4,6 +4,7 @@ import type { Track } from '@woodshed/storage';
 import type { CloudBackup } from '../app/cloud-account.ts';
 import type { ValueNotifier } from '../app/value-notifier.ts';
 import type { ExportState } from './export-flow.ts';
+import type { HelpTopics } from './help.ts';
 import type { IconName } from './icons.ts';
 
 /** The dialogs of the library and the player. */
@@ -17,7 +18,10 @@ export type DialogSpec =
   | { kind: 'exportResult'; lines: readonly string[] }
   | { kind: 'syncSettings' }
   | { kind: 'syncRestore' }
-  | { kind: 'syncFolders' };
+  | { kind: 'syncFolders' }
+  | { kind: 'help'; topics: HelpTopics }
+  | { kind: 'shortcuts' }
+  | { kind: 'about' };
 
 /** Dialogs that neither Escape nor a click beside them closes (barrierDismissible: false). */
 export const heldDialogs: ReadonlySet<DialogSpec['kind']> = new Set(['exportProgress', 'syncFolders']);
@@ -34,6 +38,9 @@ export interface DialogAnswer {
   syncSettings: true;
   syncRestore: CloudBackup;
   syncFolders: true;
+  help: true;
+  shortcuts: true;
+  about: true;
 }
 
 export interface OpenDialog {
@@ -64,8 +71,9 @@ export interface OpenMenu {
 }
 
 export class Overlays {
-  dialogs = $state<OpenDialog[]>([]);
-  menu = $state<OpenMenu | null>(null);
+  // raw: the dialogs are compared by identity when they close (a deep proxy would never equal the original)
+  dialogs = $state.raw<OpenDialog[]>([]);
+  menu = $state.raw<OpenMenu | null>(null);
 
   /** Shows `spec` and waits for the answer (null: cancelled). */
   ask<S extends DialogSpec>(spec: S): Promise<DialogAnswer[S['kind']] | null> {
