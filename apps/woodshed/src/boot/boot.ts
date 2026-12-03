@@ -7,6 +7,7 @@ import {
   OpfsFileStore,
   type Platform,
   tauriIpc,
+  tauriListen,
   TauriFileStore,
   TauriPlatform,
   WebMediaSession,
@@ -84,7 +85,11 @@ export async function bootBrowser(): Promise<Booted> {
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
 export async function bootTauri(): Promise<Booted> {
   const ipc = tauriIpc();
-  const files = new TauriPlatform(ipc, buildInfo());
+  const files = new TauriPlatform(ipc, buildInfo(), {
+    mac: navigator.userAgent.includes('Mac'),
+    listen: tauriListen(),
+    pixelRatio: () => devicePixelRatio,
+  });
   const store = await TauriFileStore.open(ipc);
   const core = await TauriAudioCore.create(audioIpc());
   const library = new Library(store, {

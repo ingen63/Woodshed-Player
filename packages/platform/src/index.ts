@@ -6,6 +6,7 @@ export type {
   FileDragEvent,
   FileStore,
   MediaSessionApi,
+  MenuCommand,
   Platform,
   Point,
   SecretStore,
@@ -24,7 +25,7 @@ export { IDB_DATABASE, IDB_STORE, IdbSecretStore } from './browser/idb-secret-st
 export { WebMediaSession } from './browser/media-session.ts';
 export { WebWakeLock } from './browser/wake-lock.ts';
 export { BrowserPlatform, RECORDINGS } from './browser/browser-platform.ts';
-export { tauriIpc, type Ipc } from './tauri/ipc.ts';
+export { tauriIpc, tauriListen, type Ipc, type Listen } from './tauri/ipc.ts';
 export { TauriFileStore } from './tauri/tauri-file-store.ts';
 export { TauriSecretStore } from './tauri/tauri-secret-store.ts';
 export { TauriPlatform } from './tauri/tauri-platform.ts';

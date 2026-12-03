@@ -1,7 +1,9 @@
 //! #169 (docs/UMBAUPLAN-TAURI.md, M2): the Tauri app; #172 (M5): the commands of the platform (files, secrets,
-//! dialog) in `platform`. #176 (M9): the audio core as the plugin `audio`.
+//! dialog) in `platform`. #176 (M9): the audio core as the plugin `audio`; menu bar, links and one instance in
+//! `desktop`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod desktop;
 mod files;
 mod platform;
 mod secrets;
@@ -14,9 +16,21 @@ fn context() -> tauri::Context<tauri::Wry> {
 fn main() {
     use platform::*;
     tauri::Builder::default()
+        // first, so a second start ends before it sets anything up
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            desktop::focus_main(app)
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_audio::init())
         .setup(|app| Ok(platform::manage(app.handle())?))
+        .on_menu_event(|app, event| desktop::on_menu(app, event.id().as_ref()))
+        .on_window_event(|window, event| {
+            // #22, #121: dropped files may be read like picked ones (BP4); the page hears the drop itself
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                use tauri::Manager;
+                window.state::<platform::Platform>().allow_dropped(paths);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             files_read,
             files_write,
@@ -33,6 +47,8 @@ fn main() {
             pick_audio_files,
             pick_folder,
             read_picked,
+            desktop::set_app_menu,
+            desktop::open_url,
         ])
         .run(context())
         .expect("Tauri could not start the app");
@@ -47,5 +63,37 @@ mod tests {
         let context = super::context();
         assert_eq!(context.config().identifier, crate::secrets::SERVICE);
         assert!(context.config().app.security.csp.is_some());
+    }
+
+    /// #176/AK4 (BP5): the entitlements of the Flutter app, so both run in the same container.
+    #[test]
+    fn entitlements_as_the_flutter_app() {
+        assert_eq!(
+            include_str!("../Entitlements.plist"),
+            include_str!("../../../../app/macos/Runner/Release.entitlements")
+        );
+        // the context leaves the bundle settings out, so the file itself
+        let config = include_str!("../tauri.conf.json");
+        assert!(config.contains(r#""entitlements": "Entitlements.plist""#));
+        assert!(config.contains(r#""identifier": "ch.woodshed-player-app.desktop""#));
+    }
+
+    /// #49, #113 (#176/AK4): the texts of the permission dialogs as in the Flutter app, German in de.lproj.
+    #[test]
+    fn permission_texts_as_the_flutter_app() {
+        let flutter = include_str!("../../../../app/macos/Runner/Info.plist");
+        let ours = include_str!("../Info.plist");
+        for key in ["NSMicrophoneUsageDescription", "NSAudioCaptureUsageDescription"] {
+            let text = |plist: &str| {
+                let rest = &plist[plist.find(&format!("<key>{key}</key>")).expect(key)..];
+                let start = rest.find("<string>").unwrap() + 8;
+                rest[start..start + rest[start..].find("</string>").unwrap()].to_string()
+            };
+            assert_eq!(text(ours), text(flutter), "{key}");
+        }
+        assert_eq!(
+            include_str!("../macos/de.lproj/InfoPlist.strings"),
+            include_str!("../../../../app/macos/Runner/de.lproj/InfoPlist.strings")
+        );
     }
 }

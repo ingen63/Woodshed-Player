@@ -5,6 +5,7 @@ import {
   type BuildInfo,
   type FileDragEvent,
   MemoryFileStore,
+  type MenuCommand,
   type Platform,
 } from '@woodshed/platform';
 import { type AudioTrimmer, DeviceSettings, Library, type RandomSource } from '@woodshed/storage';
@@ -108,6 +109,11 @@ export class FakeFiles implements Platform {
   readonly windowAppearances: Appearance[] = [];
   showWindowAppearance(a: Appearance): void {
     this.windowAppearances.push(a);
+  }
+  /** #144: the handler of the items of the app in the menu bar. */
+  menuCommand: ((command: MenuCommand) => void) | null = null;
+  onMenuCommand(handler: ((command: MenuCommand) => void) | null): void {
+    this.menuCommand = handler;
   }
   /** Titles shown in the title bar of the window. */
   readonly windowTitles: string[] = [];

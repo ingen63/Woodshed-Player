@@ -26,6 +26,8 @@ tauri-plugin-dialog = "2"
 keyring = "4"
 keyring-core = "1"
 secret-service = { version = "5", features = ["rt-async-io-crypto-rust"] }
+# #176 (M9, E5): a second start brings the running window to the front.
+tauri-plugin-single-instance = "2"
 # #172/AK3 (tests only): the keychain as the Flutter app uses it; already a dependency of keyring.
 security-framework = "3"
 

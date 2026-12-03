@@ -7,6 +7,7 @@
   import { sidebarWidth } from '../lib/app/sidebar-width.ts';
   import { app } from '../lib/ui/app-context.ts';
   import { listen } from '../lib/ui/listen.svelte.ts';
+  import { connectMenuBar } from '../lib/ui/app-menu-bar.ts';
   import { openHelp, openShortcuts } from '../lib/ui/help-open.ts';
   import { libraryMessageText } from '../lib/ui/messages.ts';
   import { appKey, keyInput, playerKey, practiceKey } from '../lib/ui/shortcuts.ts';
@@ -65,6 +66,15 @@
   let searchRequest = $state(0);
 
   const setArea = (a: AppArea) => c.setArea(a);
+
+  // #144, #148/AK1: the menu bar of the Mac app; About, Help and Keyboard Shortcuts open here
+  $effect(() =>
+    connectMenuBar(c.files, l, {
+      about: () => void overlays.ask({ kind: 'about' }),
+      help: () => void openHelp(ctx),
+      shortcuts: () => void openShortcuts(ctx),
+    }),
+  );
 
   // a message of the controller (error or result) as a dialog
   $effect(() => {

@@ -3,11 +3,11 @@
 // (src/files.rs, src/secrets.rs: fixtures, keychain).
 import { describe, expect, it, vi } from 'vitest';
 import { parseBuildInfo } from '../build-info.ts';
-import type { Platform } from '../types.ts';
+import type { FileDragEvent, MenuCommand, Platform } from '../types.ts';
 import { fileStoreSuite } from '../testing/file-store-suite.ts';
-import { parseFound, tauriIpc, type Ipc, type InvokeArgs } from './ipc.ts';
+import { parseFound, tauriIpc, tauriListen, type Ipc, type InvokeArgs, type Listen } from './ipc.ts';
 import { TauriFileStore } from './tauri-file-store.ts';
-import { TauriPlatform } from './tauri-platform.ts';
+import { audioPaths, AUDIO_EXTENSIONS, DRAG_EVENTS, MENU_EVENT, TauriPlatform } from './tauri-platform.ts';
 import { TauriSecretStore } from './tauri-secret-store.ts';
 
 const found = (bytes: Uint8Array | null | undefined) => {
@@ -27,6 +27,8 @@ class FakeApp implements Ipc {
   readonly calls: [string, unknown, unknown][] = [];
   dirs: [string, string, string] = ['/data/WoodshedPlayer', '/data', '/data/Recordings'];
   secretsAvailable: boolean | Error = true;
+  /** #176: the window commands fail (no window). */
+  windowFails = false;
 
   async invoke(cmd: string, args?: InvokeArgs, headers?: Record<string, string>): Promise<unknown> {
     this.calls.push([cmd, args, headers]);
@@ -76,6 +78,14 @@ class FakeApp implements Ipc {
         return found(this.picked.get(a['path'] as string));
       case 'pick_folder':
         return a['prompt'] === 'Export' ? '/Users/x/Music' : null;
+      case 'plugin:window|set_title':
+      case 'plugin:window|set_theme':
+      case 'set_app_menu':
+        if (this.windowFails) throw new Error('no window');
+        return null;
+      case 'open_url':
+        if (!a['url']?.startsWith('https://')) throw 'not an https link';
+        return null;
     }
     throw new Error(`unknown command ${cmd}`);
   }
@@ -198,5 +208,264 @@ describe('#172 IPC', () => {
       ['files_write', new Uint8Array([1]), { headers: { 'x-name': 'a' } }],
     ]);
     vi.doUnmock('@tauri-apps/api/core');
+  });
+});
+
+/** The events of the app: handlers by event, subscriptions answered at once or held until `answer`. */
+class FakeEvents {
+  readonly handlers = new Map<string, ((payload: unknown) => void)[]>();
+  stopped = 0;
+  hold = false;
+  readonly held: (() => void)[] = [];
+  readonly listen: Listen = (event, handler) => {
+    const subscribe = (): (() => void) => {
+      const list = this.handlers.get(event) ?? [];
+      list.push(handler);
+      this.handlers.set(event, list);
+      return () => {
+        this.stopped++;
+        const l = this.handlers.get(event) ?? [];
+        l.splice(l.indexOf(handler), 1);
+      };
+    };
+    if (!this.hold) return Promise.resolve(subscribe());
+    return new Promise((resolve) => this.held.push(() => resolve(subscribe())));
+  };
+  emit(event: string, payload: unknown): void {
+    for (const h of [...(this.handlers.get(event) ?? [])]) h(payload);
+  }
+  count(event: string): number {
+    return this.handlers.get(event)?.length ?? 0;
+  }
+  answer(): void {
+    for (const a of this.held.splice(0)) a();
+  }
+}
+
+const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+describe('#176 the window of the desktop app', () => {
+  const build = parseBuildInfo('v1', '2026-12-02', 'abc');
+
+  it('title and appearance go to the window «main»; «system» follows the system', () => {
+    const app = new FakeApp();
+    const p = new TauriPlatform(app, build);
+    p.showWindowTitle('Woodshed Player 2.0.0');
+    p.showWindowAppearance('light');
+    p.showWindowAppearance('dark');
+    p.showWindowAppearance('system');
+    expect(app.calls).toEqual([
+      ['plugin:window|set_title', { label: 'main', value: 'Woodshed Player 2.0.0' }, undefined],
+      ['plugin:window|set_theme', { label: 'main', value: 'light' }, undefined],
+      ['plugin:window|set_theme', { label: 'main', value: 'dark' }, undefined],
+      ['plugin:window|set_theme', { label: 'main', value: null }, undefined],
+    ]);
+  });
+
+  it('a failing window command does not disturb the app', async () => {
+    const app = new FakeApp();
+    app.windowFails = true;
+    const p = new TauriPlatform(app, build, { mac: true });
+    expect(() => {
+      p.showWindowTitle('x');
+      p.showWindowAppearance('dark');
+      p.localizeMenuBar({ quit: 'Quit' });
+    }).not.toThrow();
+    await tick();
+    expect(app.calls.length).toBe(3);
+  });
+
+  it('#50/AK6 links go to the app, which opens only https', async () => {
+    const app = new FakeApp();
+    const p = new TauriPlatform(app, build);
+    await p.openUrl('https://example.org/a');
+    expect(app.calls).toEqual([['open_url', { url: 'https://example.org/a' }, undefined]]);
+    await expect(p.openUrl('file:///etc/passwd')).rejects.toBe('not an https link');
+  });
+
+  it('#144/AK1 only macOS has the menu bar; it gets the titles of the UI language', () => {
+    const mac = new FakeApp();
+    const p = new TauriPlatform(mac, build, { mac: true });
+    expect(p.hasMenuBar).toBe(true);
+    p.localizeMenuBar({ quit: 'Beenden' });
+    expect(mac.calls).toEqual([['set_app_menu', { titles: { quit: 'Beenden' } }, undefined]]);
+    const other = new FakeApp();
+    const w = new TauriPlatform(other, build, { mac: false });
+    expect(w.hasMenuBar).toBe(false);
+    w.localizeMenuBar({ quit: 'Beenden' });
+    expect(other.calls).toEqual([]);
+  });
+});
+
+describe('#144 the items of the app in the menu bar', () => {
+  const build = parseBuildInfo(null, null, null);
+
+  it('About, Help and Keyboard Shortcuts reach the handler; other payloads not', async () => {
+    const events = new FakeEvents();
+    const p = new TauriPlatform(new FakeApp(), build, { mac: true, listen: events.listen });
+    const got: MenuCommand[] = [];
+    p.onMenuCommand((c) => got.push(c));
+    await tick();
+    expect(MENU_EVENT).toBe('menu-command');
+    for (const c of ['about', 'help', 'shortcuts', 'quit', 7, null]) events.emit(MENU_EVENT, c);
+    expect(got).toEqual(['about', 'help', 'shortcuts']);
+  });
+
+  it('a new handler replaces the old one; null stops', async () => {
+    const events = new FakeEvents();
+    const p = new TauriPlatform(new FakeApp(), build, { mac: true, listen: events.listen });
+    const first: MenuCommand[] = [];
+    const second: MenuCommand[] = [];
+    p.onMenuCommand((c) => first.push(c));
+    await tick();
+    p.onMenuCommand((c) => second.push(c));
+    await tick();
+    events.emit(MENU_EVENT, 'about');
+    expect([first, second]).toEqual([[], ['about']]);
+    expect(events.count(MENU_EVENT)).toBe(1);
+    p.onMenuCommand(null);
+    expect(events.count(MENU_EVENT)).toBe(0);
+  });
+
+  it('a subscription that comes back after its handler was replaced stops at once', async () => {
+    const events = new FakeEvents();
+    events.hold = true;
+    const p = new TauriPlatform(new FakeApp(), build, { mac: true, listen: events.listen });
+    const got: MenuCommand[] = [];
+    p.onMenuCommand((c) => got.push(c));
+    p.onMenuCommand(null);
+    events.answer();
+    await tick();
+    events.emit(MENU_EVENT, 'about');
+    expect(got).toEqual([]);
+    expect(events.count(MENU_EVENT)).toBe(0);
+  });
+
+  it('without events nothing is heard', () => {
+    const p = new TauriPlatform(new FakeApp(), build, { mac: true });
+    expect(() => p.onMenuCommand(() => undefined)).not.toThrow();
+  });
+});
+
+describe('#22, #121 files dragged over the window', () => {
+  const build = parseBuildInfo(null, null, null);
+
+  async function dragging(ratio = 2): Promise<{ events: FakeEvents; got: FileDragEvent[]; p: TauriPlatform }> {
+    const events = new FakeEvents();
+    const p = new TauriPlatform(new FakeApp(), build, { listen: events.listen, pixelRatio: () => ratio });
+    const got: FileDragEvent[] = [];
+    p.onFileDrag((e) => got.push(e));
+    await tick();
+    return { events, got, p };
+  }
+
+  it('audio files: over in CSS pixels, then the drop with the audio files only', async () => {
+    const { events, got } = await dragging();
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.mp3', '/m/notes.txt'], position: { x: 200, y: 100 } });
+    events.emit(DRAG_EVENTS.over, { position: { x: 220, y: 120 } });
+    events.emit(DRAG_EVENTS.drop, { paths: ['/m/a.mp3', '/m/notes.txt'], position: { x: 220, y: 120 } });
+    expect(got).toEqual([
+      { kind: 'over', position: { x: 100, y: 50 } },
+      { kind: 'over', position: { x: 110, y: 60 } },
+      { kind: 'drop', paths: ['/m/a.mp3'], position: { x: 110, y: 60 } },
+    ]);
+  });
+
+  it('a drag without audio files is not reported; its drop ends as a leave', async () => {
+    const { events, got } = await dragging();
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/notes.txt'], position: { x: 1, y: 1 } });
+    events.emit(DRAG_EVENTS.over, { position: { x: 2, y: 2 } });
+    events.emit(DRAG_EVENTS.drop, { paths: ['/m/notes.txt'], position: { x: 2, y: 2 } });
+    expect(got).toEqual([{ kind: 'leave' }]);
+  });
+
+  it('after a drop or a leave the next drag starts without audio', async () => {
+    const { events, got } = await dragging(1);
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.wav'], position: { x: 1, y: 1 } });
+    events.emit(DRAG_EVENTS.leave, null);
+    events.emit(DRAG_EVENTS.over, { position: { x: 3, y: 3 } });
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.wav'], position: { x: 1, y: 1 } });
+    events.emit(DRAG_EVENTS.drop, { paths: ['/m/a.wav'], position: null });
+    events.emit(DRAG_EVENTS.over, { position: { x: 4, y: 4 } });
+    expect(got).toEqual([
+      { kind: 'over', position: { x: 1, y: 1 } },
+      { kind: 'leave' },
+      { kind: 'over', position: { x: 1, y: 1 } },
+      { kind: 'drop', paths: ['/m/a.wav'], position: null },
+    ]);
+  });
+
+  it('payloads without a position or paths', async () => {
+    const { events, got } = await dragging(1);
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.wav'] });
+    events.emit(DRAG_EVENTS.over, { position: { x: '1', y: 2 } });
+    events.emit(DRAG_EVENTS.over, { position: { x: 1, y: '2' } });
+    events.emit(DRAG_EVENTS.over, null);
+    events.emit(DRAG_EVENTS.drop, { paths: 'a.mp3', position: { x: 1, y: 2 } });
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.wav', 3] });
+    events.emit(DRAG_EVENTS.drop, { paths: ['/m/a.wav', 3], position: { x: 1, y: 2 } });
+    expect(got).toEqual([{ kind: 'leave' }, { kind: 'drop', paths: ['/m/a.wav'], position: { x: 1, y: 2 } }]);
+  });
+
+  it('the four events of Tauri; null stops them; without events nothing', async () => {
+    expect(DRAG_EVENTS).toEqual({
+      enter: 'tauri://drag-enter',
+      over: 'tauri://drag-over',
+      drop: 'tauri://drag-drop',
+      leave: 'tauri://drag-leave',
+    });
+    const { events, p } = await dragging();
+    for (const e of Object.values(DRAG_EVENTS)) expect(events.count(e)).toBe(1);
+    p.onFileDrag(null);
+    for (const e of Object.values(DRAG_EVENTS)) expect(events.count(e)).toBe(0);
+    expect(events.stopped).toBe(4);
+    const without = new TauriPlatform(new FakeApp(), build);
+    expect(() => without.onFileDrag(() => undefined)).not.toThrow();
+  });
+
+  it('without a pixel ratio Tauri positions are taken as they are', async () => {
+    const events = new FakeEvents();
+    const p = new TauriPlatform(new FakeApp(), build, { listen: events.listen });
+    const got: FileDragEvent[] = [];
+    p.onFileDrag((e) => got.push(e));
+    await tick();
+    events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.mp3'], position: { x: 8, y: 6 } });
+    expect(got).toEqual([{ kind: 'over', position: { x: 8, y: 6 } }]);
+  });
+
+  it('audio files by extension, as the dialog of the app', () => {
+    expect(AUDIO_EXTENSIONS).toEqual(['mp3', 'm4a', 'aac', 'wav', 'aif', 'aiff', 'flac', 'caf']);
+    expect(
+      audioPaths([
+        '/a/b.MP3',
+        'C:\\Music\\c.flac',
+        'C:\\Mu.sic\\readme',
+        '/x.y/notes.txt',
+        '/x.mp3/song',
+        '/a/.mp3',
+        'plain.wav',
+        '/a/b.caf',
+      ]),
+    ).toEqual(['/a/b.MP3', 'C:\\Music\\c.flac', 'plain.wav', '/a/b.caf']);
+  });
+});
+
+describe('#176 the events of Tauri', () => {
+  it('tauriListen hears the payload of the event', async () => {
+    vi.resetModules();
+    const unlisten = vi.fn();
+    const listen = vi.fn(async (_e: string, h: (e: { payload: unknown }) => void) => {
+      h({ payload: 'about' });
+      return unlisten;
+    });
+    vi.doMock('@tauri-apps/api/event', () => ({ listen }));
+    const got: unknown[] = [];
+    const stop = await (await import('./ipc.ts')).tauriListen()('menu-command', (p) => got.push(p));
+    expect(got).toEqual(['about']);
+    expect(listen.mock.calls[0]?.[0]).toBe('menu-command');
+    stop();
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    vi.doUnmock('@tauri-apps/api/event');
+    expect(typeof tauriListen()).toBe('function');
   });
 });

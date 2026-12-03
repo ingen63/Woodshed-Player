@@ -190,6 +190,28 @@ pub async fn pick_audio_files<R: Runtime>(
     Ok(paths)
 }
 
+/// #22, #121: the audio files among `paths`, by extension as the filter of the dialog (MainFlutterWindow.swift reports
+/// only audio files too).
+pub fn audio_files(paths: &[PathBuf]) -> Vec<PathBuf> {
+    paths
+        .iter()
+        .filter(|p| {
+            p.extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| AUDIO_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+        })
+        .cloned()
+        .collect()
+}
+
+impl Platform {
+    /// #22, #121: audio files dropped on the window may be read with `read_picked`, as picked ones.
+    pub fn allow_dropped(&self, paths: &[PathBuf]) {
+        let mut allowed = self.picked.lock().unwrap_or_else(|e| e.into_inner());
+        allowed.extend(audio_files(paths));
+    }
+}
+
 /// #141: a folder to export into, with `prompt` on the button; None if cancelled.
 #[tauri::command]
 pub async fn pick_folder<R: Runtime>(app: AppHandle<R>, prompt: String) -> Result<Option<String>, String> {
@@ -228,6 +250,28 @@ pub fn manage<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #22, #121: dropped audio files may be read, other dropped files not.
+    #[test]
+    fn dropped_audio_files_may_be_read() {
+        let platform = Platform::at(PathBuf::from("/nowhere"));
+        let dropped = [
+            PathBuf::from("/x/a.MP3"),
+            PathBuf::from("/x/b.txt"),
+            PathBuf::from("/x/c"),
+            PathBuf::from("/x/d.flac"),
+        ];
+        assert_eq!(
+            audio_files(&dropped),
+            [PathBuf::from("/x/a.MP3"), PathBuf::from("/x/d.flac")]
+        );
+        platform.allow_dropped(&dropped);
+        let allowed = platform.picked.lock().unwrap();
+        assert!(allowed.contains(&PathBuf::from("/x/a.MP3")));
+        assert!(allowed.contains(&PathBuf::from("/x/d.flac")));
+        assert!(!allowed.contains(&PathBuf::from("/x/b.txt")));
+        assert_eq!(allowed.len(), 2);
+    }
 
     /// #172: the binary answer of `files_read`.
     #[test]

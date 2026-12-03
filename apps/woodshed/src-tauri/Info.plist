@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- #176 (M9, BP5): merged by Tauri into the Info.plist of the app; the texts of the permission dialogs as in
+     app/macos/Runner/Info.plist (#49, #113), the German ones in macos/de.lproj/InfoPlist.strings. -->
+<plist version="1.0">
+<dict>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Woodshed Player records the music currently playing on your Mac as a practice take, so you can play it back slower and loop it. The recording stays on your Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Woodshed Player records your own playing through the microphone as a practice take, so you can listen back, play it slower and loop it. The recording stays on your Mac.</string>
+</dict>
+</plist>

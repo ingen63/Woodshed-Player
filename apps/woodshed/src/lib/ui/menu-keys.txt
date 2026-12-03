@@ -1,0 +1,25 @@
+# #144/AK1 (#176): the keys of the titles of the macOS menu bar, shared by app-menu-bar.ts (menuBarTitles) and
+# src-tauri/src/desktop.rs (menu_spec); both tests compare against this list.
+appName
+about
+services
+hide
+hideOthers
+showAll
+quit
+edit
+undo
+redo
+cut
+copy
+paste
+selectAll
+view
+fullScreen
+window
+minimize
+zoom
+bringAllToFront
+helpMenu
+help
+shortcuts

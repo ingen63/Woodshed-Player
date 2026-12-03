@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "#169: the main window; only the commands the app uses (R-A5, BP4). #176: every command of the audio core.",
+  "description": "#169: the main window; only the commands the app uses (R-A5, BP4). #176: every command of the audio core; title and appearance of the window, the events of the menu bar and of dragged files.",
   "windows": ["main"],
   "permissions": [
     "audio:allow-error-message",
@@ -52,6 +52,10 @@
     "audio:allow-rec-os-status",
     "audio:allow-rec-error",
     "audio:allow-rec-set-input",
-    "audio:allow-subscribe"
+    "audio:allow-subscribe",
+    "core:window:allow-set-title",
+    "core:window:allow-set-theme",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
   ]
 }

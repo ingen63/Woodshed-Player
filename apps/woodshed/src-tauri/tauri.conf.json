@@ -15,15 +15,29 @@
       {
         "label": "main",
         "title": "Woodshed Player",
-        "width": 1000,
-        "height": 700,
-        "backgroundThrottling": "disabled"
+        "width": 1200,
+        "height": 880,
+        "backgroundThrottling": "disabled",
+        "minWidth": 1010,
+        "minHeight": 650,
+        "center": true
       }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost",
-      "assetProtocol": { "enable": false }
+      "assetProtocol": {
+        "enable": false
+      }
     }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.ico"] }
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "macOS": {
+      "entitlements": "Entitlements.plist",
+      "files": {
+        "Resources/de.lproj/InfoPlist.strings": "macos/de.lproj/InfoPlist.strings"
+      }
+    }
+  }
 }

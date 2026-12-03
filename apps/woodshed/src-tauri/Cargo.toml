@@ -13,6 +13,7 @@ tauri-build = { workspace = true }
 serde = { workspace = true }
 tauri = { workspace = true }
 tauri-plugin-dialog = { workspace = true }
+tauri-plugin-single-instance = { workspace = true }
 # #176 (M9): the native audio core (playback, metronome, trimming, recording, MP3 export).
 tauri-plugin-audio = { path = "../../../packages/tauri-audio" }
 

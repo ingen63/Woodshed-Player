@@ -108,7 +108,12 @@ export interface Platform {
   localizeMenuBar(titles: Readonly<Record<string, string>>): void;
   /** #152: the title bar of the window (macOS) follows the appearance chosen in the app. */
   showWindowAppearance(appearance: Appearance): void;
+  /** #144, #50/AK6, #148/AK1: an item of the app was chosen in the menu bar; null stops the reports. */
+  onMenuCommand(handler: ((command: MenuCommand) => void) | null): void;
 }
+
+/** The items of the macOS menu bar that the app handles itself (About, Help, Keyboard Shortcuts). */
+export type MenuCommand = 'about' | 'help' | 'shortcuts';
 
 /** Actions of the system's media controls (lock screen, headphones), as `MediaAction` of media_session.dart. */
 export const MediaAction = {

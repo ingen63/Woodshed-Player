@@ -121,6 +121,9 @@ export class BrowserPlatform implements Platform {
 
   localizeMenuBar(): void {}
 
+  /** The browser has no menu bar of the app. */
+  onMenuCommand(): void {}
+
   showWindowAppearance(): void {}
 
   /** #121: files dragged from the file explorer over the page, reported with their position. */
