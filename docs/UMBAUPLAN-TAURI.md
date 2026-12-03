@@ -313,7 +313,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | M7 i18n | #174 | erledigt | 03.12.2026 |
 | M8 Oberfläche | #175 | erledigt | 03.12.2026 |
 | M9 Integration | #176 | erledigt | 03.12.2026 |
-| M10 Sync | #177 | offen |  |
+| M10 Sync | #177 | erledigt | 03.12.2026 |
 | M11 Release | #178 | offen |  |
 | M12 Umschalten | #179 | offen |  |
 
