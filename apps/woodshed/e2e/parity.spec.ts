@@ -222,7 +222,7 @@ test('#122/AK1, #122/AK5, #122/AK6, #122/AK8 selecting several tracks; delete as
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('selectionBar')).toHaveCount(0);
   await page.getByTestId('track:Walzer Nr. 2').click({ modifiers: ['Meta'] });
-  await page.getByTestId('track:Etüde in A-Moll').click({ modifiers: ['Shift'] });
+  await page.getByTestId(/^track:Et/).click({ modifiers: ['Shift'] });
   await expect(page.getByTestId('selectionCount')).toHaveText(await text(page, 'selectionCount', { count: 2 }));
   await page.keyboard.press('Delete');
   await expect(page.getByTestId('dialog:confirm')).toContainText(await text(page, 'deleteTracksTitle', { count: 2 }));
