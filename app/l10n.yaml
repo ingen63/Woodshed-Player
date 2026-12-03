@@ -1,6 +1,7 @@
 # UI texts (#43): English is the template and fallback, German the second language.
-# A new language only needs another app_<code>.arb; since #189 they live in packages/i18n/l10n/.
-arb-dir: ../packages/i18n/l10n
+# A new language only needs another lib/l10n/app_<code>.arb.
+# #189: the ARB files live in packages/i18n/l10n/; lib/l10n/ holds links to them until the app leaves make test.
+arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 nullable-getter: false
