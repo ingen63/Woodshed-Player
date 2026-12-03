@@ -12,6 +12,7 @@ Ein Tag `v*` startet [`.github/workflows/release.yml`](../.github/workflows/rele
 4. **Prüfen:** `make test-changelog` (läuft auch in `make test` und in CI); `python3 tools/changelog.py notes v0.9.0` zeigt den Text des Entwurfs (Englisch offen, Deutsch aufklappbar), `python3 tools/changelog.py tag v0.9.0` prüft, dass der Tag zur App-Version passt.
 5. **Tag setzen und pushen:** `git tag v0.9.0` und `git push origin v0.9.0`. Der Entwurf heisst «Woodshed Player 0.9.0».
 6. **Veröffentlichen:** unter *Releases* den Entwurf prüfen und *Publish release* klicken (**Publish**).
+7. **README nachführen:** in `README.md` und `README.de.md` die Version im Download-Knopf, den Abschnitt «New in» bzw. «Neu in» und die direkten Links auf die Pakete (Plattformen, Installation, `releases/download/v0.9.0/…`) auf die neue Version setzen.
 
 Lokal baut `make package` die Pakete des letzten Tags nach `local/release/`: `tools/build_tauri.sh macos` und `web` (#178) bauen die Apps mit dem Tag (`WP_GIT_TAG`), `tools/package.sh` prüft Version, Tag, Universal-Binärdateien und Signatur und packt. Die Web-App unter GitHub Pages veröffentlicht weiterhin `pages.yml` beim selben Tag. Ohne Veröffentlichung prüft `gh workflow run release.yml -f probe=true` alle vier Pakete aus `main` (Version aus `apps/woodshed/package.json`, kein Entwurf).
 

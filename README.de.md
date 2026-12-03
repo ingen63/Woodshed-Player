@@ -9,7 +9,7 @@
 **Der Übe-Player für Musikerinnen und Musiker.**<br>
 Jedes Stück langsamer abspielen, ohne dass sich die Tonhöhe ändert, die schweren Takte im Loop üben, mit Metronom spielen und das Tempo steigen lassen, wenn es sitzt. Am Mac, unter Windows und Linux, auf iPhone und iPad und in jedem Browser. Kostenlos, quelloffen und von Grund auf privat.
 
-[**▶ Web-App öffnen**](https://ingen63.github.io/Woodshed-Player/app/) · [**Version 1.0 für macOS, Windows und Linux laden**](https://github.com/ingen63/Woodshed-Player/releases) · [Was ist neu](CHANGELOG.md)
+[**▶ Web-App öffnen**](https://ingen63.github.io/Woodshed-Player/app/) · [**Version 1.1 für macOS, Windows und Linux laden**](https://github.com/ingen63/Woodshed-Player/releases/latest) · [Was ist neu](CHANGELOG.md)
 
 [![Test quality](https://github.com/ingen63/Woodshed-Player/actions/workflows/test-quality.yml/badge.svg)](https://github.com/ingen63/Woodshed-Player/actions/workflows/test-quality.yml)
 [![Pages](https://github.com/ingen63/Woodshed-Player/actions/workflows/pages.yml/badge.svg)](https://github.com/ingen63/Woodshed-Player/actions/workflows/pages.yml)
@@ -88,17 +88,14 @@ Jedes Stück langsamer abspielen, ohne dass sich die Tonhöhe ändert, die schwe
 
 Alle Funktionen im Detail: [`docs/FUNKTIONEN.md`](docs/FUNKTIONEN.md).
 
-## Neu in 1.0
+## Neu in 1.1
 
-Version 1.0 ist die erste stabile Version der neuen App: eine Oberfläche auf einem Audio-Kern in C++, der am Mac, unter Windows und unter Linux nativ und im Browser als WebAssembly läuft. Das Wichtigste seit der ersten Vorschau:
+Version 1.1 ist dieselbe App auf neuer Grundlage: Die Oberfläche entsteht jetzt mit Tauri 2, Svelte und TypeScript, auf demselben Audio-Kern in C++. Bibliothek, Einstellungen und Abgleich kommen unverändert mit, Geräte mit 1.0 und 1.1 gleichen sich weiter ab.
 
-- **Aufnahme in der Web-App,** mit dem Mikrofon und dem Schalter **Scharf**, auf iPhone, iPad, Android und dem Desktop.
-- **Scharfe Aufnahme beim Üben,** jede Aufnahme nach Datum abgelegt.
-- **Unterordner,** Hilfe-Seiten für jeden Bereich und eine Übersicht der Tastenkürzel.
-- **Dunkel als Standard,** mit einer Titelleiste am Mac, die zur App passt.
-- **Auf dem iPhone auch im Stumm-Modus hörbar,** wie eine Musik-App.
-- **Native Apps für Windows und Linux** (x64), mit Aufnahme über das Mikrofon, **Scharf**, Abgleich, Ziehen und Ablegen und der Kommandozeile zum Abspielen.
-- **MP3-Export und Kommandozeile** am Mac.
+- **Viel kleinere Downloads:** 12,6 MB statt 24,3 MB am Mac, 5,2 statt 13,9 MB unter Windows, 6,7 statt 12,0 MB unter Linux und 1,5 statt 15,1 MB für die Web-App.
+- **Eine Oberfläche überall:** Mac, Windows, Linux und die Web-App teilen denselben Code.
+- **Info-Dialog** mit den Lizenzen aller Bestandteile.
+- **iPhone und iPad** nutzen die Web-App; eine native iOS-App gibt es nicht mehr.
 
 Die vollständige Liste steht in den [Release Notes](CHANGELOG.md).
 
@@ -106,26 +103,26 @@ Die vollständige Liste steht in den [Release Notes](CHANGELOG.md).
 
 | | Wie | |
 | --- | --- | --- |
-| **macOS** 14+ | Native App, Apple Silicon und Intel | Aufnahme des Systemtons, MP3-Export und die volle Kommandozeile nur hier |
+| **macOS** 14+ | [Native App](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-macos.dmg), Apple Silicon und Intel | Aufnahme des Systemtons, MP3-Export und die volle Kommandozeile nur hier |
 | **iPhone, iPad** | [Web-App](https://ingen63.github.io/Woodshed-Player/app/), auf den Home-Bildschirm installierbar | Läuft offline, Steuerung auf dem Sperrbildschirm, Aufnahme über das Mikrofon |
 | **Android und alles andere** | [Web-App](https://ingen63.github.io/Woodshed-Player/app/) im Browser | Ohne Installation, ohne Konto, Aufnahme über das Mikrofon |
-| **Windows** 10 (1803)+ und 11, x64 | Native App | Aufnahme über das Mikrofon mit **Scharf**, Kommandozeile zum Abspielen, Abgleich über Google Drive |
-| **Linux**, x64 | Native App mit WebKitGTK | Wie unter Windows |
+| **Windows** 10 (1803)+ und 11, x64 | [Native App](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-windows.zip) | Aufnahme über das Mikrofon mit **Scharf**, Kommandozeile zum Abspielen, Abgleich über Google Drive |
+| **Linux**, x64 | [Native App](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-linux.tar.gz) mit WebKitGTK | Wie unter Windows |
 
 ## Installation
 
-Die Pakete jeder Version liegen unter [Releases](https://github.com/ingen63/Woodshed-Player/releases), mit den Release Notes auf Englisch und Deutsch ([`CHANGELOG.en.md`](CHANGELOG.en.md), [`CHANGELOG.md`](CHANGELOG.md)). Jedes Paket enthält die Lizenz (`LICENSE`) und die Lizenztexte der Schriften und Kern-Bibliotheken (Ordner `Licenses` bzw. `licenses`).
+Die Pakete der neuesten Version liegen unter [Releases › Latest](https://github.com/ingen63/Woodshed-Player/releases/latest), ältere unter [Releases](https://github.com/ingen63/Woodshed-Player/releases), mit den Release Notes auf Englisch und Deutsch ([`CHANGELOG.en.md`](CHANGELOG.en.md), [`CHANGELOG.md`](CHANGELOG.md)). Jedes Paket enthält die Lizenz (`LICENSE`) und die Lizenztexte der Schriften und Kern-Bibliotheken (Ordner `Licenses` bzw. `licenses`).
 
 | Paket | Plattform |
 | --- | --- |
-| `WoodshedPlayer-<Version>-macos.dmg` | macOS 14 oder neuer, Apple Silicon und Intel (Universal) |
-| `WoodshedPlayer-<Version>-windows.zip` | Windows 10 (Version 1803) oder neuer und Windows 11, x64 |
-| `WoodshedPlayer-<Version>-linux.tar.gz` | Linux, x64, mit WebKitGTK 4.1 |
-| `WoodshedPlayer-<Version>-web.zip` | Web-App zum Selbst-Hosten, derselbe Stand wie unter <https://ingen63.github.io/Woodshed-Player/app/> |
+| [`WoodshedPlayer-1.1.0-macos.dmg`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-macos.dmg) | macOS 14 oder neuer, Apple Silicon und Intel (Universal) |
+| [`WoodshedPlayer-1.1.0-windows.zip`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-windows.zip) | Windows 10 (Version 1803) oder neuer und Windows 11, x64 |
+| [`WoodshedPlayer-1.1.0-linux.tar.gz`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-linux.tar.gz) | Linux, x64, mit WebKitGTK 4.1 |
+| [`WoodshedPlayer-1.1.0-web.zip`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-web.zip) | Web-App zum Selbst-Hosten, derselbe Stand wie unter <https://ingen63.github.io/Woodshed-Player/app/> |
 
 - **macOS:** `.dmg` öffnen und *Woodshed Player* in den Ordner *Programme* ziehen. Die App ist nur ad hoc signiert und nicht notarisiert (es gibt kein Apple-Developer-Konto). Beim ersten Start darum im Finder **Rechtsklick › Öffnen** wählen und im Dialog nochmals *Öffnen*. Zeigt macOS nur «Nicht öffnen» oder «In den Papierkorb», unter *Systemeinstellungen › Datenschutz & Sicherheit* bei «Woodshed Player wurde blockiert» auf *Dennoch öffnen* klicken. Danach startet sie normal.
 - **Windows:** Das `.zip` in einen beliebigen Ordner auspacken und im Ordner `WoodshedPlayer` die Datei `WoodshedPlayer.exe` starten. Die App ist nicht signiert, darum meldet Windows SmartScreen beim ersten Start «Der Computer wurde durch Windows geschützt»: auf **Weitere Informationen › Trotzdem ausführen** klicken. Die Bibliothek liegt in `%LOCALAPPDATA%\WoodshedPlayer`.
-- **Linux:** Mit `tar -xzf WoodshedPlayer-<Version>-linux.tar.gz` auspacken und `WoodshedPlayer/woodshed-player` starten. Nötig sind WebKitGTK 4.1, GTK 3 und PulseAudio oder ALSA des Systems (nicht im Paket, siehe `licenses/SYSTEM-LIBRARIES.txt`); unter Debian und Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libpulse0`. Der Abgleich mit Google Drive legt die Anmeldung im Schlüsselbund des Desktops ab (Secret Service, z. B. GNOME Keyring oder KWallet). Die Bibliothek liegt in `~/.local/share/WoodshedPlayer`.
+- **Linux:** Mit `tar -xzf WoodshedPlayer-1.1.0-linux.tar.gz` auspacken und `WoodshedPlayer/woodshed-player` starten. Nötig sind WebKitGTK 4.1, GTK 3 und PulseAudio oder ALSA des Systems (nicht im Paket, siehe `licenses/SYSTEM-LIBRARIES.txt`); unter Debian und Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libpulse0`. Der Abgleich mit Google Drive legt die Anmeldung im Schlüsselbund des Desktops ab (Secret Service, z. B. GNOME Keyring oder KWallet). Die Bibliothek liegt in `~/.local/share/WoodshedPlayer`.
 - **Web-App:** Nichts zu installieren, einfach <https://ingen63.github.io/Woodshed-Player/app/> öffnen. Zum Selbst-Hosten den Ordner aus dem `.zip` an die Wurzel eines Webservers mit HTTPS legen (oder lokal über `localhost` ausliefern). Die App läuft nur an der Wurzel (`/`), nicht in einem Unterordner.
 
 ## Kommandozeile
@@ -163,7 +160,7 @@ Datenschutzerklärung: <https://ingen63.github.io/Woodshed-Player/datenschutz.ht
 
 ## Geschichte
 
-Woodshed Player begann als SwiftUI-App für Mac und iPhone ([`WoodshedPlayer/`](WoodshedPlayer/)). Mit Version 1.0 kam die App auf Flutter ([`app/`](app/)) mit dem C++-Kern, für alle Plattformen. Seit 2026 entsteht sie mit Tauri 2 und TypeScript ([`docs/UMBAUPLAN-TAURI.md`](docs/UMBAUPLAN-TAURI.md)); Kern, Bibliothek und Abgleich bleiben verträglich, eine Bibliothek kommt unverändert mit.
+Woodshed Player begann als SwiftUI-App für Mac und iPhone ([`WoodshedPlayer/`](WoodshedPlayer/)). Mit Version 1.0 kam die App auf Flutter ([`app/`](app/)) mit dem C++-Kern, für alle Plattformen. Seit Version 1.1 entsteht sie mit Tauri 2 und TypeScript ([`docs/UMBAUPLAN-TAURI.md`](docs/UMBAUPLAN-TAURI.md)); Kern, Bibliothek und Abgleich bleiben verträglich, eine Bibliothek kommt unverändert mit. Die Flutter-App ist mit dem Tag `flutter-final` eingefroren.
 
 ## Mitarbeit
 
