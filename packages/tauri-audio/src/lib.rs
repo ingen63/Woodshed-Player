@@ -40,6 +40,16 @@ pub struct Audio {
 }
 
 impl Audio {
+    /// `new` on a thread of its own (#179): on Windows the core's audio library joins COM as multithreaded on the
+    /// thread that creates it; on the main thread, before the window exists, the window's drag and drop (OleInitialize,
+    /// single-threaded) would then fail and the app would stop at its start.
+    pub fn new_off_main_thread(lame: PathBuf) -> Result<Self, String> {
+        std::thread::spawn(move || Audio::new(lame))
+            .join()
+            .map_err(|_| "audio core: creation panicked".to_owned())?
+            .map_err(core::error_message)
+    }
+
     /// The player of the core with its ticker; `lame` is the path of LAME (#141).
     pub fn new(lame: PathBuf) -> Result<Self, core::Code> {
         let player = Arc::new(core::Player::new()?);
@@ -162,7 +172,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
                 .resource_dir()
                 .map(|d| d.join(LAME_RESOURCE))
                 .unwrap_or_default();
-            let audio = Audio::new(lame).map_err(core::error_message)?;
+            let audio = Audio::new_off_main_thread(lame)?;
             app.manage(audio);
             Ok(())
         })
@@ -203,6 +213,14 @@ mod tests {
             assert!(text.contains(&format!("identifier = \"allow-{name}\"")), "{command}");
             assert!(text.contains(&format!("identifier = \"deny-{name}\"")), "{command}");
         }
+    }
+
+    /// #179: the core is created on a thread of its own and stays usable from the calling thread.
+    #[test]
+    fn audio_is_created_off_the_main_thread() {
+        let audio = Audio::new_off_main_thread(PathBuf::from("no-lame")).expect("audio");
+        assert_eq!(audio.lame, PathBuf::from("no-lame"));
+        assert!(audio.player.duration() >= 0.0);
     }
 
     /// #141, #171/AK4: LAME is a resource of the app, the library of the platform.
