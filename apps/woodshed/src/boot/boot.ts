@@ -10,6 +10,7 @@ import {
   TauriFileStore,
   TauriPlatform,
   WebMediaSession,
+  wantsInstallHint,
   WebWakeLock,
 } from '@woodshed/platform';
 import { Library } from '@woodshed/storage';
@@ -28,6 +29,8 @@ export interface Booted {
   readonly hint: HintPlatform;
   /** #39/AK3: the device is a cache of the cloud (browser). */
   readonly cacheControls: boolean;
+  /** #39/AK6: the hint to add the web app to the home screen (iPhone and iPad in the browser). */
+  readonly installHint: boolean;
 }
 
 /** The app runs inside Tauri (the IPC of Tauri is there). */
@@ -68,7 +71,14 @@ export async function bootBrowser(): Promise<Booted> {
   if (session !== null) new MediaSessionLink(session, controller);
   const wakeLock = WebWakeLock.create();
   if (wakeLock !== null) new WakeLockLink(wakeLock, player);
-  return { controller, hint: 'browser', cacheControls: true };
+  const installHint = wantsInstallHint({
+    userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints,
+    standalone:
+      (navigator as { standalone?: boolean }).standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches,
+  });
+  return { controller, hint: 'browser', cacheControls: true, installHint };
 }
 
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
@@ -84,5 +94,5 @@ export async function bootTauri(): Promise<Booted> {
   const metronome = new MetronomeController(core.metronome, { store: new LibrarySettingsStore(library) });
   const player = new PlayerService(core);
   const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e));
-  return { controller, hint: 'desktop', cacheControls: false };
+  return { controller, hint: 'desktop', cacheControls: false, installHint: false };
 }

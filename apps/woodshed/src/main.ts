@@ -1,6 +1,6 @@
 // #175: entry of the app; #176 (M9): with the real platform (boot/boot.ts), in the browser and in Tauri. With ?demo the
 // window runs on the fakes of the tests instead (demo/demo-app.ts). Parameters for the tests and screenshots: ?demo=1
-// (the fakes), ?demo=studio (the state of the screenshots),
+// (the fakes), ?demo=studio (the state of the screenshots), ?sw=1 (the demo with the service worker),
 // ?lang=en|de|pseudo, ?platform=mac|windows|linux|ios|android, ?theme=light|dark, ?libraryOpen=0 (as on a new device), ?recording=1 (stand-ins for «Record»
 // and «Armed»; the screenshots have «Record» on the desktop, as app/tool/screenshots_test.dart).
 import { mount } from 'svelte';
@@ -9,6 +9,7 @@ import { tokensCss } from '@woodshed/ui-kit';
 import './app.css';
 import App from './App.svelte';
 import { bootBrowser, bootTauri, inTauri } from './boot/boot.ts';
+import { browserIsolationEnv, ensureIsolation } from './boot/isolation.ts';
 import { demoApp, studio } from './demo/demo-app.ts';
 import { DemoPracticeRecording, DemoRecording } from './demo/demo-recording.ts';
 import type { AppContext } from './lib/ui/app-context.ts';
@@ -37,13 +38,14 @@ async function demo(): Promise<AppContext> {
   const practiceRecording = allRecording ? new DemoPracticeRecording() : null;
   // the test hook of the demo (Playwright): the controller, the fake core, the stand-ins of the recordings and the texts
   (globalThis as { woodshed?: unknown }).woodshed = { ...d, recording, practiceRecording, l };
-  return context(d.controller, 'browser', true, recording, practiceRecording);
+  return context(d.controller, 'browser', true, false, recording, practiceRecording);
 }
 
 function context(
   c: AppContext['c'],
   hint: AppContext['hint'],
   cacheControls: boolean,
+  installHint = false,
   recording: AppContext['recording'] = null,
   practiceRecording: AppContext['practiceRecording'] = null,
 ): AppContext {
@@ -56,7 +58,7 @@ function context(
     overlays: new Overlays(),
     cacheControls,
     artworkUrl: () => null,
-    installHint: false,
+    installHint,
     recording,
     practiceRecording,
   };
@@ -64,13 +66,17 @@ function context(
 
 async function real(): Promise<AppContext> {
   const b = await (inTauri() ? bootTauri() : bootBrowser());
-  return context(b.controller, b.hint, b.cacheControls);
+  return context(b.controller, b.hint, b.cacheControls, b.installHint);
 }
 
-const ctx = await (params.has('demo') ? demo() : real());
+// #41/AK2: the built web app registers its service worker (COOP/COEP) and reloads once; the demo of the tests only
+// with ?sw=1 (e2e/isolation.spec.ts), so the other tests keep one page load
+const worker = import.meta.env.PROD && !inTauri() && (!params.has('demo') || params.has('sw'));
+const reloading = worker && (await ensureIsolation(browserIsolationEnv()));
 
 const target = document.getElementById('app');
-if (target) {
+if (target && !reloading) {
+  const ctx = await (params.has('demo') ? demo() : real());
   mount(App, {
     target,
     props: {

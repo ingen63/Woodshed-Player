@@ -34,6 +34,7 @@
       "typescript": "Apache-2.0",
       "typescript-eslint": "MIT",
       "vite": "MIT",
+      "vite-plugin-pwa": "MIT",
       "vitest": "MIT"
     },
     "cargo": {
