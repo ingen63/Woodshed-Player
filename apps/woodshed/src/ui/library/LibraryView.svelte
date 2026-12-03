@@ -63,6 +63,7 @@
       name: (title, initial = '') => overlays.askName(title, initial),
       confirm: (title, text, action) => overlays.confirm(title, text, action),
       editTrack: (track) => overlays.ask({ kind: 'editTrack', track }),
+      trim: (trackId) => overlays.ask({ kind: 'trim', trackId }),
     },
   };
 

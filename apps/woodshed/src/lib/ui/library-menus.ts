@@ -2,7 +2,7 @@
 // (#146) and of a playlist (#114), as entries for the menu of Overlays. Questions (names, confirmations) go through
 // `ask`.
 import type { Translator } from '@woodshed/i18n';
-import type { Playlist, PlaylistSortKey, Track, TrackFolder } from '@woodshed/storage';
+import { Library, type Playlist, type PlaylistSortKey, type Track, type TrackFolder } from '@woodshed/storage';
 import type { AppController } from '../app/app-controller.ts';
 import type { MenuEntry } from './overlays.svelte.ts';
 
@@ -10,6 +10,8 @@ export interface Ask {
   name(title: string, initial?: string): Promise<string | null>;
   confirm(title: string, text: string, action: string): Promise<boolean>;
   editTrack(t: Track): Promise<{ title: string; artist: string } | null>;
+  /** #116: shows the trim view of the loaded track `trackId` until it is closed. */
+  trim(trackId: string): Promise<unknown>;
 }
 
 export interface MenuDeps {
@@ -104,6 +106,27 @@ export async function deleteSelected(d: MenuDeps, ids: readonly string[]): Promi
   return true;
 }
 
+/** #116/AK1: loads `t` if needed, shows the trim view and stops listening to the range when it closes. */
+export async function openTrim(d: MenuDeps, t: Track): Promise<void> {
+  if (!Library.trimmable(t)) return;
+  if (!(await d.c.openForTrim(t))) return;
+  await d.ask.trim(t.id);
+  d.c.player.stopPreview();
+}
+
+/** #116/AK1: «Trim start and end …»; off for file types that cannot be trimmed, with the reason below it (#120). */
+export function trimMenuItem(d: MenuDeps, t: Track): MenuEntry {
+  const can = Library.trimmable(t);
+  return {
+    id: 'trimTrack',
+    label: d.l.t('trimTrackEllipsis'),
+    icon: 'scissors',
+    disabled: !can,
+    ...(can ? {} : { hint: d.l.t('trimUnavailable') }),
+    onSelect: () => void openTrim(d, t),
+  };
+}
+
 /** The menu of one track (`startSelection`: the item «Select» of touch devices). */
 export function trackMenu(d: MenuDeps, t: Track, o: { selecting: boolean; startSelection: () => void }): MenuEntry[] {
   const { c, l } = d;
@@ -113,6 +136,7 @@ export function trackMenu(d: MenuDeps, t: Track, o: { selecting: boolean; startS
       ? [{ id: 'selectTracks', label: l.t('selectTracks'), icon: 'checkCircle', onSelect: o.startSelection } as const]
       : []),
     { id: 'editTrack', label: l.t('editTrackEllipsis'), icon: 'pencil', onSelect: () => void editTrack(d, t) },
+    trimMenuItem(d, t),
     folderMenu(d, [t.id]),
     playlistMenu(d, [t.id]),
     {
@@ -263,5 +287,6 @@ export function entryMenu(d: MenuDeps, p: Playlist, index: number, t: Track): Me
       onSelect: () => d.c.library.removeFromPlaylist(p.id, index),
     },
     { id: 'editTrack', label: d.l.t('editTrackEllipsis'), icon: 'pencil', onSelect: () => void editTrack(d, t) },
+    trimMenuItem(d, t),
   ];
 }

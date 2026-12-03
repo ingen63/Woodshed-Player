@@ -8,7 +8,8 @@ export type DialogSpec =
   | { kind: 'message'; text: string }
   | { kind: 'confirm'; title: string; text: string; action: string }
   | { kind: 'name'; title: string; initial: string }
-  | { kind: 'editTrack'; track: Track };
+  | { kind: 'editTrack'; track: Track }
+  | { kind: 'trim'; trackId: string };
 
 /** What each dialog answers; null: cancelled. */
 export interface DialogAnswer {
@@ -16,6 +17,7 @@ export interface DialogAnswer {
   confirm: true;
   name: string;
   editTrack: { title: string; artist: string };
+  trim: true;
 }
 
 export interface OpenDialog {

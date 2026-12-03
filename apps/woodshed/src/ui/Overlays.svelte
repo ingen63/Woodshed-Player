@@ -3,6 +3,7 @@
   import { app } from '../lib/ui/app-context.ts';
   import type { MenuEntry, OpenDialog } from '../lib/ui/overlays.svelte.ts';
   import Icon from './Icon.svelte';
+  import TrimView from './TrimView.svelte';
 
   const { overlays, l } = app();
   let open = $state<string | null>(null);
@@ -116,31 +117,31 @@
   </div>
 {/if}
 
-{#if top !== null}
-  {@const d = top.spec}
-  <div class="scrim" role="presentation" onclick={() => top.close(null)}></div>
-  <div class="dialog" role="dialog" aria-modal="true" data-testid="dialog:{d.kind}">
+{#each overlays.dialogs as dlg (dlg)}
+  {@const d = dlg.spec}
+  <div class="scrim" role="presentation" onclick={() => dlg.close(null)}></div>
+  <div class="dialog" class:wide={d.kind === 'trim'} role="dialog" aria-modal="true" data-testid="dialog:{d.kind}">
     {#if d.kind === 'message'}
       <p data-testid="message">{d.text}</p>
-      <div class="actions"><button class="text-button" onclick={() => top.close(true)}>{l.t('ok')}</button></div>
+      <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
     {:else if d.kind === 'confirm'}
       <h2>{d.title}</h2>
       <p>{d.text}</p>
       <div class="actions">
-        <button class="text-button" onclick={() => top.close(null)}>{l.t('cancel')}</button>
-        <button class="text-button danger" data-testid="confirm" onclick={() => top.close(true)}>{d.action}</button>
+        <button class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
+        <button class="text-button danger" data-testid="confirm" onclick={() => dlg.close(true)}>{d.action}</button>
       </div>
     {:else if d.kind === 'name'}
       <h2>{d.title}</h2>
       <form
         onsubmit={(e) => {
           e.preventDefault();
-          top.close(text);
+          dlg.close(text);
         }}
       >
         <input data-testid="nameField" bind:value={text} placeholder={l.t('nameHint')} use:focus />
         <div class="actions">
-          <button type="button" class="text-button" onclick={() => top.close(null)}>{l.t('cancel')}</button>
+          <button type="button" class="text-button" onclick={() => dlg.close(null)}>{l.t('cancel')}</button>
           <button type="submit" class="text-button" data-testid="nameOk">{l.t('ok')}</button>
         </div>
       </form>
@@ -149,13 +150,13 @@
       <form
         onsubmit={(e) => {
           e.preventDefault();
-          if (text.trim() !== '') top.close({ title: text, artist });
+          if (text.trim() !== '') dlg.close({ title: text, artist });
         }}
       >
         <label>{l.t('titleLabel')}<input data-testid="titleField" bind:value={text} use:focus /></label>
         <label>{l.t('artistLabel')}<input data-testid="artistField" bind:value={artist} /></label>
         <div class="actions">
-          <button type="button" class="text-button" data-testid="editCancel" onclick={() => top.close(null)}>
+          <button type="button" class="text-button" data-testid="editCancel" onclick={() => dlg.close(null)}>
             {l.t('cancel')}
           </button>
           <button type="submit" class="text-button" data-testid="editSave" disabled={text.trim() === ''}>
@@ -163,9 +164,11 @@
           </button>
         </div>
       </form>
+    {:else if d.kind === 'trim'}
+      <TrimView trackId={d.trackId} close={() => dlg.close(true)} />
     {/if}
   </div>
-{/if}
+{/each}
 
 <style>
   .scrim {
@@ -191,6 +194,9 @@
     background: var(--ws-panel);
     border: 1px solid var(--ws-border);
     box-shadow: 0 12px 40px var(--ws-shadow);
+  }
+  .dialog.wide {
+    width: min(608px, calc(100vw - 32px));
   }
   h2 {
     margin: 0 0 12px;
