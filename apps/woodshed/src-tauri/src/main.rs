@@ -67,6 +67,8 @@ fn builder(single: bool) -> tauri::Builder<tauri::Wry> {
 
 fn main() {
     use platform::*;
+    // #178: read once at run time, so no linker (MSVC with /OPT:REF) drops the tag that tools/package.sh looks for
+    std::hint::black_box(BUILD_TAG);
     // #13/AK5: the smoke test runs beside a running app, on a library of its own
     let smoke = smoke::Smoke::from_env();
     let support = smoke.as_ref().map(smoke::Smoke::support);
