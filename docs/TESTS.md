@@ -1,8 +1,9 @@
 # Teststrategie
 
-Gilt für die Flutter-App (`app/`) und den C++-Audio-Kern (`packages/audio-core/`). Das Swift-Altprojekt (`WoodshedPlayer/`,
-`WoodshedPlayerTests/`) bleibt, wie es ist, und wird hier nur als Plattform erwähnt. Vorbild ist das Testkonzept von
-VivaPlan.
+Gilt für die App (`apps/woodshed/`, TypeScript, Svelte 5 und Rust in `src-tauri/`), ihre Pakete (`packages/`) und den
+C++-Audio-Kern (`packages/audio-core/`). Das Swift-Altprojekt (`WoodshedPlayer/`, `WoodshedPlayerTests/`) bleibt, wie es
+ist, und wird hier nur als Plattform erwähnt. Die Tests der Vorgängerversion laufen bis zum Umschalten (M12) weiter; sie,
+ihre Werkzeuge und ihre Testmatrix stehen im Abschnitt «Geschichte». Vorbild ist das Testkonzept von VivaPlan.
 
 ## Grundsatz
 
@@ -13,11 +14,11 @@ VivaPlan.
   Regel gerechnet und steht mit der Rechnung im Kommentar, nicht aus einem Lauf des Programms abgeschrieben. Beispiel:
   2 s Testaudio bei Tempo 0,5 ergeben 2 / 0,5 = 4 s Ausgabe; ein 440-Hz-Sinus bleibt 440 Hz.
 - **Ein Test prüft konkrete Werte.** Ein Test, der Code nur ausführt, zählt nicht.
-- **Tests nennen ihr Kriterium** als `#22/AK2` im Namen, im Kommentar oder im Titel einer `group(...)`.
+- **Tests nennen ihr Kriterium** als `#22/AK2` im Namen, im Kommentar oder im Titel eines `describe(...)`.
 - **Testaudio wird erzeugt** (Sinus, Rampe, Stille, Klicks) oder ist CC0 mit Quelle. Die drei kleinen Dateien in
   `packages/audio-core/tests/audio/` erzeugt `packages/audio-core/tools/make_test_audio.sh`. Tests berühren nie die echte Bibliothek, sondern
   arbeiten in temporären Ordnern.
-- **Oberflächentests** prüfen auf ARB-Schlüssel oder setzen die Sprache fest, nie auf die Systemsprache.
+- **Oberflächentests** prüfen auf Schlüssel der Texte oder setzen die Sprache fest, nie auf die Systemsprache.
 
 ## Testqualität
 
@@ -31,8 +32,8 @@ Kein eigener Test wird:
 - Code, der sich durch Lesen prüfen lässt (wenige Zeilen, höchstens eine Verzweigung);
 - reine Weiterleitung (Getter, Wrapper, Aufruf der C-API ohne eigene Logik);
 - ein Vorgabewert, eine Konstante oder ein einzelner Tabelleneintrag;
-- was der Compiler oder `flutter analyze` prüft;
-- Verhalten einer fremden Bibliothek (miniaudio, signalsmith-stretch, Flutter);
+- was der Compiler, `tsc`, `svelte-check` oder Clippy prüft;
+- Verhalten einer fremden Bibliothek (miniaudio, signalsmith-stretch, Svelte, Tauri);
 - ein Duplikat einer schon geprüften Regel;
 - weitere Eingabewerte, die durch dieselbe Verzweigung laufen wie ein schon geprüfter Wert.
 
@@ -45,202 +46,25 @@ Bericht je neuem Test die geschützte Regel und die Änderung, die ihn fehlschla
 
 | Schicht | Wo | Was geprüft wird | Stand |
 |---|---|---|---|
-| 1 Einheiten | `app/test/*_test.dart`, `packages/audio-core/tests/*_tests.cpp` | Zeitformat, Bibliothek, Stempel und Zusammenführen, Metadaten, Player-Service, Metronom-Logik, Engine, Befehls-Queue, Wellenform | vorhanden |
-| 2 Audio-Referenzfälle | `packages/audio-core/tests/reference_tests.cpp` über die C-API, dazu `engine_tests.cpp`, `metronome_tests.cpp`, `player_tests.cpp`; im Web dieselben Fälle unter Node.js (`packages/audio-core/build-wasm`), Vergleich der Samples nativ ↔ Web | Offline-Rendering ohne Audiogerät: Loop-Naht, Seek und Pause, Tempo und Tonhöhe, Klickpositionen, jede Funktion von `wp_core.h` | vorhanden (#9) |
-| 3 Invarianten und Zufallstests | `app/test/property/` (`property.dart`, Regressionsfälle in `regressions.json`), je Fund ein benannter Regressionstest (#127) | Eigenschaften über viele zufällige Fälle mit festem, ausgegebenem Startwert: Bibliothek, Loop-Grenzen, Zeitformat, Abgleich auf 2–4 Geräten | vorhanden (#10) |
-| 4 Robustheit und Fuzzing | `metadata_test.dart` («Unsinn»), `player_tests.cpp` (Ladefehler, abgeschnittene Dateien), `library_files_property_test.dart`, `sync_property_test.dart`, `packages/audio-core/tests/fuzz/` (`make fuzz`, Funde in `regressions/`, je Fund ein benannter Regressionstest, #127); alle Kerntests unter ASan/UBSan und TSan (`make sanitize`, `make sanitize-thread`) | verfälschte Dateien, libFuzzer auf Decoder und C-API, Sanitizer | vorhanden (#57, #10) |
-| 5 Golden-Dateien | `app/test/golden/` (`library.json` jeder Version: Swift alt und neu, Format 2 von #36 und #37), `golden_files_test.dart`, `packages/audio-core/tests/golden/metronome_positions.txt` | jede Version liest alle alten Stände; Klickpositionen des Metronoms (#9) | vorhanden (#9, #10) |
-| 6 Oberfläche | Widget-Tests in `app/test/`, Oberflächentests mit echtem Kern in `app/integration_test/` (Rauchtest, Tastenkürzel, Pseudo-Sprache), Web-Tests im Chrome `app/test/web/`, Rauchtest der gebauten App `tools/smoke_app.sh`, Prüfseiten im Browser `app/tool/web_*_check.dart` | Layout je Grösse, Bedienung, Texte, Tastenkürzel, OPFS und WASM-Anbindung im Browser | vorhanden (#13) |
-| Werkzeuge | `app/tool/after_commit_hook_test.dart`, `coverage_test.dart`, `pre_push_hook_test.dart`, `mutants_test.dart` | Hook nach dem Commit, Abdeckung je Teil, `coverage-diff`, `pre-push`, Mutationswerkzeug | vorhanden (#7, #8, #11) |
+| 1 Einheiten | `packages/*/src/*.test.ts`, `apps/woodshed/src/**/*.test.ts` (Vitest), `cargo test` für `src-tauri` und `packages/tauri-audio`, `packages/audio-core/tests/*_tests.cpp` | Zeitformat, Bibliothek, Stempel und Zusammenführen, Metadaten, Player, Metronom, Abgleich, Plattform, Befehle der App, Engine, Befehls-Queue, Wellenform | vorhanden (M3–M10) |
+| 2 Audio-Referenzfälle | `packages/audio-core/tests/reference_tests.cpp` über die C-API, dazu `engine_tests.cpp`, `metronome_tests.cpp`, `player_tests.cpp`; im Web dieselben Fälle unter Node.js (`packages/audio-core/build-wasm`), Vergleich der Samples nativ ↔ Web; Vertrag der Bindungen in `packages/tauri-audio` | Offline-Rendering ohne Audiogerät: Loop-Naht, Seek und Pause, Tempo und Tonhöhe, Klickpositionen, jede Funktion von `wp_core.h` | vorhanden (#9, #171) |
+| 3 Invarianten und Zufallstests | `*-property.test.ts` (Bibliothek, Dateien der Bibliothek, Abgleich, Player) mit `packages/test-kit/src/testing/property.ts` | Eigenschaften über viele zufällige Fälle mit festem, ausgegebenem Startwert | vorhanden (#173, #177) |
+| 4 Robustheit und Fuzzing | `player_tests.cpp` (Ladefehler, abgeschnittene Dateien), `packages/audio-core/tests/fuzz/` (`make fuzz`, Funde in `regressions/`); alle Kerntests unter ASan/UBSan und TSan (`make sanitize`, `make sanitize-thread`) | verfälschte Dateien, libFuzzer auf Decoder und C-API, Sanitizer | vorhanden (#57, #10) |
+| 5 Golden-Dateien | `packages/test-kit/fixtures/` (`library.json` jeder Version, OPFS-Stände), `packages/audio-core/tests/golden/metronome_positions.txt` | jede Version liest alle alten Stände; Klickpositionen des Metronoms (#9) | vorhanden (#9, #173) |
+| 6 Oberfläche | Playwright gegen den Browser-Build (`apps/woodshed/e2e/`, `make test-e2e`: Rauchtest, Tastenkürzel, Pseudo-Sprache, Isolation, Parität), Rauchtest der gebauten Desktop-App `tools/smoke_app.sh target/release/woodshed`, Web-Tests im Chrome (`make test-web`) | Layout je Grösse, Bedienung, Texte, Tastenkürzel, OPFS und WASM-Anbindung im Browser | vorhanden (#175, #176) |
+| Abgleich zwischen den Versionen | `make test-sync-cross` | dieselbe Cloud abwechselnd mit beiden Versionen, ohne Konflikt und Verlust | vorhanden (#177) |
+| Werkzeuge | `tools/test_*.py`, `tools/eslint/rules.test.js`, `app/tool/*_test.dart` (u. a. `release_test.dart` für `tools/build_tauri.sh` und `tools/package.sh`) | Hook nach dem Commit, Abdeckung, `pre-push`, Mutationswerkzeug, Architekturregeln, Pakete | vorhanden (#7, #8, #11, #169, #178) |
 
-## Testmatrix und QA-Abgleich
+## Testmatrix
 
-Stand 27.11.2026, abgeglichen gegen `app/test/`, `app/integration_test/` und `packages/audio-core/tests/` (dazu die Web-Prüfungen in
-`packages/audio-core/web/`, `packages/audio-web/wasm/` und `app/tool/`). «vorhanden» nennt die Datei und, wo hilfreich, den Fall; jede Lücke ist einem Issue
-zugeordnet.
-
-### Bibliothek
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| `library.json` lesen und schreiben, Einstellungen pro Titel | vorhanden: `library_test.dart` (#16/AK2) | – |
-| Altes Format der Swift-App (`[Track]` und `{folders, tracks}`), Schlüssel aus `preferences.json` | vorhanden: `library_test.dart` (#21/AK4), `app/test/golden/library_swift*.json` | – |
-| Format 2 mit Stempeln, Grabsteine 90 Tage, Migration mit Sicherung, neuere Datei bleibt unverändert | vorhanden: `data_model_test.dart` (#36/AK2–AK5) | – |
-| Import mit Kopie, Metadaten (ID3v1/v2.2/v2.3, FLAC, Cover), Titel aus Dateiname | vorhanden: `library_test.dart` (#16/AK4), `metadata_test.dart` | – |
-| Titel-ID SHA-256, dieselbe Datei nur einmal, Speicher-Schicht Dateisystem und OPFS | vorhanden: `file_store_test.dart` (#35/AK1–AK5) | – |
-| Sortierung (alphabetisch natürlich, hinzugefügt, eigene), Ordner, Verschieben | vorhanden: `library_test.dart` (#16/AK5, `naturalCompare`) | – |
-| Titel und Artist bearbeiten, leerer Titel nicht möglich | vorhanden: `track_edit_test.dart` (#24) | – |
-| Sortieren und Verschieben verlieren und verdoppeln keinen Titel; Speichern und Laden ergibt denselben Stand (Zufallstests) | vorhanden: `property/library_property_test.dart` (#10/AK1) | – |
-| Verfälschte `library.json` (Typwechsel, fehlende Felder, falsche Verweise, Extremwerte, abgeschnitten) ohne Absturz, mit Meldung | vorhanden: `property/library_files_property_test.dart` (#10/AK3) | – |
-| Golden-Dateien jeder Version (auch Format 2), Migration idempotent | vorhanden: `golden_files_test.dart` (#10/AK5), `property/library_files_property_test.dart` (#10/AK8) | – |
-| Anfang und Ende abschneiden: WAV und FLAC genau auf das Sample (FLAC verlustfrei, Tags bleiben), MP3 an Frame-Grenzen mit LAME-Kopf genau auf das Sample und ohne Knacken (CBR, VBR, MPEG-2, mit und ohne LAME-Kopf, ID3 bleibt), ADTS an der nächsten Frame-Grenze, mindestens 1 s | vorhanden: `packages/audio-core/tests/trim_tests.cpp` (#116/AK4, AK7, Testaudio `clicks3.*` aus `make_test_audio.sh`), `reference_tests` (Bytes nativ = WASM), `wp_core_web_test.mjs` (Kürzen im Browser), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` | – |
-| M4A/MP4 kürzen (#120): AAC und ALAC an Frame-Grenzen ohne neues Kodieren, Edit-List überspringt Vorlauf und Pre-Roll, Tags und Cover bleiben, `iTunSMPB` passt; moov hinter mdat, 64-Bit-Offsets, `ctts`, `sbgp`, Kapitelspur; mehrere Audiospuren, fragmentiert und beschädigt abgelehnt | vorhanden: `packages/audio-core/tests/trim_mp4_tests.cpp` (#120/AK2–AK5, eigener MP4-Leser vergleicht die Samples Byte für Byte; auf Apple dekodiert ExtAudioFile das Ergebnis und prüft Länge und Klicks), `reference_tests` (`trim_m4a`, Bytes nativ = WASM), `wp_core_web_test.mjs`, `web/web_core_test.dart` (#120/AK4: Chrome dekodiert das Ergebnis mit `decodeAudioData`), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` (Samen `m4a_aac`, `m4a_alac`) | – |
-| Gekürzter Titel: neue ID, Titel, Artist, Ordner, Playlists, Tempo bleiben, Loops verschoben, begrenzt oder entfernt, Fehler lassen den Titel unverändert (#120/AK5: mehrere Spuren, fragmentiert); Ansicht mit Wellenform, Griffen, `mm:ss.d`, Probehören, Rückfrage; M4A verfügbar, andere Dateitypen ausgegraut | vorhanden: `trim_test.dart` (#116/AK2, AK5–AK9, #120/AK1, AK5, AK6), `trim_view_test.dart` (#116/AK1–AK3, AK7, AK9, #120/AK1), `property/library_property_test.dart` (#116) | – |
-| 10'000 Titel in 500 Ordnern: Laden, Sortieren, Speichern je ≤ 1 s | vorhanden, nächtlich: `app/bench/library_bench_test.dart` (#59/AK3), `make bench` | – |
-
-### Wiedergabe
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Laden WAV sampelgenau, FLAC, MP3; Dauer ohne Laden | vorhanden: `player_tests.cpp` (`loadsWavSampleExact`, `loadsFlac`, `loadsMp3`, `fileDurationWithoutLoading`) | – |
-| Laden im Hintergrund, neueres Laden ersetzt laufendes, Fehler mit Code und englischem Text | vorhanden: `player_tests.cpp` (`loadRunsInBackground`, `newerLoadReplacesRunningLoad`, `loadErrorsHaveCodeAndText`, `errorMessagesAreEnglishAscii`), `player_service_test.dart` (#15/AK3), `core_error_texts_test.dart` (#46) | – |
-| Play, Pause, Seek, ±15 s, Lautstärke, Dateiende | vorhanden: `engine_tests.cpp` (`seekSetsPositionAndFirstSample`, `endOfFileStopsAndRestarts`, `volumeScalesDirectOutput`), `player_service_test.dart` (#15/AK1) | – |
-| Gerätewechsel pausiert, Position bleibt | vorhanden: `player_tests.cpp` (`devicePolicy`, `deviceChangePausesAndKeepsPosition`) | – |
-| Render-Pfad ohne Speicheranforderung und ohne Sperre, Befehle aus vielen Threads | vorhanden: `engine_tests.cpp` (`renderDoesNotAllocate`, `commandsFromManyThreadsWhileRendering`, Queue-Fälle), `realtime_tests.cpp` (#57/AK4, `Player::render` mit Tempo, Loop, Metronom), `player_tests.cpp` (`controlFromSecondThreadWhileRendering`, #57/AK2) | – |
-| Wellenform (Minimum/Maximum je Abschnitt, Grenzen) | vorhanden: `waveform_tests.cpp`, `wp_waveform_ffi_test.dart`, `web_binding_test.dart` (#34/AK3) | – |
-| Seek auf t beginnt bei Sample round(t × Abtastrate); Pause und Fortsetzen ohne verlorenes Sample | vorhanden: `reference_tests.cpp` (#9/AK3, Rampe, t knapp unter und über einem halben Sample, im Stand und beim Spielen) | – |
-| Abgeschnittene oder falsche Audiodateien, Fuzzing von Decoder und C-API | vorhanden: `player_tests.cpp` (`truncatedAndWrongAudioFiles`, #10/AK3), `packages/audio-core/tests/fuzz/` mit Wiederholung von Korpus und Regressionsfällen in jedem Build (`fuzz_*_replay`, erreichte Befehle `fuzz_capi_reached`, #86), `make fuzz` (#10/AK4), dieselben Eingaben gegen den WASM-Kern (`make test-wasm`, `make fuzz-wasm`, #67; Funde mit `make fuzz-wasm-findings`, #88) | – |
-| AddressSanitizer, UBSan, ThreadSanitizer | vorhanden: `make sanitize`, `make sanitize-thread`, Selbsttest `tests/sanitizer/selftest.cpp`, Workflow `test-quality.yml` (#57) | – |
-| Lange Datei (60 min): Laden, Wellenform, Rendern, Spitzenspeicher | vorhanden, nächtlich: `packages/audio-core/tests/bench_tests.cpp` (`bench_long_file`, #59/AK2, Grenze #75/AK2), `make bench` | – |
-| Lange Titel (über 5 min): Länge aus dem Dateikopf einmal reservieren, Rückfall bei `bad_alloc`, falsche Längenangabe | vorhanden: `player_tests.cpp` (`longTitleReservesHeaderLength`, #75/AK1; `longTitleWithWrongHeaderLength`, #75/AK3), nächtlich `bench_tests.cpp` (`bench_reserve_fallback`, #75/AK1) | – |
-
-### Tempo
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Tempo 0,1× – 2×, Schritte 0,05, Pfeiltasten | vorhanden: `engine_tests.cpp` (`rateIsClamped`), `player_service_test.dart` («Tempo in 0,05er-Schritten») | – |
-| Tonhöhe bleibt, Länge = Eingabe / Rate (0,25 / 0,5 / 1,5 / 2,0) | vorhanden: `engine_tests.cpp` (`stretchKeepsPitchAndChangesLength`, `stretchIsDeterministic`, `rateChangeKeepsPositionAndSignal`, `positionFollowsRate`) | – |
-| Dieselbe Prüfung für 0,1 / 0,5 / 1,0 / 2,0 mit 1 % Toleranz; Stille bleibt Stille | vorhanden: `reference_tests.cpp` (#9/AK4, #9/AK1) | – |
-| Klang gegen AVAudioUnitTimePitch | vorhanden, von Hand (Hörvergleich, nicht automatisierbar): `tools/hoervergleich.sh` | – |
-| Rechenzeit je Puffer ≤ 50 % des Echtzeitbudgets | vorhanden, nächtlich: `packages/audio-core/tests/bench_tests.cpp` (`bench_stretch`, #59/AK1), `make bench` | – |
-
-### Loop
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Loop-Naht sampelgenau, auch mit Tempo | vorhanden: `engine_tests.cpp` (`loopSeamDirectIsSampleExact`, `stretchLoopHasNoGap`) | – |
-| Ende ≥ Anfang + 1 s, Loop am Dateiende, zu kurzer Loop, Seek aus dem Loop springt zum Anfang | vorhanden: `engine_tests.cpp` (`loopAtFileEndIsClamped`, `shortLoopIsIgnored`, `seekOutsideLoopJumpsToLoopStart`), `player_tests.cpp` (`loopBoundsWithLoadedFile`), `player_service_test.dart` | – |
-| Durchgänge zählen nur beim Sprung vom Ende, nicht bei Seek | vorhanden: `engine_tests.cpp` (`loopPasses*`), `player_service_test.dart` (#29/AK2) | – |
-| Steigerung nach Durchgängen (Stufen, Ziel, Zurücksetzen, Speichern) | vorhanden: `loop_ramp_test.dart` (#29), `player_service_test.dart` (#29), `library_test.dart` (#29/AK7) | – |
-| Marker ziehen, Zeitfelder, S/E, Ganzer Titel | vorhanden: `home_page_test.dart` (#17/AK4), `player_view_test.dart` (#19/AK7, #19/AK9), `studio_design_test.dart` (#30/AK6) | – |
-| Naht mit Rampe über 100 Durchläufe, Durchgänge zählen genau | vorhanden: `reference_tests.cpp` (#9/AK2, Blöcke 1–4096 Frames) | – |
-| Grenzen nach jeder zufälligen Änderung gültig, auch nach dem Laden gespeicherter Grenzen | vorhanden: `property/player_property_test.dart` (#10/AK1) | – |
-
-### Zeitformat
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| `mm:ss` formatieren und parsen, ungültige Eingaben | vorhanden: `widget_test.dart` (`formatTime`, `parseTime`) | – |
-| `parse(format(x)) == x` für zufällige Zeiten | vorhanden: `property/player_property_test.dart` (#10/AK1) | – |
-
-### Metronom
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Klicks sampelgenau ohne Drift, Betonung je Taktart, Unterteilungen, Lautstärke ohne Knacken | vorhanden: `metronome_tests.cpp` (`beatsAreSampleExactWithoutDrift`, `accentsPerMeter`, `subdivisionsAndQuieterSubClicks`, `volumeChangeWithoutCrackle`) | – |
-| Steigerung nach Takten und nach Zeit (#23), Wechsel der Betriebsart | vorhanden: `metronome_tests.cpp` (`ramp*`, `timedRamp*`, `switchingModes`), `metronome_test.dart` (#23) | – |
-| Einstellungen, Tap-Tempo, Kürzel, nie gleichzeitig mit dem Titel | vorhanden: `metronome_test.dart` (#3/AK20) | – |
-| 120 BPM bei 44,1 kHz: 22 050 Samples Abstand über 5 min; Betonung, Nebenakzent (6/8), Unterteilungen an den berechneten Stellen; Positionen eines festen Ablaufs als Golden-Datei | vorhanden: `reference_tests.cpp` (#3/AK7–AK10, #9/AK5, Klicks aus der Ausgabe erkannt), `packages/audio-core/tests/golden/metronome_positions.txt` | – |
-| Wechsel der Unterteilung an der Schlaggrenze überspringt keinen Schlag | vorhanden: `metronome_tests.cpp` (`subdivisionChangeKeepsBeat`, #3/AK10, gefunden mit #9) | – |
-| Taktart und Unterteilung wechseln gleichzeitig mitten im Schlag (#70): Liegt der laufende Schlag ausserhalb der neuen Taktart, klingt er aus (seine restlichen Klicks in der neuen Unterteilung, als Unterteilung dieses Schlags), der nächste Schlag ist die betonte Eins eines neuen Takts. Liegt er innerhalb, zählt der Takt weiter (#3/AK10). Die Taktart setzt den Zähler nur an einer Schlaggrenze zurück | vorhanden: `reference_tests.cpp` (#70/AK2, #70/AK3, nativ und WASM), `metronome_tests.cpp` (`meterAndSubdivisionChangeMidBeat`, Takt und Schlag) | #70 |
-
-### Aufnahme (Mac; Mikrofon auch Windows und Linux)
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Start, Stopp, Fehler des Kerns statt Aufnahme, Titel nach Gebietsschema, ohne Recorder kein Knopf (Web-App: #157) | vorhanden: `recording_test.dart` (#4) | – |
-| Fehlermeldungen und Berechtigungsdialog mehrsprachig | vorhanden: `recording_messages_test.dart` (#44), `permission_texts_test.dart` (#49) | – |
-| Ringpuffer, Schreib-Thread, WAV-Kopf (Stereo, float32, Abtastrate des Geräts), Pegel und Stille, Übernahme der Tap-Daten (interleaved, je Kanal ein Puffer, Mono, Geräteeingänge vor dem Tap) | vorhanden: `recorder_tests.cpp` (#68, `recorder_core.cpp` ohne Audiogerät) | – |
-| Systemton als FLAC (#118): 10 s über den Tap-Weg als gültiges FLAC (Stereo, 24 bit, alle Frames), höchstens eine 24-bit-Stufe vom Signal, vom Kern geladen; 60 s FLAC höchstens halb so gross wie WAV (float32); ältere WAV-Aufnahmen laden weiter | vorhanden: `recorder_tests.cpp` (`systemAudioTenSecondsAsFlac`, `systemAudioFlacIsAtMostHalfOfWav`, `olderWavRecordingStillLoads`), `recording_test.dart` (#118/AK1, AK5); Process Tap mit echtem Systemton siehe nächste Zeile | #118 |
-| Scharfe Aufnahme (#140): Ringpuffer für 1 s Vorlauf, Start 1 s vor dem ersten Ton über -50 dBFS, Ende 2 s nach dem letzten Ton, Stopp nach 5 s Stille, kürzere Pausen bleiben, `--silence`/`--threshold`, jede Blockgrösse gleich, FLAC-Datei der scharfen Aufnahme | vorhanden: `sound_gate_tests.cpp` (erzeugter Sinus und Stille, `sound_gate.cpp` ohne Audiogerät) | #140 |
-| Kommandozeile (#140): Argumente, Hilfe, Anfrage als JSON, Gespräch mit der App über einen echten Unix-Socket, `stop` bei Ctrl-C, Start der geschlossenen App; in der App Suche des Titels, scharfe Aufnahme mit Ctrl-C, Quelle, Schwelle und Pause, Berechtigungen, Socket-Server; Knopf «Scharf»; Netzwerk-Prüfung erlaubt nur markierte AF_UNIX-Zeilen | vorhanden: `cli_tests.cpp`, `command_line_test.dart`, `command_line_script_test.dart`, `recording_test.dart` (#140/AK5), `network_free_test.dart` (#140/AK19), `RunnerTests` (`CommandLineToolTests`); von Hand: echte App per Skript starten und steuern, Systemton und Mikrofon | #140 |
-| Systemton-Aufnahme im Kern (`recorder_mac.mm`: Core Audio Process Tap, Aggregate-Device, IOProc) | Lücke: braucht echten Systemton, kein automatischer Test | #51 |
-| Windows und Linux (#162): Mikrofon über `recorder_desktop.cpp` mit künstlichem Eingang (Sinus oder Stille in Echtzeit) statt Gerät: FLAC mit 24 bit, Pfade mit Umlauten (UTF-16 unter Windows), «Scharf» mit drei Spielphasen, kein Eingabegerät, verweigerter Zugriff (nachgebildeter Gerätefehler), nur Mikrofon; in der App Hinweise mit den Einstellungen von Windows und Linux; die gebaute App mit `tools/smoke_app.sh <app> record` (eine Aufnahme, «Scharf» mit drei Spielphasen, verweigertes Mikrofon) | vorhanden: `recorder_desktop_tests.cpp` (Kern unter macOS, Linux und Windows), `recording_desktop_test.dart`, Jobs `windows` und `linux` in `test-quality.yml`; Lücke: echtes Mikrofon und die Datenschutz-Einstellung von Windows nur von Hand | #162 |
-
-### Web/WASM
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Kern als WebAssembly: dieselben `ctest`-Fälle unter Node.js | vorhanden: `packages/audio-core/build-wasm` (`make test-wasm`), `packages/audio-core/web/web.cmake` | – |
-| `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `packages/audio-web/wasm/wp_core_web_test.mjs` (#33) | – |
-| Plattform: jeder `FileStore` (OPFS, Tauri, Speicher) mit denselben Fällen, Fixtures aus M0 byte-gleich zurückgeschrieben | vorhanden: `packages/platform/src/testing/file-store-suite.ts` (Vitest), `apps/woodshed/src-tauri/src/files.rs` (`cargo test`, auch zwei Apps schreiben gleichzeitig), Schlüsselbund `make test-keychain` | #172 |
-| Fachlogik in TypeScript (#173): Bibliothek (`library.json` Format 2, Stempel, Migration, Ordnerbaum, Metadaten, ID3, Exportname), Player-Logik (Warteschlange, Player-Service mit Fake-Kern) und Metronom mit denselben Fällen, Erwartungswerten und Kennungen wie in Dart; Golden-Dateien gleich gelesen und inhaltsgleich zurückgeschrieben; Zufallstests für beschädigte Dateien (#10/AK3) und doppelte Migration (#10/AK8) | vorhanden: `packages/storage/src/*.test.ts`, `apps/woodshed/src/lib/domain/*.test.ts` (Vitest), Mutanten mit `make mutants-ts` (Stryker) | #173 |
-| Texte der Oberfläche als ICU (#174): `tools/arb-to-json.ts` erzeugt aus den ARB-Dateien JSON und Typen, erzeugte Dateien auf Gleichstand, jeder Schlüssel in jeder Sprache mit denselben Platzhaltern, jede Meldung in jeder Sprache formatierbar, Systemsprache (#43/AK3), Zahlen nach Gebietsschema (#43/AK4), Pseudo-Sprache (#13/AK7), unbekannte Schlüssel und fehlende Argumente kompilieren nicht, englische Entwicklertexte im neuen Stack (#45/AK5) | vorhanden: `packages/i18n/src/*.test.ts` (Vitest, Typen mit `tsc` in `make lint-ts`), Mutanten mit `make mutants-ts` | #174 |
-| Oberfläche in Svelte (#175): Rauchtest wie `app_smoke_test.dart`, Tastenkürzel wie `shortcuts_test.dart` (Mac und Windows, dazu ⌘? und «?»), Pseudo-Sprache ohne abgeschnittene Texte in drei Breiten, gegen den Browser-Build mit der Fake-Plattform der Demo; Bildvergleich mit den Screenshots der Flutter-App (drei Breiten, hell/dunkel, Toleranz je Farbkanal) | vorhanden: `apps/woodshed/e2e/*.spec.ts` (Playwright, `make test-e2e`, in CI im Job `ts`); Bildvergleich von Hand mit `apps/woodshed/e2e/compare.mjs` (Anteil abweichender Pixel und Differenzbilder, kein Test); Logik der Ansichten in `apps/woodshed/src/lib/ui/*.test.ts` (Vitest) | #175 |
-| Abgleich in TypeScript (#177): Sync-Engine, Google Drive (Desktop mit Anmeldefenster des Systems bzw. Empfänger auf `127.0.0.1`, Web) und OAuth-Rückkehr mit denselben Fällen und Kennungen wie in Dart, gegen den In-Memory-Provider und aufgezeichnete Antworten; Kreuztest: Flutter-App und neue App gleichen abwechselnd über denselben In-Memory-Speicher ab (fünf Schritte, Änderungen beider Seiten, auch am selben Titel) und enden mit derselben Bibliothek | vorhanden: `packages/sync/src/**/*.test.ts` (Vitest), Mutanten mit `make mutants-ts`; Kreuztest `tools/sync_cross_test.sh` (`make test-sync-cross`, in `make test` und in CI im Job `ts`) mit `app/tool/sync_cross_test.dart` und `packages/sync/cross/sync-cross.step.ts`; der Test gegen ein echtes Google Drive bleibt von Hand (#177/AK3) | #177 |
-| Vertrag des Kerns, nativ und WASM mit denselben Fällen: Seek, Loop-Grenzen, Tempo, Metronom-Abstände, Trim | vorhanden: Fälle in `packages/test-kit/contract/audio-core.json`; WASM `packages/audio-web/wasm/contract_test.mjs` (`ctest` im WASM-Build), nativ `packages/tauri-audio/tests/contract.rs` (`cargo test`, Null-Gerät) | #171 |
-| Dart-Anbindung per bedingtem Import, Wellenform im Browser | vorhanden: `web_binding_test.dart` (#34) | – |
-| Auslieferung auf GitHub Pages, Service Worker für COOP/COEP | vorhanden: `web_hosting_test.dart` (#41) | – |
-| Im echten Browser: Position, Pegel, Tempo, Loop, Metronom, Laden ohne Aussetzer, OPFS | automatisch: `app/test/web/web_core_test.dart`, `web_storage_test.dart` (#13/AK4, Laden, Play/Pause, Tempo, Loop, Metronom, OPFS); Pegel und Aussetzer weiter von Hand: `app/tool/web_core_check.sh`, `app/tool/web_store_check.sh` (#34, #35, #42) | – |
-| Vertrag nativ ↔ Web: gleiche Samples (Toleranz 1e-6, gestreckte Tempo-Fälle 5e-2, #94), jede Funktion der C-API in einem Referenzfall | vorhanden: `reference_tests` (nativ `--dump`, WASM `--compare`), `reference_api_coverage` (#9/AK7), `core_build_flags_test.dart` (ohne FMA) | – |
-| `flutter build web` und `flutter test --platform chrome` bei jedem Push mit Web-Änderung | vorhanden: Job `web` in `test-quality.yml`, `make test-web` (#13/AK4); die Web-App wird dort nur einmal gebaut, im Release-Modus in `make test-web-start` (#83) | – |
-| Content-Security-Policy mit erlaubten Hosts | vorhanden: `app/web/index.html`, `app/tool/network_free_test.dart` (#58/AK4), im Browser von Hand geprüft | – |
-| Gebaute Web-App startet ohne gescheiterte Anfrage, ohne fremde Hosts und ohne Konsolenfehler (fremde Hosts im Test nicht erreichbar, also wie offline), auch mit CJK- und Emoji-Titeln in der Bibliothek | vorhanden: `make test-web-start` (auch am Ende von `make test-web`), `app/tool/web_start_check.dart`, Tests `web_start_check_test.dart` (#72, #82) | – |
-| Web-Audio auf iPhone und Android | vorhanden unter Node.js: `packages/audio-core/web/w0_test.mjs`; Lücke: auf echten Geräten nur von Hand | #32 |
-
-### Abgleich/Sync
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Zusammenführen unabhängig von der Reihenfolge und idempotent, Loops einzeln, Grabsteine | vorhanden: `sync_test.dart` (#37/AK1, #37/AK4), `data_model_test.dart` (#36/AK2) | – |
-| Ohne Konto keine Verbindung | vorhanden: `sync_test.dart` (#37/AK2), `sync_app_test.dart` (#37/AK2) | – |
-| Warteschlange offline, Wiederholung, Sicherungen unter `backup/`, Auslöser | vorhanden: `sync_test.dart` (#37/AK3, #37/AK6, Auslöser), `sync_app_test.dart` | – |
-| «Nicht hochladen» und «Synchronisieren» im Kontextmenü | vorhanden: `sync_test.dart` (#37/AK5), `sync_app_test.dart` (#37/AK5) | – |
-| Zufallsfolgen auf 2–4 Geräten: gleicher Stand, zweiter Abgleich ändert nichts, kein Verlust | vorhanden: `property/sync_property_test.dart` (#10/AK6) | – |
-| Gerät länger als 90 Tage offline: gelöschte Titel und Ordner kommen nach dem Bereinigen der Grabsteine nicht zurück, erneuter Import belebt | vorhanden: `stamps_test.dart` (#98/AK2–AK4), `property/sync_property_test.dart` (#98/AK2–AK5) | – |
-| Gerät gleicht zum ersten Mal ab, die Cloud hat schon einen Bereinigungs-Horizont: eigene Titel und Ordner bleiben mit Audiodatei erhalten, Geräte mit früherem Abgleich verlieren Gelöschtes weiter | vorhanden: `sync_test.dart` (#104/AK2–AK4), `stamps_test.dart` (#104), `property/sync_property_test.dart` (#104/AK5) | – |
-| Gerät mit früherem Abgleich, 91 Tage offline: eigene, nie abgeglichene Titel und Ordner vor dem Horizont werden zurückgehalten und erst nach «Behalten» oder «Entfernen» abgeglichen bzw. gelöscht, auch nach Neustart; kein Hinweis bei gewöhnlichem und erstem Abgleich; Hinweis und Dialog mit Zahl und ersten 10 Namen | vorhanden: `sync_test.dart` (#107/AK1–AK6), `stamps_test.dart` (#107), `sync_app_test.dart` (#107/AK7), `property/sync_property_test.dart` (#107/AK8) | – |
-| Gekürzter Titel (#116): auf anderen Geräten der neue statt des alten, keine zweite Kopie auch bei gleichzeitiger Änderung, Playlist-Einträge folgen, alte Audiodatei verschwindet aus der Cloud; erneuter Import belebt den alten | vorhanden: `trim_test.dart` (#116/AK8), `property/sync_property_test.dart` (#116) | – |
-| Verfälschte Gerätedateien aus der Cloud ohne Absturz und ohne Datenverlust, übersprungen und später erneut gelesen; neueres Format mit Meldung | vorhanden: `property/sync_property_test.dart` (#10/AK7, #53/AK5) | – |
-| Kein Reparatur-Dialog mehr (#65 entfernt); «App aktualisieren» bei neuerem Format mit einfachem OK, Texte in jeder ARB-Datei | vorhanden: `cloud_state_message_test.dart` (#111/AK1–AK3) | – |
-| Eine Datei je Gerät, mehrere Quellen, Brücke, Speicher ohne bedingtes Schreiben, Konfliktkopien, Sicherungen je Gerät, verwaiste Gerätedateien, `format.json` | vorhanden: `sync_devices_test.dart` (#53/AK1–AK10), `sync_test.dart` (#53/AK7) | – |
-| Zusammenführen von 10'000 Titeln ≤ 2 s | vorhanden, nächtlich: `app/bench/library_bench_test.dart` (#59/AK3), `make bench` | – |
-| Nur die Anbietermodule (`app/lib/sync/providers/`) öffnen Verbindungen, keine Analyse- oder Werbepakete, kein Netzwerk im Kern | vorhanden: `make network-free`, `app/tool/network_free_test.dart` (#58) | – |
-| Anbieter Google Drive, direkte Verbindung | Lücke (noch nicht umgesetzt) | #54, #56 |
-
-### Oberfläche und Sprache
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Layout Desktop/Tablet/Phone, Bibliothek, Player, Tempo, Loop, Tastatur und Dateien | vorhanden: `home_page_test.dart` (#17), `studio_design_test.dart` (#30), `player_view_test.dart` (#19) | – |
-| Darstellung Hell/Dunkel/System, Standard Dunkel und dunkler Start vor dem ersten Bild (#149), Titelleiste am Mac nach der gewählten Darstellung (#152), Info-Dialog, App-Icon, Schriftlizenzen | vorhanden: `appearance_test.dart` (#31, #149), `appearance_parse_test.dart` (#149), `RunnerTests` (`LaunchBackgroundTests`, #149/AK5; `WindowAppearanceTests`, #152), `about_test.dart` (#50), `app_icon_test.dart` (#6), `font_licenses_test.dart`; von Hand: Start der gebauten App bei heller Systemeinstellung (Mac, iPhone/iPad, Web), Titelleiste am Mac bei jeder Wahl und Systemeinstellung | – |
-| Jeder Schlüssel in jeder ARB-Datei, kein fester Text im Code, Zahlen nach Gebietsschema, Entwicklermeldungen englisch | vorhanden: `l10n_test.dart` (#43), `english_dev_texts_test.dart` (#45) | – |
-| Menüleiste macOS in der Sprache der Oberfläche (PlatformMenuBar, Texte aus den ARB-Dateien), Bearbeiten wirkt im Textfeld, «Über» öffnet den Dialog; `CFBundleLocalizations` passend zu den ARB-Dateien; `<html lang>` im Web; Prüfung fester Texte in ganz `app/lib` | vorhanden: `menu_bar_test.dart`, `l10n_test.dart` (#144/AK2, AK4), `web/document_language_web_test.dart` (#144/AK3), `RunnerTests` (`MenuBarTests`); von Hand: Menüleiste der gebauten App mit deutscher und englischer Systemsprache, Kürzel ⌘Q, ⌘H, ⌘M | #144 |
-| Hilfe und Tastenkürzel: Menü *Hilfe* am Mac mit ⌘?, Einträge im Menü «⋯», Taste «?» auch auf deutscher Tastatur und nicht im Textfeld, Inhalt je Abschnitt, Abschnitte je Plattform, Übersicht mit ⌘ bzw. Ctrl, jede Taste mit jeder Kombination von ⌘, ⇧, ⌥ gegen die Tabelle der Kürzel, alle Hilfe-Texte in jeder ARB-Datei, Sprache und Rückfall auf Englisch, kein Netz | vorhanden: `help_test.dart` (#148/AK1–AK20), `RunnerTests` (`MenuBarTests`, #148/AK1); von Hand: Menü *Hilfe* der gebauten App mit Suchfeld und ⌘? auf deutscher Tastatur | #148 |
-| Rauchtest mit echtem Kern je Grösse: Start, Import, Play/Pause, Loop, Tempo | vorhanden: `app_smoke_test.dart` (#13/AK1, #17/AK7, #30/AK13), nächtlich im Job `macos`, lokal `make test-ui` | – |
-| Tastenkürzel im `integration_test` (Leertaste, S, E, ←/→, M, T, ↑/↓) | vorhanden: `shortcuts_test.dart` (#13/AK1) | – |
-| Pseudo-Sprache: nichts abgeschnitten, nichts läuft über | vorhanden: `pseudo_locale_test.dart`, `pseudo_l10n_test.dart` (#13/AK7) | – |
-| Regeln der Oberflächentests: auf Zustände warten, feste Sprache | vorhanden: `ui_test_rules_test.dart` (#13/AK2, AK7) | – |
-| Widget-Tests warten auf Zustände, ein danebengehendes Tippen scheitert | vorhanden: `pumpUntil`/`waitUntil` in `fakes.dart`, `test/flutter_test_config.dart` (#62) | – |
-
-### Plattformen
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| macOS-Build bei jeder Änderung an Kern oder Plugin (kein iOS-Build mehr, #117) | vorhanden: Hook nach dem Commit (`.claude/hooks/after-commit.sh`), geprüft in `app/tool/after_commit_hook_test.dart` | – |
-| Swift-Altprojekt: Tests und iOS-Build | vorhanden: `WoodshedPlayerTests/` über den Hook (`xcodebuild`) | – |
-| Workflow `test-quality.yml`: Sanitizer-Läufe des Kerns auf Linux | vorhanden: `test-quality.yml` (Jobs `sanitize`, `sanitize-thread`), `test_quality_workflow_test.dart` (#57) | – |
-| Workflow `test-quality.yml`: Fuzzing und Zufallstests nächtlich | vorhanden: Jobs `fuzz` (mit `make fuzz-wasm`, #67, nach einem Fund `make fuzz-wasm-findings`, #88) und `property`, `test_quality_workflow_test.dart` (#10); beobachtbar erst nach dem Push | – |
-| Workflow `test-quality.yml`: Format, Lint, Tests, Abdeckung auf Linux je Push; macOS-Build, Oberflächentests und Rauchtest der gebauten App nächtlich | vorhanden: Jobs `checks`, `web`, `macos`, `test_quality_workflow_test.dart`, `smoke_test.dart` (#13); beobachtbar erst nach dem Push | – |
-| iPhone/iPad (Web-App), nur am Gerät: Stummschalter, Anruf und andere Unterbrechungen, Rückkehr aus dem Hintergrund, Bildschirm bleibt an, Kopfhörer ab/an, Lautsprecher des Geräts | von Hand am Gerät (#3/AK21, #3/AK22) | – |
-| Rauchtest der gebauten App auf Windows und Linux (Linux in `xvfb`): Start, erzeugte Testdatei offline abspielen, Ende mit Code 0; Kommandozeile `play` und `record` («not supported»); Google-Anmeldung mit nachgebildetem Server und dem Token-Speicher des Systems (`smoke_app.sh … google`, #161); Hineinziehen mit nachgebildetem Ablegen durch den Code des Runners auf eine Playlist (`smoke_app.sh … drop`, #163: Windows `CF_HDROP` mit Laufwerk, UNC und Umlauten, Linux `text/uri-list` mit Leerzeichen, `#`, `%` und Umlauten, andere Dateien bleiben draussen; Ablauf `drop_smoke.dart`, geprüft in `drop_smoke_test.dart`) | vorhanden: `tools/smoke_app.sh` und `tools/smoke_cli.sh`, nächtlich in den Jobs `windows` und `linux` (von Hand mit `desktop=true`), `test_quality_workflow_test.dart` (#60); beobachtbar erst nach dem Push | – |
-| Windows und Linux: Build, Kern- und Dart-Tests unter Windows, Release-Pakete | vorhanden: Jobs `windows` (MSVC, `ctest`, `flutter test`, `flutter build windows`) und `linux` (`flutter build linux`), Paketprobe mit `tools/package.sh`; `release_test.dart` (#60, #139) | – |
-| Windows-Pfade (Laufwerk, Backslash, UNC, Umlaute) in Bibliothek und Import | vorhanden: `windows_paths_test.dart` (als Zeichenketten überall, mit echten Dateien und `\\localhost\C$` unter Windows, `WP_WINDOWS_REQUIRED`), Kern `capi_tests.cpp` («unicodePath», UTF-16 unter Windows) (#60/AK4) | – |
-| Windows und Linux von Hand: Dateiauswahl, Audiogerät (WASAPI, PulseAudio/ALSA), Fenster, Links im Dialog «Über» | ungeprüft: kein Windows- oder Linux-Rechner; die Runner haben kein Audiogerät (Null-Gerät) und keinen Bediener | #60 |
-| Windows und Linux von Hand: echtes Ziehen aus dem Explorer bzw. Dateimanager (OLE bzw. GTK übergibt das Ziehen an das Drop-Ziel) | ungeprüft: kein Windows- oder Linux-Rechner; der Rauchtest ruft das Drop-Ziel des Runners direkt auf | #163 |
-
-### Hygiene und Werkzeuge
-
-| Regel / Fall | Abgleich | Issue |
-|---|---|---|
-| Formatierung `dart format` und `clang-format`, `make format-check` | vorhanden: `Makefile`, `packages/audio-core/.clang-format` (#7) | – |
-| Warnungen sind Fehler: strenge Dart-Analyse, `-Wall -Wextra -Werror`, `clang-tidy` | vorhanden: `app/analysis_options.yaml`, `packages/audio-core/CMakeLists.txt`, `packages/audio-core/.clang-tidy` (#7) | – |
-| GitHub-Workflows ohne Fund von `actionlint` (mit ShellCheck), in `make lint` und im Job `checks` | vorhanden: `make lint-workflows`, `test_quality_workflow_test.dart` mit Gegenprobe (#64) | – |
-| Hook nach dem Commit mit eigenen Tests | vorhanden: `app/tool/after_commit_hook_test.dart` (#7/AK7) | – |
-| Abdeckung je Teil mit Untergrenze, `coverage-diff`, `pre-push` mit eigenen Tests | vorhanden: `tools/coverage-min`, `tools/git-hooks/pre-push`, `app/tool/coverage_test.dart`, `app/tool/pre_push_hook_test.dart` (#8) | – |
-| C-API (`player.cpp`) über die geteilte Bibliothek: Nullzeiger, Laden, Seek, Tempo, Loop, Wellenform, Metronom, Aufnahme im Ruhezustand | vorhanden: `packages/audio-core/tests/capi_tests.cpp` (#8) | – |
-| Dart-Anbindung (`wp_core.dart`) gegen `wp_core.h`: jede Funktion gebunden, Rückgabe- und Parametertypen gleich (`int`→`Int32`, `long long`→`Int64`, `float`→`Float`, …), unbekannte Typen scheitern mit Funktionsnamen, ohne gebauten Kern | vorhanden: `app/test/ffi_coverage_test.dart` (#15/AK3, #100) | – |
-| Gerätehülle (`player.cpp`) von innen auf dem Null-Gerät: Meldungen von miniaudio, Neustart des Geräts, Metronom über die C-API | vorhanden: `packages/audio-core/tests/device_tests.cpp` (#61) | – |
-| Mutationstests: Kern mit Mull, Dart-Logik mit eigenem Werkzeug, `make mutants`, `make mutants-diff`, Job `mutants-diff` | vorhanden: `app/tool/mutants*.dart`, `packages/audio-core/tests/mutants/`, `tools/mutants-exclude.txt` (#11); kein offener Mutant mehr (#61, Abschnitt «Mutationstests (#11)») | – |
-| Übersichtsseite Testqualität: vier Schichten mit Status, Zuordnung `#nn/AKn`, Verlauf, «keine Daten» | vorhanden: `make report`, `app/tool/report/` mit `report_test.dart`, Artefakt `test-quality-report` im Job `checks` (#12) | – |
-| Laufzeitgrenze je Dart-Test (Logik 0,25 s, Widget 2 s), Begründung `// slow: <Grund>`, Hinweis auf der Übersichtsseite und in der Zusammenfassung des Jobs `checks` | vorhanden: `app/tool/slow_tests.dart` mit `slow_tests_test.dart` (#128) | – |
-| Release Notes in beiden Sprachen (`tools/changelog.py check`, `make test-changelog`, Job `checks`), Pakete mit Prüfung von Version, Tag, Universal-Binärdateien, Signatur und Lizenztexten (`tools/package.sh`), Release-Workflow | vorhanden: `app/tool/release_test.dart`, `.github/workflows/release.yml` (#139); der Lauf beim Tag-Push nur auf GitHub | – |
-| Netzwerkfreiheit bei jedem Push: Prüfung mit eigenen Tests | vorhanden: `make network-free`, Job `network-free` in `test-quality.yml`, `test_quality_workflow_test.dart` (#58/AK6) | – |
+Die Zuordnung jedes Kriteriums und jedes Tests der Vorgängerversion zu den Tests der App steht in
+`docs/MIGRATION-PARITAET.md` (Stand je Zeile: neu geprüft, von Hand geprüft oder entfällt). Die frühere Testmatrix steht
+im Abschnitt «Geschichte».
 
 ## Ausführen
 
 ```sh
-make test           # Kern (ctest), App (flutter test), die Tests der Werkzeuge, TypeScript (Vitest) und Rust (cargo test)
+make test           # Kern (ctest), App (Vitest, cargo test), die Tests der Werkzeuge; dazu die Vorgängerversion (siehe «Geschichte»)
 make test-wasm      # Kern unter Node.js (Emscripten), Referenzfälle gegen die Samples des nativen Laufs
 make test-core-debug  # Kerntests im Debug-Build (packages/audio-core/build-debug), gleiche Toleranzen wie Release
 make sanitize       # Kerntests mit AddressSanitizer und UBSan (packages/audio-core/build-asan)
@@ -248,34 +72,28 @@ make sanitize-thread  # Kerntests mit ThreadSanitizer (packages/audio-core/build
 make fuzz           # libFuzzer mit ASan/UBSan auf Decoder und C-API, FUZZ_SECONDS je Ziel (Vorgabe 60)
 make fuzz-wasm      # Regressionen, Startkorpus und gewachsener Korpus von make fuzz gegen den WASM-Kern (#67)
 make fuzz-wasm-findings # die Funde von make fuzz (packages/audio-core/build-fuzz/artifacts/) einzeln gegen den WASM-Kern (#88)
-make property       # Zufallstests der App mit PROPERTY_CASES Fällen und Startwert PROPERTY_SEED
 make coverage       # alle Tests mit Abdeckung, Prüfung je Teil gegen tools/coverage-min
 make coverage-diff  # Abdeckung der seit BASE geänderten Zeilen (Vorgabe origin/main), ein Hinweis
-make network-free   # kein Netzwerkcode ausserhalb der Anbietermodule, Sperrliste, Kern, CSP (#58)
-make format         # dart format (app/) und clang-format (packages/audio-core/, ohne third_party)
+make format         # Prettier, cargo fmt und clang-format (packages/audio-core/, ohne third_party)
 make format-check   # schlägt fehl, wenn eine Datei nicht formatiert ist
-make lint           # flutter analyze (streng), C++ mit -Werror, clang-tidy, TypeScript und Rust (lint-ts, lint-rust)
-make test-ts        # TypeScript-Teil des Umbaus auf Tauri: Vitest über alle Projekte (#169)
+make lint           # TypeScript und Rust (lint-ts, lint-rust), C++ mit -Werror, clang-tidy, actionlint
+make test-ts        # TypeScript: Vitest über alle Projekte (#169)
 make lint-ts        # ESLint mit den Architekturregeln, tsc/svelte-check je Paket, R-A2/R-A3/R-A5 (#169)
 make format-check-ts  # Prettier und cargo fmt, ohne Änderungen (#169)
 make test-rust      # cargo test des Cargo-Workspace (Tauri-Plugin und App, #169; Vertrag des Kerns, Bindungen, #171; Bibliotheksordner, Fixtures, beide Apps schreiben gleichzeitig, #172)
-make test-keychain  # macOS: Schlüsselbund mit Testdienst, wie ihn die Flutter-App schreibt und liest (#172/AK3)
+make test-keychain  # macOS: Schlüsselbund mit Testdienst, wie ihn die Vorgängerversion schreibt und liest (#172/AK3)
 make mutants-ts     # Mutationstests der TypeScript-Logik mit Stryker, local/mutants/ts/ (#169)
 make test-e2e       # Playwright gegen den Browser-Build der Svelte-App (#175)
-make test-sync-cross # Kreuztest des Abgleichs: Flutter-App und neue App über einen In-Memory-Speicher (#177/AK2)
-make test-ui        # Oberflächentests mit echtem Kern auf macOS; ohne Audiogerät WP_AUDIO_BACKEND=null
+make test-sync-cross # Kreuztest des Abgleichs: Vorgängerversion und App über einen In-Memory-Speicher (#177/AK2)
 make test-web       # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten), danach test-web-start
 make test-web-start # gebaute Web-App startet in Chrome ohne gescheiterte Anfrage und Konsolenfehler, auch mit CJK- und Emoji-Titeln (#72, #82)
-make smoke-app      # macOS-App bauen (Release) und ihren Rauchtest ausführen
-make pseudo-l10n    # Pseudo-Sprache der Oberflächentests nach einer Änderung an den ARB-Dateien
 make bench          # Leistungs- und Lasttests von Kern und Bibliothek (nächtlich, nicht in make test, #59)
-make mutants        # Mutationstests: Kern mit Mull, Dart-Logik mit eigenem Werkzeug (#11), local/mutants/full/
+make mutants        # Mutationstests des Kerns mit Mull (#11), local/mutants/full/
 make mutants-diff   # Mutationstests der seit BASE geänderten Zeilen (Vorgabe origin/main), local/mutants/diff/
 make report         # Übersichtsseite Testqualität aus den vorhandenen Ergebnissen (#12), local/test-quality/report/
-dart app/tool/slow_tests.dart  # Dart-Tests über ihrer Laufzeitgrenze ohne «// slow:» aus dem letzten make test (#128)
 ```
 
-Für den Umbau auf Tauri (#169): Node.js 26 (`.nvmrc`), pnpm 12.25.1 (`packageManager` in `package.json`,
+Für die App (#169): Node.js 26 (`.nvmrc`), pnpm 12.25.1 (`packageManager` in `package.json`,
 `brew install pnpm`) und Rust 1.99.1 (`rust-toolchain.toml`, rustup installiert sie selbst). In CI laufen die
 TypeScript- und Rust-Ziele im eigenen Job `ts`; im Job `checks` sind `LINT_TS` und `FORMAT_CHECK_TS`
 leer, `make lint` und `make format-check` lassen sie dort aus. Der nächtliche Job `tauri` baut die App für macOS, Windows und
@@ -289,7 +107,7 @@ oder namentlich als Ausnahme begründet) und R-A5 (kein `fs:default`, keine `**`
 `tools/architecture_check.py`. Negativtests je Regel: `tools/eslint/rules.test.js` (in `make lint-ts`) und
 `tools/test_architecture_check.py` (in `make test-tools`).
 
-Entwicklerwerkzeuge (nicht Teil der App): Flutter, CMake, Emscripten 7.0.0 für `test-wasm` (Homebrew `emscripten`, in beiden Workflows dieselbe Version), Homebrew `llvm` für
+Entwicklerwerkzeuge (nicht Teil der App): CMake, Emscripten 7.0.0 für `test-wasm` (Homebrew `emscripten`, in beiden Workflows dieselbe Version), Homebrew `llvm` für
 `clang-format`, `clang-tidy` und libFuzzer (`brew install llvm`; das Makefile findet sie unter
 `$(brew --prefix llvm)/bin`; Apple-Clang hat kein libFuzzer). `actionlint` 1.7.12 (MIT) für die GitHub-Workflows
 (`brew install actionlint`, #64); ist ShellCheck installiert, prüft actionlint damit auch die `run:`-Skripte.
@@ -299,7 +117,7 @@ Xcode (`xcrun`), sonst die aus dem `PATH` bzw. Homebrew.
 ## Pflicht-Variablen (#125)
 
 Manche Tests brauchen etwas Besonderes. Fehlt es, werden sie übersprungen, immer mit Grund in der Testausgabe
-(`Skip: …` bei `flutter test` mit `--reporter expanded`, `skipped: …` im Kern), nie mit stillem `return`. In dem
+(`Skip: …` bzw. `skipped: …` in der Ausgabe des Testläufers), nie mit stillem `return`. In dem
 CI-Job, der die Ressource hat, setzt eine Variable den Test auf Pflicht; fehlt die Ressource dann, schlägt er fehl.
 
 | Wert | Wirkung |
@@ -329,13 +147,11 @@ Fälle ohne eigenen `operator new` unter ThreadSanitizer (#101, `player_tests.cp
 
 ## Formatierung und Warnungen (#7)
 
-- **Dart:** `dart format` mit Standardbreite 80 für alle Dart-Dateien unter `app/`, ausser den von `gen-l10n` erzeugten
-  `app/lib/l10n/app_localizations*.dart`.
+- **TypeScript, Svelte und Rust:** Prettier und `cargo fmt` (`make format-check-ts`), ESLint mit den Architekturregeln,
+  `tsc` bzw. `svelte-check` je Paket und Clippy mit `-D warnings` (`make lint-ts`, `make lint-rust`). Die Dart-Dateien der
+  Vorgängerversion: siehe «Geschichte».
 - **C/C++/Objective-C++:** `clang-format`, Stil LLVM mit 100 Spalten (`packages/audio-core/.clang-format`), für `packages/audio-core/src`,
   `packages/audio-core/include`, `packages/audio-core/tests`, `packages/audio-core/tools` und `packages/audio-core/web`. `packages/audio-core/third_party/` wird nie formatiert.
-- **Dart-Analyse:** `flutter_lints` plus `strict-casts`, `strict-inference` und `strict-raw-types` in
-  `app/analysis_options.yaml` und `app/packages/wp_core/analysis_options.yaml`. `flutter analyze` schlägt bei jedem
-  Fund fehl, auch bei Hinweisen.
 - **C++-Warnungen:** `-Wall -Wextra -Werror` für die eigenen Ziele (`wp_strict_warnings` in `packages/audio-core/CMakeLists.txt`,
   im Web-Zweig `packages/audio-core/web/web.cmake`). Bibliotheken aus `third_party` werden ohne diese Schalter übersetzt, ihre
   Header als `SYSTEM` eingebunden. Abschalten nur zur Fehlersuche: `-DWP_STRICT_WARNINGS=OFF`.
@@ -361,15 +177,15 @@ ein Test zählt nur, wenn er konkrete Werte prüft (siehe Grundsatz).
 | Teil | Dateien | Messung | Untergrenze |
 |---|---|---|---|
 | C++-Kern | `packages/audio-core/src/`, `packages/audio-core/include/` | `llvm-cov` über alle `ctest`-Programme und die geteilte Bibliothek `libwp_core` (Build `packages/audio-core/build-cov`, Release mit `-DWP_COVERAGE=ON`) | ja |
-| Dart-Logik | `app/lib/` ohne die drei folgenden Gruppen | `flutter test --coverage` | ja |
-| Dart-Oberfläche | `app/lib/ui/`, `app/lib/main.dart` und jede Datei, die ein Widget oder einen `State` deklariert (z. B. `metronome_panel.dart`) | `flutter test --coverage` | nein, nur ausgewiesen |
+| Dart-Logik (Vorgängerversion) | `app/lib/` ohne die drei folgenden Gruppen | Dart-Testläufer mit `--coverage` | ja |
+| Dart-Oberfläche | `app/lib/ui/`, `app/lib/main.dart` und jede Datei, die ein Widget oder einen `State` deklariert (z. B. `metronome_panel.dart`) | Dart-Testläufer mit `--coverage` | nein, nur ausgewiesen |
 | Dart nur fürs Web | `*_web.dart` und Dateien mit `package:web` oder `dart:js_interop` | nicht messbar, nur aufgelistet | nein |
 | Erzeugt | `app/lib/l10n/app_localizations*.dart` (`gen-l10n`) | nicht gezählt, aufgelistet | nein |
 
 Die Untergrenze (80 %) steht nur in `tools/coverage-min`. `app/tool/coverage_check.dart` liest sie dort; der
 pre-push-Hook und der Job `checks` des Workflows `test-quality.yml` (#13) rufen dieses Werkzeug auf. Jeder Teil mit Untergrenze
 muss sie für sich erreichen. Eine Datei der Dart-Logik, die kein Test lädt, lässt die Prüfung ebenfalls scheitern
-(`flutter test --coverage` kennt nur geladene Dateien); ausgenommen sind Dateien ohne ausführbaren Code (nur
+(die Messung kennt nur geladene Dateien); ausgenommen sind Dateien ohne ausführbaren Code (nur
 Konstanten, z. B. `app_info.dart`).
 
 **Ablauf.** `make coverage-run` führt alle Tests mit Abdeckung aus (`app/coverage/lcov.info`,
@@ -408,8 +224,8 @@ genannt):
 
 - **Code nur fürs Web** (`file_platform_web.dart`, `file_store_web.dart`, `platform_web.dart`,
   `audio_core_web.dart`, `audio_session_web.dart`): Diese Dateien importieren `package:web` bzw. `dart:js_interop` und lassen sich in der
-  Dart-VM von `flutter test` nicht laden; `flutter test --platform chrome` liefert keine Abdeckung. Sie werden bei jeder
-  Prüfung aufgelistet. Geprüft werden sie im Browser mit `flutter test --platform chrome` (`app/test/web/`, `make test-web`, Job `web`,
+  Dart-VM nicht laden; der Lauf im Browser liefert keine Abdeckung. Sie werden bei jeder
+  Prüfung aufgelistet. Geprüft werden sie im Browser (`app/test/web/`, `make test-web`, Job `web`,
   #13), von Hand mit `app/tool/web_*_check.sh`, und über `web_binding_test.dart`.
 - **Erzeugte Übersetzungen** (`app_localizations*.dart`): von `gen-l10n` aus den ARB-Dateien erzeugt, nicht von
   Hand geschrieben. Ihre Vollständigkeit prüft `l10n_test.dart`.
@@ -541,8 +357,8 @@ aufgerufen wird. Derselbe Test verlangt, dass die Referenzfälle keine Audiodate
 (#9/AK1); dort liegen nur die Dateien für die Decoder-Tests von `player_tests.cpp` und `capi_tests.cpp`, erzeugt von
 `packages/audio-core/tools/make_test_audio.sh`.
 
-**Ohne FMA.** Kern, Tests, Werkzeuge und Web bauen mit `-ffp-contract=off` (`packages/audio-core/CMakeLists.txt`), das Flutter-Plugin
-ebenso (`app/packages/wp_core/*/wp_core.podspec`, geprüft in `app/test/core_build_flags_test.dart`). Apple-Clang fasst
+**Ohne FMA.** Kern, Tests, Werkzeuge und Web bauen mit `-ffp-contract=off` (`packages/audio-core/CMakeLists.txt`), das FFI-Plugin der
+Vorgängerversion ebenso (`app/packages/wp_core/*/wp_core.podspec`, geprüft in `app/test/core_build_flags_test.dart`). Apple-Clang fasst
 auf arm64 sonst `a · b + c` zu einer FMA-Anweisung zusammen, WebAssembly kennt keine; der Time-Stretch verstärkte den
 Rundungsunterschied bis 2e-2 (siehe «Gefundene Fehler»).
 
@@ -554,7 +370,7 @@ braucht Systemton (#51). Der optionale Vergleich mit AVAudioUnitTimePitch bleibt
 
 **Zufallstests (AK1, AK2, AK6).** `app/test/property/property.dart` führt eine Eigenschaft über viele Fälle aus,
 ohne zusätzliches Paket (`dart:math` `Random`). Die Fallzahl kommt aus `WP_PROPERTY_CASES` (Vorgabe 100, bei jedem
-`flutter test`), der Startwert aus `WP_PROPERTY_SEED` (Vorgabe 20261119); jeder Test gibt beides aus, Fall *i*
+Testlauf), der Startwert aus `WP_PROPERTY_SEED` (Vorgabe 20261119); jeder Test gibt beides aus, Fall *i*
 läuft mit `caseSeed(Startwert, i)`. Scheitert ein Fall, nennt die Meldung dessen Startwert. Er wird mit Datum und
 Grund in `app/test/property/regressions.json` unter dem Namen der Eigenschaft eingetragen und läuft danach bei jedem
 Lauf **zuerst**, vor den Zufallsfällen. Der Startwert allein dokumentiert den Fund nicht: Ändert sich der
@@ -749,125 +565,20 @@ neue Golden-Datei.
 nicht unter WebAssembly; dort werden nur die nativ gefundenen Eingaben nachgespielt (#67). Eine beschädigte Gerätedatei bleibt in der Cloud liegen, bis ihr Gerät
 sie neu schreibt (#53).
 
-## Netzwerkfreiheit (#58)
+## Oberflächentests und GitHub-Workflow (#13)
 
-Das Versprechen «kein Netzwerk ausser beschlossenen Funktionen» (`CLAUDE.md`, README «Privacy» bzw. «Datenschutz», `docs/FUNKTIONEN.md` «Datenschutz im Detail») prüft
-`make network-free`, auch nachdem die Cloud-Anbieter (#38) Netzwerkcode mitbringen. Das Ziel führt die Prüfung
-`app/tool/network_free.dart` aus, dann ihre Tests `app/tool/network_free_test.dart` und `app/test/sync_app_test.dart`
-(#37/AK2: ohne Konto entsteht kein `HttpClient`). Der Workflow `test-quality.yml` startet es im Job `network-free` bei
-jedem Push auf `main`, ohne Pfadfilter.
-
-**Erlaubter Ordner: `app/lib/sync/providers/`.** Nur dort darf Code Netzwerkpakete importieren (`package:http`,
-`dio`, `web_socket_channel` u. a.) oder Verbindungen öffnen (`HttpClient`, `HttpServer`, `WebSocket`, Sockets,
-`fetch`, `XMLHttpRequest`, `EventSource`, `sendBeacon`, `RTCPeerConnection`). Die Anbietermodule für Google Drive
-(#54) und die direkte Verbindung (#56) legt #38 dort ab, auch den Loopback-Empfänger der Anmeldung
-am Desktop. Geprüft werden Dart, JavaScript und HTML in `app/lib/`, `app/packages/`, `app/web/` und die Dateien, die
-`build_web_core.sh` aus `packages/audio-web/wasm/` in die App kopiert; Kommentare zählen nicht, Build-Ordner und die erzeugte Kopie
-`app/web/wp_core/` werden übersprungen. Jeder Treffer nennt Datei und Zeile.
-
-Das Laden eigener Dateien der Seite per `fetch` (gleicher Ursprung) ist erlaubt, wenn die Zeile oder eine der zwei
-darüber `network-free: own origin, <Grund>` trägt. Heute sind das zwei Stellen: der WASM-Kern in
-`audio_core_web.dart` und `sw.js`, der nur Anfragen an die eigene Seite weiterreicht. Für andere Netzwerkaufrufe
-gilt die Markierung nicht.
-
-**Sperrliste.** `app/pubspec.lock` darf keines der Pakete aus `blockedPackages` enthalten (Analyse, Absturzberichte,
-Werbung, Fernkonfiguration, z. B. `firebase_analytics`, `sentry_flutter`, `amplitude_flutter`, `mixpanel_flutter`,
-`google_mobile_ads`). Verglichen werden exakte Paketnamen; ein Paket mit ähnlichem Namen fällt nicht auf, ein neues
-Paket dieser Art kommt mit seinem Namen auf die Liste.
-
-**Kern.** `packages/audio-core/src/` und `packages/audio-core/include/` enthalten keine Netzwerkaufrufe und -header (`socket`, `connect`,
-`getaddrinfo`, `curl_*`, `sys/socket.h`, `NSURLSession`, Network.framework u. a.). `packages/audio-core/third_party/` wird nie gelesen.
-
-**Content Security Policy der Web-App** (`app/web/index.html`, `<meta http-equiv>`, GitHub Pages erlaubt keine
-eigenen Header). `connect-src` enthält genau `'self'` und die API- und Anmelde-Hosts der Anbieter: Google
-(`https://www.googleapis.com`, `https://oauth2.googleapis.com`, `https://accounts.google.com`).
-Dropbox (seit #71) und OneDrive (seit #55) entfallen laut `docs/KONZEPT-SYNC.md`; ihre Hosts sind nicht mehr erlaubt.
-Ein neuer Host braucht einen Kommentar im Issue und gehört in
-`allowedConnectSrc` und den Test. Die übrigen Direktiven:
-
-| Direktive | Wert | Grund |
-|---|---|---|
-| `default-src` | `'self'` | alles Übrige nur von der eigenen Seite |
-| `script-src` | `'self' 'wasm-unsafe-eval' 'sha256-…'` | eigene Skripte (Flutter, AudioWorklet, Worker); WebAssembly von CanvasKit und Audio-Kern; das Inline-Skript in `index.html` über seinen Hash. Ändert es sich, nennt die Prüfung den neuen Hash |
-| `style-src` | `'self' 'unsafe-inline'` | Flutter schreibt `<style>`-Elemente in die Seite |
-| `img-src`, `media-src` | `'self' data: blob:` bzw. `'self' blob:` | Bilder und Audio aus dem Speicher der Seite |
-| `font-src` | `'self' data:` | Schriften liegen bei der App |
-| `worker-src`, `manifest-src` | `'self'` | Service Worker, Decoder-Worker, Manifest |
-| `object-src`, `form-action` | `'none'` | keine Plugins, keine Formulare |
-| `base-uri` | `'self'` | `<base href>` nur auf die eigene Seite |
-
-Von Hand geprüft am 20.11.2026: `flutter build web`, lokal ausgeliefert, Chrome: App startet isoliert
-(`crossOriginIsolated`, Service Worker), Metronom läuft (WASM, AudioWorklet, Decoder-Worker), keine CSP-Meldung in
-der Konsole; ein `fetch` an einen fremden Host wird mit `connect-src` blockiert.
-
-**Grenzen.** Die Suche ist textbasiert: Netzwerkzugriff über Umwege (z. B. ein Plugin mit nativem Netzwerkcode, ein
-dynamisch zusammengesetzter Name) findet sie nicht; dafür prüfen die Sperrliste und `sync_app_test.dart` zur Laufzeit.
-Die direkte Verbindung (#56) braucht im Browser ihre Relay-Hosts in `connect-src`; sie kommen mit #56 dazu. Der Job im
-Workflow lässt sich erst nach dem Push beobachten.
-
-## Oberflächentests, Web-Tests und GitHub-Workflow (#13)
-
-**Oberflächentests** (`app/integration_test/`, Flutter `integration_test`, echte App mit echtem Kern, `make test-ui`):
-
-| Datei | Prüft |
-|---|---|
-| `app_smoke_test.dart` | Start, Import einer erzeugten Audiodatei (wie Ziehen ins Fenster, Kanal `woodshed/files`), Play/Pause, Loop mit den Knöpfen «hier», Tempo (Schalter und 0,75×); danach Play/Pause je Grösse (#13/AK1, #17/AK7, #30/AK13); Aufnahme-Knopf auf macOS (#99/AK4). Der Lauf auf dem iOS-Simulator (#99) entfiel mit der iOS-App (#117) |
-| `shortcuts_test.dart` | Leertaste, S, E, ←/→, M, T, ↑/↓ (mit Shift ±10) gegen den Zustand von Player und Metronom (#13/AK1) |
-| `pseudo_locale_test.dart` | Pseudo-Sprache in allen drei Grössen: kein Überlauf, kein abgeschnittener Text (#13/AK7) |
-
-Regeln (#13/AK2, aus VivaPlan), geprüft in `app/test/ui_test_rules_test.dart`:
-
-- **Auf Zustände warten, nie auf Zeit.** Jedes Warten geht über `pumpUntil` (`ui_helpers.dart`): Bild für Bild, bis
-  der Zustand erreicht ist (z. B. «spielt und Position > 0,2 s»). Keine `pump(Duration)`, kein `Future.delayed`,
-  kein `sleep`.
-- **Kein eigenes Zeitlimit** ausser `hangGuard` (60 s) gegen Hänger; ein bestandener Test kommt nie in dessen Nähe,
-  auch nicht auf einem ausgelasteten Rechner. Wo die Zeit selbst die Regel ist (Tap-Tempo), setzt der Test die Uhr
-  (`createAppController(tapTempo: …)`).
-- **Die Sprache ist fest:** Englisch über `startApp`, im Pseudo-Test die Pseudo-Sprache. Testaudio wird erzeugt
-  (`sineWav` in `app/lib/app/smoke.dart`), jeder Test arbeitet in einem eigenen temporären Ordner.
-- **Ohne Audiogerät** (GitHubs macOS-Runner) läuft der Kern mit `WP_AUDIO_BACKEND=null` auf seinem stummen
-  Null-Gerät, im Echtzeittakt (`packages/audio-core/src/player.cpp`). Seit #99 ist das ein eigenes Gerät (miniaudio-Backend
-  `custom`, Takt über `std::chrono::steady_clock`, Perioden zu 10 ms), weil das Null-Gerät von miniaudio auf dem
-  iOS-Simulator nur in ganzen Sekunden weiterlief (Gefundene Fehler 38). Dieselben C-API-Fälle laufen in `ctest`
-  auch so (`capi_null_backend_tests`), dort wird nichts übersprungen; `device_tests` prüft den Takt. Lokal nehmen
-  die Tests das echte Gerät.
-
-**iPhone und iPad** nutzen seit #117 die Web-App; den Rauchtest auf dem iOS-Simulator (#99, #155) gibt es nicht mehr.
-Gerätetests von Hand bleiben: Stummschalter, Anrufe und andere Unterbrechungen, Rückkehr aus dem Hintergrund
-(#3/AK21, #3/AK22), Kopfhörerwechsel und der Lautsprecher des Geräts, jetzt in der Web-App.
-
-**Pseudo-Sprache** (#13/AK7): `app/integration_test/pseudo.dart` setzt jeden Text zwischen `⟦ ⟧`, ersetzt Buchstaben
-durch Akzentbuchstaben und verlängert um 40 %. Die Test-Lokalisierung `pseudo_localizations.dart` erzeugt
-`app/tool/pseudo_l10n.dart` aus den englischen Texten (`make pseudo-l10n`); `pseudo_l10n_test.dart` schlägt fehl,
-wenn sie veraltet ist, und prüft die Erkennung abgeschnittener Texte. Für Nutzer gibt es keine ARB-Datei dieser
-Sprache; `WoodshedApp(localizationsDelegate: …)` nimmt sie nur im Test. Abgeschnitten heisst: mehr Zeilen als erlaubt
-(auch Auslassungspunkte), eine nicht umbrechende Zeile breiter als ihr Platz oder ein Wort breiter als sein Platz.
-
-**Web-Tests** (#13/AK4, `app/test/web/`, `@TestOn('browser')`, `make test-web`): OPFS (Schreiben, Lesen, Umbenennen,
-Löschen, SHA-256, Speicherzeile), Übergabe gewählter Dateien und die Web-App mit WASM-Kern im AudioWorklet und
-Lade-Worker (Laden, Dauer, Wellenform, Play/Pause, Tempo, Loop, Metronom). IndexedDB nutzt die App nicht. Der WASM-Kern
-liegt für den Test neben der Testseite (`app/test/web/wp_core/`, nicht eingecheckt); Chrome startet über
-`tools/chrome_autoplay.sh` mit erlaubter Wiedergabe, weil der AudioContext sonst einen Klick bräuchte. Der Lauf in der
-Dart-VM (`flutter test`) überspringt diese Dateien.
-
-**Rauchtest der gebauten App** (#13/AK5, `make smoke-app`, `tools/smoke_app.sh`): Mit `WP_SMOKE=1` öffnet die
-Release-App ihr Fenster, erzeugt eine Sinusdatei in einem temporären Ordner, importiert und spielt sie (lokal, ohne
-Netzwerk), bis die Position 0,5 s überschreitet, pausiert und endet mit Code 0 und «smoke: ok» (sonst Code 1 mit dem
-gescheiterten Schritt). Keine Bedienung nötig, nie die echte Bibliothek. Ablauf in `app/lib/app/smoke.dart`, geprüft
-in `smoke_test.dart`. Windows und Linux folgen mit #60.
-
-**Messmodus** (#168, `WP_SMOKE=bench`, `tools/spike_bench.py`): Die Release-App misst wie der Tauri-Spike
-(`apps/spike/`) Start, Play→Ton und einen Dauerlauf bei 0,5x im Loop (`WP_BENCH_SECONDS`, Standard 600 s) und gibt
-«BENCH ready» und «BENCH result» aus. Kein Test, sondern die Vergleichsmessung zum Umbau auf Tauri
-(`docs/MIGRATION-MESSUNG.md`); die Messlogik in `app/lib/app/bench_smoke.dart` prüft `bench_smoke_test.dart`. Windows
-und Linux misst der Workflow `spike-bench.yml` (nur von Hand).
+**Oberfläche der App** (#175, `make test-e2e`): Playwright gegen den Browser-Build der App (`apps/woodshed/e2e/`):
+Rauchtest (Start, Import einer erzeugten Datei, Play/Pause, Loop, Tempo), Tastenkürzel, Pseudo-Sprache ohne
+abgeschnittene Texte in drei Breiten, Sprache des Dokuments, Isolation (COOP/COEP) und Parität der Ansichten. Die
+gebaute Desktop-App prüft `tools/smoke_app.sh target/release/woodshed` (`WP_SMOKE=1`: erzeugte Testdatei offline
+abspielen, Ende mit Code 0); nächtlich baut und startet der Job `tauri` sie auf macOS, Windows und Linux.
 
 **Workflow** `.github/workflows/test-quality.yml`:
 
 | Job | Läuft | Inhalt |
 |---|---|---|
 | `checks` | Linux, jeder Push mit Code-Änderung (`packages/audio-core/`, `app/`, `tools/`, `Makefile`, Workflows), von Hand | `make format-check`, `make lint` (mit actionlint, #64), `make coverage-run`, Prüfung gegen `tools/coverage-min`, `coverage-diff`, Zusammenfassung |
-| `web` | Linux, jeder Push mit Web-Änderung (`app/web/`, `*_web.dart`, Kern, Web-Build), von Hand | WASM-Kern, `make test-web` in Chrome, am Ende `make test-web-start`: einziger `flutter build web` des Jobs (Release, #83) und Start ohne gescheiterte Anfrage (#72) |
+| `web` | Linux, jeder Push mit Web-Änderung (`app/web/`, `*_web.dart`, Kern, Web-Build), von Hand | WASM-Kern, `make test-web` in Chrome, am Ende `make test-web-start`: einziger Web-Build des Jobs (Release, #83) und Start ohne gescheiterte Anfrage (#72) |
 | `sanitize` | Linux, Push mit Änderung am Kern, von Hand | ASan/UBSan (#57) |
 | `contract` | Linux, Push mit Änderung am Kern, von Hand | Vertrag nativ ↔ WASM (#77, #9/AK7): zuerst `make reference-native` (native Referenzfälle schreiben ihre Samples), danach `make test-wasm-compare` (WASM-Kern unter Node.js vergleicht, Toleranz 1e-6, gestreckte Tempo-Fälle 5e-2, jede Funktion der C-API) |
 | `network-free` | Linux, jeder Push, von Hand | Netzwerkfreiheit (#58) |
@@ -885,7 +596,7 @@ und Linux misst der Workflow `spike-bench.yml` (nur von Hand).
   Token des Laufs und der Berechtigung `issues: read`), schreibt ihre Kurzfassung in die Zusammenfassung und lädt
   Seite und JUnit-Dateien als Artefakt `test-quality-report` hoch. Mutationsläufe sind eigene Jobs; im Job `checks`
   zeigt die Seite für sie «keine Daten».
-- **Werkzeuge:** Flutter in derselben Version wie `pages.yml` (`FLUTTER_VERSION`, `dart format` hängt davon ab),
+- **Werkzeuge:** Node und pnpm aus `.nvmrc` und `packageManager`, Rust aus `rust-toolchain.toml`, das SDK der Vorgängerversion in fester Version (siehe «Geschichte»),
   `clang-format` und `clang-tidy` in Hauptversion 23 wie Homebrew `llvm` (über `pipx`), der Kern mit clang-18 und
   passendem `llvm-cov-18`, `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract`, `fuzz` und `web` sowie in `pages.yml`
 Emscripten 7.0.0 über `emsdk` (`EMSDK_VERSION`, je Workflow an einer Stelle, nie `latest`, wie Homebrew `emscripten`
@@ -946,7 +657,7 @@ nicht bei jedem Push und nicht in `make test`:
 - Kern: `packages/audio-core/tests/bench_tests.cpp` wird immer gebaut (Formatierung, `-Werror`, clang-tidy), als ctest-Fall aber nur
   mit `-DWP_BENCH=ON` angemeldet (Label `bench`, `ctest -L bench`, Release-Build in `packages/audio-core/build-bench`).
 - Dart: `app/bench/library_bench_test.dart` (Tag `bench`, `app/dart_test.yaml`) liegt ausserhalb von `test/`;
-  `flutter test` ohne Pfad erreicht es nicht.
+  der Testlauf ohne Pfad erreicht es nicht.
 - `make bench` schreibt die Messwerte (Zeilen `BENCH …`) nach `packages/audio-core/build-bench/bench.txt`; der Workflow stellt sie
   mit Rechner und Datum in die Zusammenfassung des Laufs. Eine überschrittene Grenze lässt den Lauf scheitern.
 
@@ -1077,38 +788,15 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
   der Ausgabe ins Log und nach `local/mutants/<Lauf>/core/<Programm>.original.log` (im Job im Artefakt
   `mutants-diff`).
 
-**Dart-Logik mit eigenem Werkzeug.**
-
-- **Umfang:** Dateien in `app/lib/` ohne Oberfläche (kein Import von `flutter/material`, `widgets`, `cupertino`,
-  `material_ui`) und ohne Web-Code (`dart:js_interop`, `package:web`, `*_web.dart`), ohne `main.dart`, `smoke.dart`
-  (Start der App, Rauchtest), `app_controller.dart` (verbindet die Oberfläche; seine nächsten Tests sind
-  überwiegend Widget-Tests, jeder Mutant dauerte Minuten, #115: 80 Mutanten) und die erzeugten `l10n`-Dateien. Die Oberfläche prüfen Widget- und Oberflächentests, den
-  Web-Code die Web-Tests im Chrome (`make test-web`).
-- **Mutationen** nur im Code, nie in Kommentaren oder Zeichenketten: Vergleiche (`<`↔`<=`, `>`↔`>=`, `==`↔`!=`),
-  `&&`↔`||`, `+`↔`-`, `*`↔`/`, `~/`→`*`, `%`→`~/`, `+=`↔`-=`, `++`↔`--`, Wegfall eines vorangestellten `!`,
-  `true`↔`false`, Wegfall eines Aufrufs, der allein auf einer Zeile steht. Binäre Operatoren erkennt das Werkzeug an
-  den Leerzeichen, die `dart format` immer setzt (`List<int>` und `=>` bleiben unberührt).
-- **Testauswahl (AK3):** je Datei die Testdateien mit dem kürzesten Importweg: die, die sie direkt importieren; nur
-  wenn es keine gibt, die über eine Datei dazwischen, und so weiter. Die Widget-Tests erreichen über die Oberfläche
-  fast jede Datei und machten jeden Mutanten minutenlang; die Logik prüfen ihre eigenen Tests. Ein Mutant läuft in
-  einer von `MUTANTS_JOBS` Kopien von `app/` (`local/mutants/<Lauf>/dart/ws<n>`, ohne Build-Ordner; die Ordner neben
-  `app/` als Links) mit `flutter test --no-pub --concurrency 2 --fail-fast <Testdateien>`: Der erste scheiternde
-  Test erkennt den Mutanten, die übrigen Testdateien laufen nicht mehr (#138).
-- Ein Mutant, der nicht übersetzt, zählt als «nicht übersetzbar», nicht als erkannt.
-- **Fehler der Umgebung (#142):** Scheitert `flutter test` vor dem ersten Test (keine Zeile `+<n>` des Testläufers,
-  z. B. «Flutter failed to copy file … native_assets.json», wenn mehrere Kopien gleichzeitig starten), ist das kein
-  Testergebnis. Der Basislauf wiederholt so eine Kopie bis zu zweimal, allein und nacheinander; ein Mutantenlauf
-  wiederholt sich bis zu zweimal. Bleibt der Fehler, bricht der Lauf mit Code 2 und «environment error … (Flutter tool
-  or file system, no test ran)» ab, getrennt von «the tests of … fail without a mutant» (scheiternde Tests ohne
-  Mutant). Dann den Lauf neu starten.
+**TypeScript-Logik mit Stryker** (`make mutants-ts`, #169): mutiert die Logik in `packages/*` und `apps/woodshed/src/lib`; nicht erkannte Mutanten bekommen einen Test oder einen begründeten Ausschluss wie beim Kern. Die Dart-Logik der Vorgängerversion: siehe «Geschichte».
 
 **Grenzen: Zeit, Speicher, Parallelität (AK3, AK4).**
 
 | | C++-Kern | Dart-Logik |
 |---|---|---|
 | Zeitlimit je Mutant | max(10 × Dauer des unveränderten Programms, 20 s) (`--minimum-timeout`); Aufwärm- und Basislauf 300 s | max(3 × Dauer des unveränderten Testlaufs der Datei, 60 s); dieser Basislauf läuft in allen `MUTANTS_JOBS` Kopien gleichzeitig, unter derselben Last wie die Mutanten, der langsamste zählt (#138) |
-| Speicher je Testprozess | 1024 MiB (`WP_TEST_MEMORY_LIMIT_MB`, `--memory-mib`): Wächter-Thread in jedem Testprogramm (`packages/audio-core/tests/mutants/memory_guard.cpp`) prüft alle 2 ms den physischen Speicher (macOS `phys_footprint`, Linux `/proc/self/statm`) und beendet das Programm mit Code 86 (zählt als erkannt). Eine Adressraumgrenze (`RLIMIT_AS`) gibt es im Mutationsbau nicht: ASan reserviert Terabytes Adressraum für seinen Schattenspeicher | 4096 MiB für `flutter test` mit allen Kindprozessen (Compiler, Test-VM), von aussen alle 250 ms über `ps` gemessen; darüber wird der ganze Prozessbaum beendet (zählt als erkannt, Vermerk «memory limit») |
-| Parallele Prozesse | `MUTANTS_JOBS` Mutanten gleichzeitig (Vorgabe 4, `--workers`) | `MUTANTS_JOBS` Kopien, je `flutter test --concurrency 2` |
+| Speicher je Testprozess | 1024 MiB (`WP_TEST_MEMORY_LIMIT_MB`, `--memory-mib`): Wächter-Thread in jedem Testprogramm (`packages/audio-core/tests/mutants/memory_guard.cpp`) prüft alle 2 ms den physischen Speicher (macOS `phys_footprint`, Linux `/proc/self/statm`) und beendet das Programm mit Code 86 (zählt als erkannt). Eine Adressraumgrenze (`RLIMIT_AS`) gibt es im Mutationsbau nicht: ASan reserviert Terabytes Adressraum für seinen Schattenspeicher | 4096 MiB für den Dart-Testläufer mit allen Kindprozessen (Compiler, Test-VM), von aussen alle 250 ms über `ps` gemessen; darüber wird der ganze Prozessbaum beendet (zählt als erkannt, Vermerk «memory limit») |
+| Parallele Prozesse | `MUTANTS_JOBS` Mutanten gleichzeitig (Vorgabe 4, `--workers`) | `MUTANTS_JOBS` Kopien, je Testlauf mit `--concurrency 2` |
 | Grösster Speicherbedarf | 4 × 1 GiB | 4 × 4 GiB, gemessen je Lauf rund 1–1,7 GiB |
 
 macOS setzt `RLIMIT_AS` nicht durch (#59), deshalb messen beide Teile selbst. Ein Selbsttest beweist die Grenzen:
@@ -1227,7 +915,7 @@ in `.gitignore`). Das Werkzeug ist in Dart ohne Paket geschrieben (`app/tool/rep
 | Eingabe | Herkunft |
 |---|---|
 | JUnit des Kerns | `make test-core` und `make coverage-core`: `ctest --output-junit local/test-quality/junit/core.xml` |
-| Ergebnisse der App und der Werkzeuge | `make test-app`, `make test-tools`, `make coverage-app`: `flutter test --file-reporter json:local/test-quality/flutter/app.json` bzw. `tools.json`; `make report` wandelt sie in `junit/app.xml` und `junit/tools.xml` um |
+| Ergebnisse der App und der Werkzeuge | `make test-app`, `make test-tools`, `make coverage-app`: JSON des Dart-Testläufers unter `local/test-quality/` (siehe «Geschichte»); `make report` wandelt sie in `junit/app.xml` und `junit/tools.xml` um |
 | Abdeckung je Teil | `app/coverage/lcov.info`, `packages/audio-core/build-cov/lcov.info` (`make coverage-run`), Untergrenze `tools/coverage-min`, Teile wie `coverage_check` (#8); dazu die Abdeckung der geänderten Zeilen gegenüber `--base` (Vorgabe `DIFF_BASE`, sonst `origin/main`) |
 | Mutationen | `local/mutants/full/results.json` (`make mutants`) für den Status, `local/mutants/diff/results.json` (`make mutants-diff`) als Zusatz (#11) |
 | Issues und Kommentare | `gh issue list --state all --json …`, nur beim Erzeugen der Seite (nicht die App) |
@@ -1243,7 +931,7 @@ Es gibt **keine Gesamtnote**. Jede Schicht hat ihren eigenen Status nach einer R
 
 Fehlende oder unlesbare Daten erscheinen als «keine Daten», nie als Fehler; die übrige Seite bleibt vollständig.
 Flaky heisst: ein Test schlug fehl und bestand bei der Wiederholung im selben Lauf (JUnit `flakyFailure` oder
-`rerunFailure`; bei `flutter test` ein Test mit `retry:`, der erst einen Fehler meldet und dann besteht, oder derselbe
+`rerunFailure`; bei den Dart-Tests ein Test mit `retry:`, der erst einen Fehler meldet und dann besteht, oder derselbe
 Test zweimal mit Fehlschlag und danach Erfolg). `make test` und `ctest` wiederholen von sich aus nichts: Flaky Tests
 erscheinen nur, wenn ein Test eine Wiederholung erlaubt; sonst zählen sie als fehlgeschlagen. Die Dart-Oberfläche hat keine Untergrenze und
 wird nur gezeigt.
@@ -1274,7 +962,382 @@ Kurzfassung in Markdown auf der Standardausgabe). Die Tests des Werkzeugs (`app/
 `#12/AKn`, in `make test-tools`) prüfen die Regeln, die Zuordnung, die Prüfkommentare (erfundene Issues in
 `app/tool/report/testdata/issues.json`), den Verlauf und einen Lauf in einem gestellten Repository mit und ohne Daten.
 
-## Laufzeitgrenze für Dart-Tests (#128)
+## Hook nach dem Commit
+
+`.claude/hooks/after-commit.sh` läuft nach jedem `git commit` aus Claude Code. Er prüft das Format der Nachricht
+(`Titel (#22)`), baut und testet die betroffenen Teile selbst (Kern: CMake und `ctest`; App: TypeScript-Lint und
+-Tests, Rust-Tests; Vorgängerversion: Analyse, Tests und Builds (siehe «Geschichte»); Swift:
+`xcodebuild`; der Hook selbst, `app/tool/` oder `tools/git-hooks/`: die Werkzeugtests mit `make test-tools`, #69;
+TypeScript-Teil: `make lint-ts` und `make test-ts`, Rust, `tauri.conf.json` oder Capabilities zusätzlich
+`make test-rust`, #169) und meldet nur Fehler oder geänderte Logik ohne Tests, dann mit Auftrag an
+den `test-agent`. Die volle Ausgabe liegt unter `$TMPDIR/woodshed-hook/`.
+
+Die Tests des Hooks (`app/tool/after_commit_hook_test.dart`, `make test-hook`) legen je Fall ein kleines Git-Repository
+an und ersetzen die Build-Werkzeuge (`cmake`, `ctest`, `make`, `xcodebuild` und das SDK der Vorgängerversion) durch Skripte, die ihre Argumente aufschreiben und auf
+Wunsch fehlschlagen. Geprüft werden Dart-Änderung, C++-Änderung, Logik ohne Test, Fehlschlag, Swift-Änderung, reine
+Dokumente, Format der Nachricht, andere Befehle, `test(auto)`-Commits sowie Änderungen am Hook selbst, unter `app/tool/` und unter `tools/git-hooks/` (#69), dazu TypeScript, Rust und Tauri-Konfiguration (#169/AK7).
+
+## Geschichte
+
+Die App war bis 1.0 eine Flutter-App (`app/`). Bis zum Umschalten (M12) laufen ihre Tests weiter in `make test`
+(`flutter test`), `make lint` (`flutter analyze`), `make format-check` (`dart format`) und in `test-quality.yml`;
+`make test-ui` prüft ihre Oberfläche mit echtem Kern auf macOS (ohne Audiogerät `WP_AUDIO_BACKEND=null`),
+`make smoke-app` baut sie und führt ihren Rauchtest aus, `make pseudo-l10n` erzeugt die Pseudo-Sprache ihrer
+Oberflächentests, `make property` führt ihre Zufallstests aus (`PROPERTY_CASES`, `PROPERTY_SEED`), `make network-free`
+prüft ihren Netzwerkcode, `dart app/tool/slow_tests.dart` listet ihre Tests über der Laufzeitgrenze. Die Ergebnisse
+schreibt `flutter test --file-reporter json:local/test-quality/flutter/app.json` bzw. `tools.json`. In CI hat
+`FLUTTER_VERSION` dieselbe Version wie `pages.yml` (`dart format` hängt davon ab).
+
+### Schichten der Flutter-App
+
+| Schicht | Wo | Was geprüft wird | Stand |
+|---|---|---|---|
+| 1 Einheiten | `app/test/*_test.dart`, `packages/audio-core/tests/*_tests.cpp` | Zeitformat, Bibliothek, Stempel und Zusammenführen, Metadaten, Player-Service, Metronom-Logik, Engine, Befehls-Queue, Wellenform | vorhanden |
+| 2 Audio-Referenzfälle | `packages/audio-core/tests/reference_tests.cpp` über die C-API, dazu `engine_tests.cpp`, `metronome_tests.cpp`, `player_tests.cpp`; im Web dieselben Fälle unter Node.js (`packages/audio-core/build-wasm`), Vergleich der Samples nativ ↔ Web | Offline-Rendering ohne Audiogerät: Loop-Naht, Seek und Pause, Tempo und Tonhöhe, Klickpositionen, jede Funktion von `wp_core.h` | vorhanden (#9) |
+| 3 Invarianten und Zufallstests | `app/test/property/` (`property.dart`, Regressionsfälle in `regressions.json`), je Fund ein benannter Regressionstest (#127) | Eigenschaften über viele zufällige Fälle mit festem, ausgegebenem Startwert: Bibliothek, Loop-Grenzen, Zeitformat, Abgleich auf 2–4 Geräten | vorhanden (#10) |
+| 4 Robustheit und Fuzzing | `metadata_test.dart` («Unsinn»), `player_tests.cpp` (Ladefehler, abgeschnittene Dateien), `library_files_property_test.dart`, `sync_property_test.dart`, `packages/audio-core/tests/fuzz/` (`make fuzz`, Funde in `regressions/`, je Fund ein benannter Regressionstest, #127); alle Kerntests unter ASan/UBSan und TSan (`make sanitize`, `make sanitize-thread`) | verfälschte Dateien, libFuzzer auf Decoder und C-API, Sanitizer | vorhanden (#57, #10) |
+| 5 Golden-Dateien | `app/test/golden/` (`library.json` jeder Version: Swift alt und neu, Format 2 von #36 und #37), `golden_files_test.dart`, `packages/audio-core/tests/golden/metronome_positions.txt` | jede Version liest alle alten Stände; Klickpositionen des Metronoms (#9) | vorhanden (#9, #10) |
+| 6 Oberfläche | Widget-Tests in `app/test/`, Oberflächentests mit echtem Kern in `app/integration_test/` (Rauchtest, Tastenkürzel, Pseudo-Sprache), Web-Tests im Chrome `app/test/web/`, Rauchtest der gebauten App `tools/smoke_app.sh`, Prüfseiten im Browser `app/tool/web_*_check.dart` | Layout je Grösse, Bedienung, Texte, Tastenkürzel, OPFS und WASM-Anbindung im Browser | vorhanden (#13) |
+| Werkzeuge | `app/tool/after_commit_hook_test.dart`, `coverage_test.dart`, `pre_push_hook_test.dart`, `mutants_test.dart` | Hook nach dem Commit, Abdeckung je Teil, `coverage-diff`, `pre-push`, Mutationswerkzeug | vorhanden (#7, #8, #11) |
+
+
+### Formatierung der Dart-Dateien
+
+- **Dart:** `dart format` mit Standardbreite 80 für alle Dart-Dateien unter `app/`, ausser den von `gen-l10n` erzeugten
+  `app/lib/l10n/app_localizations*.dart`.
+- **Dart-Analyse:** `flutter_lints` plus `strict-casts`, `strict-inference` und `strict-raw-types` in
+  `app/analysis_options.yaml` und `app/packages/wp_core/analysis_options.yaml`. `flutter analyze` schlägt bei jedem
+  Fund fehl, auch bei Hinweisen.
+
+### Mutationstests der Dart-Logik
+
+**Dart-Logik mit eigenem Werkzeug.**
+
+- **Umfang:** Dateien in `app/lib/` ohne Oberfläche (kein Import von `flutter/material`, `widgets`, `cupertino`,
+  `material_ui`) und ohne Web-Code (`dart:js_interop`, `package:web`, `*_web.dart`), ohne `main.dart`, `smoke.dart`
+  (Start der App, Rauchtest), `app_controller.dart` (verbindet die Oberfläche; seine nächsten Tests sind
+  überwiegend Widget-Tests, jeder Mutant dauerte Minuten, #115: 80 Mutanten) und die erzeugten `l10n`-Dateien. Die Oberfläche prüfen Widget- und Oberflächentests, den
+  Web-Code die Web-Tests im Chrome (`make test-web`).
+- **Mutationen** nur im Code, nie in Kommentaren oder Zeichenketten: Vergleiche (`<`↔`<=`, `>`↔`>=`, `==`↔`!=`),
+  `&&`↔`||`, `+`↔`-`, `*`↔`/`, `~/`→`*`, `%`→`~/`, `+=`↔`-=`, `++`↔`--`, Wegfall eines vorangestellten `!`,
+  `true`↔`false`, Wegfall eines Aufrufs, der allein auf einer Zeile steht. Binäre Operatoren erkennt das Werkzeug an
+  den Leerzeichen, die `dart format` immer setzt (`List<int>` und `=>` bleiben unberührt).
+- **Testauswahl (AK3):** je Datei die Testdateien mit dem kürzesten Importweg: die, die sie direkt importieren; nur
+  wenn es keine gibt, die über eine Datei dazwischen, und so weiter. Die Widget-Tests erreichen über die Oberfläche
+  fast jede Datei und machten jeden Mutanten minutenlang; die Logik prüfen ihre eigenen Tests. Ein Mutant läuft in
+  einer von `MUTANTS_JOBS` Kopien von `app/` (`local/mutants/<Lauf>/dart/ws<n>`, ohne Build-Ordner; die Ordner neben
+  `app/` als Links) mit `flutter test --no-pub --concurrency 2 --fail-fast <Testdateien>`: Der erste scheiternde
+  Test erkennt den Mutanten, die übrigen Testdateien laufen nicht mehr (#138).
+- Ein Mutant, der nicht übersetzt, zählt als «nicht übersetzbar», nicht als erkannt.
+- **Fehler der Umgebung (#142):** Scheitert `flutter test` vor dem ersten Test (keine Zeile `+<n>` des Testläufers,
+  z. B. «Flutter failed to copy file … native_assets.json», wenn mehrere Kopien gleichzeitig starten), ist das kein
+  Testergebnis. Der Basislauf wiederholt so eine Kopie bis zu zweimal, allein und nacheinander; ein Mutantenlauf
+  wiederholt sich bis zu zweimal. Bleibt der Fehler, bricht der Lauf mit Code 2 und «environment error … (Flutter tool
+  or file system, no test ran)» ab, getrennt von «the tests of … fail without a mutant» (scheiternde Tests ohne
+  Mutant). Dann den Lauf neu starten.
+
+
+### Testmatrix und QA-Abgleich der Flutter-App
+
+Stand 27.11.2026, abgeglichen gegen `app/test/`, `app/integration_test/` und `packages/audio-core/tests/` (dazu die Web-Prüfungen in
+`packages/audio-core/web/`, `packages/audio-web/wasm/` und `app/tool/`). «vorhanden» nennt die Datei und, wo hilfreich, den Fall; jede Lücke ist einem Issue
+zugeordnet.
+
+#### Bibliothek
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| `library.json` lesen und schreiben, Einstellungen pro Titel | vorhanden: `library_test.dart` (#16/AK2) | – |
+| Altes Format der Swift-App (`[Track]` und `{folders, tracks}`), Schlüssel aus `preferences.json` | vorhanden: `library_test.dart` (#21/AK4), `app/test/golden/library_swift*.json` | – |
+| Format 2 mit Stempeln, Grabsteine 90 Tage, Migration mit Sicherung, neuere Datei bleibt unverändert | vorhanden: `data_model_test.dart` (#36/AK2–AK5) | – |
+| Import mit Kopie, Metadaten (ID3v1/v2.2/v2.3, FLAC, Cover), Titel aus Dateiname | vorhanden: `library_test.dart` (#16/AK4), `metadata_test.dart` | – |
+| Titel-ID SHA-256, dieselbe Datei nur einmal, Speicher-Schicht Dateisystem und OPFS | vorhanden: `file_store_test.dart` (#35/AK1–AK5) | – |
+| Sortierung (alphabetisch natürlich, hinzugefügt, eigene), Ordner, Verschieben | vorhanden: `library_test.dart` (#16/AK5, `naturalCompare`) | – |
+| Titel und Artist bearbeiten, leerer Titel nicht möglich | vorhanden: `track_edit_test.dart` (#24) | – |
+| Sortieren und Verschieben verlieren und verdoppeln keinen Titel; Speichern und Laden ergibt denselben Stand (Zufallstests) | vorhanden: `property/library_property_test.dart` (#10/AK1) | – |
+| Verfälschte `library.json` (Typwechsel, fehlende Felder, falsche Verweise, Extremwerte, abgeschnitten) ohne Absturz, mit Meldung | vorhanden: `property/library_files_property_test.dart` (#10/AK3) | – |
+| Golden-Dateien jeder Version (auch Format 2), Migration idempotent | vorhanden: `golden_files_test.dart` (#10/AK5), `property/library_files_property_test.dart` (#10/AK8) | – |
+| Anfang und Ende abschneiden: WAV und FLAC genau auf das Sample (FLAC verlustfrei, Tags bleiben), MP3 an Frame-Grenzen mit LAME-Kopf genau auf das Sample und ohne Knacken (CBR, VBR, MPEG-2, mit und ohne LAME-Kopf, ID3 bleibt), ADTS an der nächsten Frame-Grenze, mindestens 1 s | vorhanden: `packages/audio-core/tests/trim_tests.cpp` (#116/AK4, AK7, Testaudio `clicks3.*` aus `make_test_audio.sh`), `reference_tests` (Bytes nativ = WASM), `wp_core_web_test.mjs` (Kürzen im Browser), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` | – |
+| M4A/MP4 kürzen (#120): AAC und ALAC an Frame-Grenzen ohne neues Kodieren, Edit-List überspringt Vorlauf und Pre-Roll, Tags und Cover bleiben, `iTunSMPB` passt; moov hinter mdat, 64-Bit-Offsets, `ctts`, `sbgp`, Kapitelspur; mehrere Audiospuren, fragmentiert und beschädigt abgelehnt | vorhanden: `packages/audio-core/tests/trim_mp4_tests.cpp` (#120/AK2–AK5, eigener MP4-Leser vergleicht die Samples Byte für Byte; auf Apple dekodiert ExtAudioFile das Ergebnis und prüft Länge und Klicks), `reference_tests` (`trim_m4a`, Bytes nativ = WASM), `wp_core_web_test.mjs`, `web/web_core_test.dart` (#120/AK4: Chrome dekodiert das Ergebnis mit `decodeAudioData`), `wp_trim_ffi_test.dart`, Fuzz-Ziel `fuzz_trim` (Samen `m4a_aac`, `m4a_alac`) | – |
+| Gekürzter Titel: neue ID, Titel, Artist, Ordner, Playlists, Tempo bleiben, Loops verschoben, begrenzt oder entfernt, Fehler lassen den Titel unverändert (#120/AK5: mehrere Spuren, fragmentiert); Ansicht mit Wellenform, Griffen, `mm:ss.d`, Probehören, Rückfrage; M4A verfügbar, andere Dateitypen ausgegraut | vorhanden: `trim_test.dart` (#116/AK2, AK5–AK9, #120/AK1, AK5, AK6), `trim_view_test.dart` (#116/AK1–AK3, AK7, AK9, #120/AK1), `property/library_property_test.dart` (#116) | – |
+| 10'000 Titel in 500 Ordnern: Laden, Sortieren, Speichern je ≤ 1 s | vorhanden, nächtlich: `app/bench/library_bench_test.dart` (#59/AK3), `make bench` | – |
+
+#### Wiedergabe
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Laden WAV sampelgenau, FLAC, MP3; Dauer ohne Laden | vorhanden: `player_tests.cpp` (`loadsWavSampleExact`, `loadsFlac`, `loadsMp3`, `fileDurationWithoutLoading`) | – |
+| Laden im Hintergrund, neueres Laden ersetzt laufendes, Fehler mit Code und englischem Text | vorhanden: `player_tests.cpp` (`loadRunsInBackground`, `newerLoadReplacesRunningLoad`, `loadErrorsHaveCodeAndText`, `errorMessagesAreEnglishAscii`), `player_service_test.dart` (#15/AK3), `core_error_texts_test.dart` (#46) | – |
+| Play, Pause, Seek, ±15 s, Lautstärke, Dateiende | vorhanden: `engine_tests.cpp` (`seekSetsPositionAndFirstSample`, `endOfFileStopsAndRestarts`, `volumeScalesDirectOutput`), `player_service_test.dart` (#15/AK1) | – |
+| Gerätewechsel pausiert, Position bleibt | vorhanden: `player_tests.cpp` (`devicePolicy`, `deviceChangePausesAndKeepsPosition`) | – |
+| Render-Pfad ohne Speicheranforderung und ohne Sperre, Befehle aus vielen Threads | vorhanden: `engine_tests.cpp` (`renderDoesNotAllocate`, `commandsFromManyThreadsWhileRendering`, Queue-Fälle), `realtime_tests.cpp` (#57/AK4, `Player::render` mit Tempo, Loop, Metronom), `player_tests.cpp` (`controlFromSecondThreadWhileRendering`, #57/AK2) | – |
+| Wellenform (Minimum/Maximum je Abschnitt, Grenzen) | vorhanden: `waveform_tests.cpp`, `wp_waveform_ffi_test.dart`, `web_binding_test.dart` (#34/AK3) | – |
+| Seek auf t beginnt bei Sample round(t × Abtastrate); Pause und Fortsetzen ohne verlorenes Sample | vorhanden: `reference_tests.cpp` (#9/AK3, Rampe, t knapp unter und über einem halben Sample, im Stand und beim Spielen) | – |
+| Abgeschnittene oder falsche Audiodateien, Fuzzing von Decoder und C-API | vorhanden: `player_tests.cpp` (`truncatedAndWrongAudioFiles`, #10/AK3), `packages/audio-core/tests/fuzz/` mit Wiederholung von Korpus und Regressionsfällen in jedem Build (`fuzz_*_replay`, erreichte Befehle `fuzz_capi_reached`, #86), `make fuzz` (#10/AK4), dieselben Eingaben gegen den WASM-Kern (`make test-wasm`, `make fuzz-wasm`, #67; Funde mit `make fuzz-wasm-findings`, #88) | – |
+| AddressSanitizer, UBSan, ThreadSanitizer | vorhanden: `make sanitize`, `make sanitize-thread`, Selbsttest `tests/sanitizer/selftest.cpp`, Workflow `test-quality.yml` (#57) | – |
+| Lange Datei (60 min): Laden, Wellenform, Rendern, Spitzenspeicher | vorhanden, nächtlich: `packages/audio-core/tests/bench_tests.cpp` (`bench_long_file`, #59/AK2, Grenze #75/AK2), `make bench` | – |
+| Lange Titel (über 5 min): Länge aus dem Dateikopf einmal reservieren, Rückfall bei `bad_alloc`, falsche Längenangabe | vorhanden: `player_tests.cpp` (`longTitleReservesHeaderLength`, #75/AK1; `longTitleWithWrongHeaderLength`, #75/AK3), nächtlich `bench_tests.cpp` (`bench_reserve_fallback`, #75/AK1) | – |
+
+#### Tempo
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Tempo 0,1× – 2×, Schritte 0,05, Pfeiltasten | vorhanden: `engine_tests.cpp` (`rateIsClamped`), `player_service_test.dart` («Tempo in 0,05er-Schritten») | – |
+| Tonhöhe bleibt, Länge = Eingabe / Rate (0,25 / 0,5 / 1,5 / 2,0) | vorhanden: `engine_tests.cpp` (`stretchKeepsPitchAndChangesLength`, `stretchIsDeterministic`, `rateChangeKeepsPositionAndSignal`, `positionFollowsRate`) | – |
+| Dieselbe Prüfung für 0,1 / 0,5 / 1,0 / 2,0 mit 1 % Toleranz; Stille bleibt Stille | vorhanden: `reference_tests.cpp` (#9/AK4, #9/AK1) | – |
+| Klang gegen AVAudioUnitTimePitch | vorhanden, von Hand (Hörvergleich, nicht automatisierbar): `tools/hoervergleich.sh` | – |
+| Rechenzeit je Puffer ≤ 50 % des Echtzeitbudgets | vorhanden, nächtlich: `packages/audio-core/tests/bench_tests.cpp` (`bench_stretch`, #59/AK1), `make bench` | – |
+
+#### Loop
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Loop-Naht sampelgenau, auch mit Tempo | vorhanden: `engine_tests.cpp` (`loopSeamDirectIsSampleExact`, `stretchLoopHasNoGap`) | – |
+| Ende ≥ Anfang + 1 s, Loop am Dateiende, zu kurzer Loop, Seek aus dem Loop springt zum Anfang | vorhanden: `engine_tests.cpp` (`loopAtFileEndIsClamped`, `shortLoopIsIgnored`, `seekOutsideLoopJumpsToLoopStart`), `player_tests.cpp` (`loopBoundsWithLoadedFile`), `player_service_test.dart` | – |
+| Durchgänge zählen nur beim Sprung vom Ende, nicht bei Seek | vorhanden: `engine_tests.cpp` (`loopPasses*`), `player_service_test.dart` (#29/AK2) | – |
+| Steigerung nach Durchgängen (Stufen, Ziel, Zurücksetzen, Speichern) | vorhanden: `loop_ramp_test.dart` (#29), `player_service_test.dart` (#29), `library_test.dart` (#29/AK7) | – |
+| Marker ziehen, Zeitfelder, S/E, Ganzer Titel | vorhanden: `home_page_test.dart` (#17/AK4), `player_view_test.dart` (#19/AK7, #19/AK9), `studio_design_test.dart` (#30/AK6) | – |
+| Naht mit Rampe über 100 Durchläufe, Durchgänge zählen genau | vorhanden: `reference_tests.cpp` (#9/AK2, Blöcke 1–4096 Frames) | – |
+| Grenzen nach jeder zufälligen Änderung gültig, auch nach dem Laden gespeicherter Grenzen | vorhanden: `property/player_property_test.dart` (#10/AK1) | – |
+
+#### Zeitformat
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| `mm:ss` formatieren und parsen, ungültige Eingaben | vorhanden: `widget_test.dart` (`formatTime`, `parseTime`) | – |
+| `parse(format(x)) == x` für zufällige Zeiten | vorhanden: `property/player_property_test.dart` (#10/AK1) | – |
+
+#### Metronom
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Klicks sampelgenau ohne Drift, Betonung je Taktart, Unterteilungen, Lautstärke ohne Knacken | vorhanden: `metronome_tests.cpp` (`beatsAreSampleExactWithoutDrift`, `accentsPerMeter`, `subdivisionsAndQuieterSubClicks`, `volumeChangeWithoutCrackle`) | – |
+| Steigerung nach Takten und nach Zeit (#23), Wechsel der Betriebsart | vorhanden: `metronome_tests.cpp` (`ramp*`, `timedRamp*`, `switchingModes`), `metronome_test.dart` (#23) | – |
+| Einstellungen, Tap-Tempo, Kürzel, nie gleichzeitig mit dem Titel | vorhanden: `metronome_test.dart` (#3/AK20) | – |
+| 120 BPM bei 44,1 kHz: 22 050 Samples Abstand über 5 min; Betonung, Nebenakzent (6/8), Unterteilungen an den berechneten Stellen; Positionen eines festen Ablaufs als Golden-Datei | vorhanden: `reference_tests.cpp` (#3/AK7–AK10, #9/AK5, Klicks aus der Ausgabe erkannt), `packages/audio-core/tests/golden/metronome_positions.txt` | – |
+| Wechsel der Unterteilung an der Schlaggrenze überspringt keinen Schlag | vorhanden: `metronome_tests.cpp` (`subdivisionChangeKeepsBeat`, #3/AK10, gefunden mit #9) | – |
+| Taktart und Unterteilung wechseln gleichzeitig mitten im Schlag (#70): Liegt der laufende Schlag ausserhalb der neuen Taktart, klingt er aus (seine restlichen Klicks in der neuen Unterteilung, als Unterteilung dieses Schlags), der nächste Schlag ist die betonte Eins eines neuen Takts. Liegt er innerhalb, zählt der Takt weiter (#3/AK10). Die Taktart setzt den Zähler nur an einer Schlaggrenze zurück | vorhanden: `reference_tests.cpp` (#70/AK2, #70/AK3, nativ und WASM), `metronome_tests.cpp` (`meterAndSubdivisionChangeMidBeat`, Takt und Schlag) | #70 |
+
+#### Aufnahme (Mac; Mikrofon auch Windows und Linux)
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Start, Stopp, Fehler des Kerns statt Aufnahme, Titel nach Gebietsschema, ohne Recorder kein Knopf (Web-App: #157) | vorhanden: `recording_test.dart` (#4) | – |
+| Fehlermeldungen und Berechtigungsdialog mehrsprachig | vorhanden: `recording_messages_test.dart` (#44), `permission_texts_test.dart` (#49) | – |
+| Ringpuffer, Schreib-Thread, WAV-Kopf (Stereo, float32, Abtastrate des Geräts), Pegel und Stille, Übernahme der Tap-Daten (interleaved, je Kanal ein Puffer, Mono, Geräteeingänge vor dem Tap) | vorhanden: `recorder_tests.cpp` (#68, `recorder_core.cpp` ohne Audiogerät) | – |
+| Systemton als FLAC (#118): 10 s über den Tap-Weg als gültiges FLAC (Stereo, 24 bit, alle Frames), höchstens eine 24-bit-Stufe vom Signal, vom Kern geladen; 60 s FLAC höchstens halb so gross wie WAV (float32); ältere WAV-Aufnahmen laden weiter | vorhanden: `recorder_tests.cpp` (`systemAudioTenSecondsAsFlac`, `systemAudioFlacIsAtMostHalfOfWav`, `olderWavRecordingStillLoads`), `recording_test.dart` (#118/AK1, AK5); Process Tap mit echtem Systemton siehe nächste Zeile | #118 |
+| Scharfe Aufnahme (#140): Ringpuffer für 1 s Vorlauf, Start 1 s vor dem ersten Ton über -50 dBFS, Ende 2 s nach dem letzten Ton, Stopp nach 5 s Stille, kürzere Pausen bleiben, `--silence`/`--threshold`, jede Blockgrösse gleich, FLAC-Datei der scharfen Aufnahme | vorhanden: `sound_gate_tests.cpp` (erzeugter Sinus und Stille, `sound_gate.cpp` ohne Audiogerät) | #140 |
+| Kommandozeile (#140): Argumente, Hilfe, Anfrage als JSON, Gespräch mit der App über einen echten Unix-Socket, `stop` bei Ctrl-C, Start der geschlossenen App; in der App Suche des Titels, scharfe Aufnahme mit Ctrl-C, Quelle, Schwelle und Pause, Berechtigungen, Socket-Server; Knopf «Scharf»; Netzwerk-Prüfung erlaubt nur markierte AF_UNIX-Zeilen | vorhanden: `cli_tests.cpp`, `command_line_test.dart`, `command_line_script_test.dart`, `recording_test.dart` (#140/AK5), `network_free_test.dart` (#140/AK19), `RunnerTests` (`CommandLineToolTests`); von Hand: echte App per Skript starten und steuern, Systemton und Mikrofon | #140 |
+| Systemton-Aufnahme im Kern (`recorder_mac.mm`: Core Audio Process Tap, Aggregate-Device, IOProc) | Lücke: braucht echten Systemton, kein automatischer Test | #51 |
+| Windows und Linux (#162): Mikrofon über `recorder_desktop.cpp` mit künstlichem Eingang (Sinus oder Stille in Echtzeit) statt Gerät: FLAC mit 24 bit, Pfade mit Umlauten (UTF-16 unter Windows), «Scharf» mit drei Spielphasen, kein Eingabegerät, verweigerter Zugriff (nachgebildeter Gerätefehler), nur Mikrofon; in der App Hinweise mit den Einstellungen von Windows und Linux; die gebaute App mit `tools/smoke_app.sh <app> record` (eine Aufnahme, «Scharf» mit drei Spielphasen, verweigertes Mikrofon) | vorhanden: `recorder_desktop_tests.cpp` (Kern unter macOS, Linux und Windows), `recording_desktop_test.dart`, Jobs `windows` und `linux` in `test-quality.yml`; Lücke: echtes Mikrofon und die Datenschutz-Einstellung von Windows nur von Hand | #162 |
+
+#### Web/WASM
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Kern als WebAssembly: dieselben `ctest`-Fälle unter Node.js | vorhanden: `packages/audio-core/build-wasm` (`make test-wasm`), `packages/audio-core/web/web.cmake` | – |
+| `wp_core_web.wasm` fürs AudioWorklet: Dekodieren, Seek, Loop, Dateiende, Tempo, PCM für AAC/M4A | vorhanden: `packages/audio-web/wasm/wp_core_web_test.mjs` (#33) | – |
+| Plattform: jeder `FileStore` (OPFS, Tauri, Speicher) mit denselben Fällen, Fixtures aus M0 byte-gleich zurückgeschrieben | vorhanden: `packages/platform/src/testing/file-store-suite.ts` (Vitest), `apps/woodshed/src-tauri/src/files.rs` (`cargo test`, auch zwei Apps schreiben gleichzeitig), Schlüsselbund `make test-keychain` | #172 |
+| Fachlogik in TypeScript (#173): Bibliothek (`library.json` Format 2, Stempel, Migration, Ordnerbaum, Metadaten, ID3, Exportname), Player-Logik (Warteschlange, Player-Service mit Fake-Kern) und Metronom mit denselben Fällen, Erwartungswerten und Kennungen wie in Dart; Golden-Dateien gleich gelesen und inhaltsgleich zurückgeschrieben; Zufallstests für beschädigte Dateien (#10/AK3) und doppelte Migration (#10/AK8) | vorhanden: `packages/storage/src/*.test.ts`, `apps/woodshed/src/lib/domain/*.test.ts` (Vitest), Mutanten mit `make mutants-ts` (Stryker) | #173 |
+| Texte der Oberfläche als ICU (#174): `tools/arb-to-json.ts` erzeugt aus den ARB-Dateien JSON und Typen, erzeugte Dateien auf Gleichstand, jeder Schlüssel in jeder Sprache mit denselben Platzhaltern, jede Meldung in jeder Sprache formatierbar, Systemsprache (#43/AK3), Zahlen nach Gebietsschema (#43/AK4), Pseudo-Sprache (#13/AK7), unbekannte Schlüssel und fehlende Argumente kompilieren nicht, englische Entwicklertexte im neuen Stack (#45/AK5) | vorhanden: `packages/i18n/src/*.test.ts` (Vitest, Typen mit `tsc` in `make lint-ts`), Mutanten mit `make mutants-ts` | #174 |
+| Oberfläche in Svelte (#175): Rauchtest wie `app_smoke_test.dart`, Tastenkürzel wie `shortcuts_test.dart` (Mac und Windows, dazu ⌘? und «?»), Pseudo-Sprache ohne abgeschnittene Texte in drei Breiten, gegen den Browser-Build mit der Fake-Plattform der Demo; Bildvergleich mit den Screenshots der Flutter-App (drei Breiten, hell/dunkel, Toleranz je Farbkanal) | vorhanden: `apps/woodshed/e2e/*.spec.ts` (Playwright, `make test-e2e`, in CI im Job `ts`); Bildvergleich von Hand mit `apps/woodshed/e2e/compare.mjs` (Anteil abweichender Pixel und Differenzbilder, kein Test); Logik der Ansichten in `apps/woodshed/src/lib/ui/*.test.ts` (Vitest) | #175 |
+| Abgleich in TypeScript (#177): Sync-Engine, Google Drive (Desktop mit Anmeldefenster des Systems bzw. Empfänger auf `127.0.0.1`, Web) und OAuth-Rückkehr mit denselben Fällen und Kennungen wie in Dart, gegen den In-Memory-Provider und aufgezeichnete Antworten; Kreuztest: Flutter-App und neue App gleichen abwechselnd über denselben In-Memory-Speicher ab (fünf Schritte, Änderungen beider Seiten, auch am selben Titel) und enden mit derselben Bibliothek | vorhanden: `packages/sync/src/**/*.test.ts` (Vitest), Mutanten mit `make mutants-ts`; Kreuztest `tools/sync_cross_test.sh` (`make test-sync-cross`, in `make test` und in CI im Job `ts`) mit `app/tool/sync_cross_test.dart` und `packages/sync/cross/sync-cross.step.ts`; der Test gegen ein echtes Google Drive bleibt von Hand (#177/AK3) | #177 |
+| Vertrag des Kerns, nativ und WASM mit denselben Fällen: Seek, Loop-Grenzen, Tempo, Metronom-Abstände, Trim | vorhanden: Fälle in `packages/test-kit/contract/audio-core.json`; WASM `packages/audio-web/wasm/contract_test.mjs` (`ctest` im WASM-Build), nativ `packages/tauri-audio/tests/contract.rs` (`cargo test`, Null-Gerät) | #171 |
+| Dart-Anbindung per bedingtem Import, Wellenform im Browser | vorhanden: `web_binding_test.dart` (#34) | – |
+| Auslieferung auf GitHub Pages, Service Worker für COOP/COEP | vorhanden: `web_hosting_test.dart` (#41) | – |
+| Im echten Browser: Position, Pegel, Tempo, Loop, Metronom, Laden ohne Aussetzer, OPFS | automatisch: `app/test/web/web_core_test.dart`, `web_storage_test.dart` (#13/AK4, Laden, Play/Pause, Tempo, Loop, Metronom, OPFS); Pegel und Aussetzer weiter von Hand: `app/tool/web_core_check.sh`, `app/tool/web_store_check.sh` (#34, #35, #42) | – |
+| Vertrag nativ ↔ Web: gleiche Samples (Toleranz 1e-6, gestreckte Tempo-Fälle 5e-2, #94), jede Funktion der C-API in einem Referenzfall | vorhanden: `reference_tests` (nativ `--dump`, WASM `--compare`), `reference_api_coverage` (#9/AK7), `core_build_flags_test.dart` (ohne FMA) | – |
+| `flutter build web` und `flutter test --platform chrome` bei jedem Push mit Web-Änderung | vorhanden: Job `web` in `test-quality.yml`, `make test-web` (#13/AK4); die Web-App wird dort nur einmal gebaut, im Release-Modus in `make test-web-start` (#83) | – |
+| Content-Security-Policy mit erlaubten Hosts | vorhanden: `app/web/index.html`, `app/tool/network_free_test.dart` (#58/AK4), im Browser von Hand geprüft | – |
+| Gebaute Web-App startet ohne gescheiterte Anfrage, ohne fremde Hosts und ohne Konsolenfehler (fremde Hosts im Test nicht erreichbar, also wie offline), auch mit CJK- und Emoji-Titeln in der Bibliothek | vorhanden: `make test-web-start` (auch am Ende von `make test-web`), `app/tool/web_start_check.dart`, Tests `web_start_check_test.dart` (#72, #82) | – |
+| Web-Audio auf iPhone und Android | vorhanden unter Node.js: `packages/audio-core/web/w0_test.mjs`; Lücke: auf echten Geräten nur von Hand | #32 |
+
+#### Abgleich/Sync
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Zusammenführen unabhängig von der Reihenfolge und idempotent, Loops einzeln, Grabsteine | vorhanden: `sync_test.dart` (#37/AK1, #37/AK4), `data_model_test.dart` (#36/AK2) | – |
+| Ohne Konto keine Verbindung | vorhanden: `sync_test.dart` (#37/AK2), `sync_app_test.dart` (#37/AK2) | – |
+| Warteschlange offline, Wiederholung, Sicherungen unter `backup/`, Auslöser | vorhanden: `sync_test.dart` (#37/AK3, #37/AK6, Auslöser), `sync_app_test.dart` | – |
+| «Nicht hochladen» und «Synchronisieren» im Kontextmenü | vorhanden: `sync_test.dart` (#37/AK5), `sync_app_test.dart` (#37/AK5) | – |
+| Zufallsfolgen auf 2–4 Geräten: gleicher Stand, zweiter Abgleich ändert nichts, kein Verlust | vorhanden: `property/sync_property_test.dart` (#10/AK6) | – |
+| Gerät länger als 90 Tage offline: gelöschte Titel und Ordner kommen nach dem Bereinigen der Grabsteine nicht zurück, erneuter Import belebt | vorhanden: `stamps_test.dart` (#98/AK2–AK4), `property/sync_property_test.dart` (#98/AK2–AK5) | – |
+| Gerät gleicht zum ersten Mal ab, die Cloud hat schon einen Bereinigungs-Horizont: eigene Titel und Ordner bleiben mit Audiodatei erhalten, Geräte mit früherem Abgleich verlieren Gelöschtes weiter | vorhanden: `sync_test.dart` (#104/AK2–AK4), `stamps_test.dart` (#104), `property/sync_property_test.dart` (#104/AK5) | – |
+| Gerät mit früherem Abgleich, 91 Tage offline: eigene, nie abgeglichene Titel und Ordner vor dem Horizont werden zurückgehalten und erst nach «Behalten» oder «Entfernen» abgeglichen bzw. gelöscht, auch nach Neustart; kein Hinweis bei gewöhnlichem und erstem Abgleich; Hinweis und Dialog mit Zahl und ersten 10 Namen | vorhanden: `sync_test.dart` (#107/AK1–AK6), `stamps_test.dart` (#107), `sync_app_test.dart` (#107/AK7), `property/sync_property_test.dart` (#107/AK8) | – |
+| Gekürzter Titel (#116): auf anderen Geräten der neue statt des alten, keine zweite Kopie auch bei gleichzeitiger Änderung, Playlist-Einträge folgen, alte Audiodatei verschwindet aus der Cloud; erneuter Import belebt den alten | vorhanden: `trim_test.dart` (#116/AK8), `property/sync_property_test.dart` (#116) | – |
+| Verfälschte Gerätedateien aus der Cloud ohne Absturz und ohne Datenverlust, übersprungen und später erneut gelesen; neueres Format mit Meldung | vorhanden: `property/sync_property_test.dart` (#10/AK7, #53/AK5) | – |
+| Kein Reparatur-Dialog mehr (#65 entfernt); «App aktualisieren» bei neuerem Format mit einfachem OK, Texte in jeder ARB-Datei | vorhanden: `cloud_state_message_test.dart` (#111/AK1–AK3) | – |
+| Eine Datei je Gerät, mehrere Quellen, Brücke, Speicher ohne bedingtes Schreiben, Konfliktkopien, Sicherungen je Gerät, verwaiste Gerätedateien, `format.json` | vorhanden: `sync_devices_test.dart` (#53/AK1–AK10), `sync_test.dart` (#53/AK7) | – |
+| Zusammenführen von 10'000 Titeln ≤ 2 s | vorhanden, nächtlich: `app/bench/library_bench_test.dart` (#59/AK3), `make bench` | – |
+| Nur die Anbietermodule (`app/lib/sync/providers/`) öffnen Verbindungen, keine Analyse- oder Werbepakete, kein Netzwerk im Kern | vorhanden: `make network-free`, `app/tool/network_free_test.dart` (#58) | – |
+| Anbieter Google Drive, direkte Verbindung | Lücke (noch nicht umgesetzt) | #54, #56 |
+
+#### Oberfläche und Sprache
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Layout Desktop/Tablet/Phone, Bibliothek, Player, Tempo, Loop, Tastatur und Dateien | vorhanden: `home_page_test.dart` (#17), `studio_design_test.dart` (#30), `player_view_test.dart` (#19) | – |
+| Darstellung Hell/Dunkel/System, Standard Dunkel und dunkler Start vor dem ersten Bild (#149), Titelleiste am Mac nach der gewählten Darstellung (#152), Info-Dialog, App-Icon, Schriftlizenzen | vorhanden: `appearance_test.dart` (#31, #149), `appearance_parse_test.dart` (#149), `RunnerTests` (`LaunchBackgroundTests`, #149/AK5; `WindowAppearanceTests`, #152), `about_test.dart` (#50), `app_icon_test.dart` (#6), `font_licenses_test.dart`; von Hand: Start der gebauten App bei heller Systemeinstellung (Mac, iPhone/iPad, Web), Titelleiste am Mac bei jeder Wahl und Systemeinstellung | – |
+| Jeder Schlüssel in jeder ARB-Datei, kein fester Text im Code, Zahlen nach Gebietsschema, Entwicklermeldungen englisch | vorhanden: `l10n_test.dart` (#43), `english_dev_texts_test.dart` (#45) | – |
+| Menüleiste macOS in der Sprache der Oberfläche (PlatformMenuBar, Texte aus den ARB-Dateien), Bearbeiten wirkt im Textfeld, «Über» öffnet den Dialog; `CFBundleLocalizations` passend zu den ARB-Dateien; `<html lang>` im Web; Prüfung fester Texte in ganz `app/lib` | vorhanden: `menu_bar_test.dart`, `l10n_test.dart` (#144/AK2, AK4), `web/document_language_web_test.dart` (#144/AK3), `RunnerTests` (`MenuBarTests`); von Hand: Menüleiste der gebauten App mit deutscher und englischer Systemsprache, Kürzel ⌘Q, ⌘H, ⌘M | #144 |
+| Hilfe und Tastenkürzel: Menü *Hilfe* am Mac mit ⌘?, Einträge im Menü «⋯», Taste «?» auch auf deutscher Tastatur und nicht im Textfeld, Inhalt je Abschnitt, Abschnitte je Plattform, Übersicht mit ⌘ bzw. Ctrl, jede Taste mit jeder Kombination von ⌘, ⇧, ⌥ gegen die Tabelle der Kürzel, alle Hilfe-Texte in jeder ARB-Datei, Sprache und Rückfall auf Englisch, kein Netz | vorhanden: `help_test.dart` (#148/AK1–AK20), `RunnerTests` (`MenuBarTests`, #148/AK1); von Hand: Menü *Hilfe* der gebauten App mit Suchfeld und ⌘? auf deutscher Tastatur | #148 |
+| Rauchtest mit echtem Kern je Grösse: Start, Import, Play/Pause, Loop, Tempo | vorhanden: `app_smoke_test.dart` (#13/AK1, #17/AK7, #30/AK13), nächtlich im Job `macos`, lokal `make test-ui` | – |
+| Tastenkürzel im `integration_test` (Leertaste, S, E, ←/→, M, T, ↑/↓) | vorhanden: `shortcuts_test.dart` (#13/AK1) | – |
+| Pseudo-Sprache: nichts abgeschnitten, nichts läuft über | vorhanden: `pseudo_locale_test.dart`, `pseudo_l10n_test.dart` (#13/AK7) | – |
+| Regeln der Oberflächentests: auf Zustände warten, feste Sprache | vorhanden: `ui_test_rules_test.dart` (#13/AK2, AK7) | – |
+| Widget-Tests warten auf Zustände, ein danebengehendes Tippen scheitert | vorhanden: `pumpUntil`/`waitUntil` in `fakes.dart`, `test/flutter_test_config.dart` (#62) | – |
+
+#### Plattformen
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| macOS-Build bei jeder Änderung an Kern oder Plugin (kein iOS-Build mehr, #117) | vorhanden: Hook nach dem Commit (`.claude/hooks/after-commit.sh`), geprüft in `app/tool/after_commit_hook_test.dart` | – |
+| Swift-Altprojekt: Tests und iOS-Build | vorhanden: `WoodshedPlayerTests/` über den Hook (`xcodebuild`) | – |
+| Workflow `test-quality.yml`: Sanitizer-Läufe des Kerns auf Linux | vorhanden: `test-quality.yml` (Jobs `sanitize`, `sanitize-thread`), `test_quality_workflow_test.dart` (#57) | – |
+| Workflow `test-quality.yml`: Fuzzing und Zufallstests nächtlich | vorhanden: Jobs `fuzz` (mit `make fuzz-wasm`, #67, nach einem Fund `make fuzz-wasm-findings`, #88) und `property`, `test_quality_workflow_test.dart` (#10); beobachtbar erst nach dem Push | – |
+| Workflow `test-quality.yml`: Format, Lint, Tests, Abdeckung auf Linux je Push; macOS-Build, Oberflächentests und Rauchtest der gebauten App nächtlich | vorhanden: Jobs `checks`, `web`, `macos`, `test_quality_workflow_test.dart`, `smoke_test.dart` (#13); beobachtbar erst nach dem Push | – |
+| iPhone/iPad (Web-App), nur am Gerät: Stummschalter, Anruf und andere Unterbrechungen, Rückkehr aus dem Hintergrund, Bildschirm bleibt an, Kopfhörer ab/an, Lautsprecher des Geräts | von Hand am Gerät (#3/AK21, #3/AK22) | – |
+| Rauchtest der gebauten App auf Windows und Linux (Linux in `xvfb`): Start, erzeugte Testdatei offline abspielen, Ende mit Code 0; Kommandozeile `play` und `record` («not supported»); Google-Anmeldung mit nachgebildetem Server und dem Token-Speicher des Systems (`smoke_app.sh … google`, #161); Hineinziehen mit nachgebildetem Ablegen durch den Code des Runners auf eine Playlist (`smoke_app.sh … drop`, #163: Windows `CF_HDROP` mit Laufwerk, UNC und Umlauten, Linux `text/uri-list` mit Leerzeichen, `#`, `%` und Umlauten, andere Dateien bleiben draussen; Ablauf `drop_smoke.dart`, geprüft in `drop_smoke_test.dart`) | vorhanden: `tools/smoke_app.sh` und `tools/smoke_cli.sh`, nächtlich in den Jobs `windows` und `linux` (von Hand mit `desktop=true`), `test_quality_workflow_test.dart` (#60); beobachtbar erst nach dem Push | – |
+| Windows und Linux: Build, Kern- und Dart-Tests unter Windows, Release-Pakete | vorhanden: Jobs `windows` (MSVC, `ctest`, `flutter test`, `flutter build windows`) und `linux` (`flutter build linux`), Paketprobe mit `tools/package.sh`; `release_test.dart` (#60, #139) | – |
+| Windows-Pfade (Laufwerk, Backslash, UNC, Umlaute) in Bibliothek und Import | vorhanden: `windows_paths_test.dart` (als Zeichenketten überall, mit echten Dateien und `\\localhost\C$` unter Windows, `WP_WINDOWS_REQUIRED`), Kern `capi_tests.cpp` («unicodePath», UTF-16 unter Windows) (#60/AK4) | – |
+| Windows und Linux von Hand: Dateiauswahl, Audiogerät (WASAPI, PulseAudio/ALSA), Fenster, Links im Dialog «Über» | ungeprüft: kein Windows- oder Linux-Rechner; die Runner haben kein Audiogerät (Null-Gerät) und keinen Bediener | #60 |
+| Windows und Linux von Hand: echtes Ziehen aus dem Explorer bzw. Dateimanager (OLE bzw. GTK übergibt das Ziehen an das Drop-Ziel) | ungeprüft: kein Windows- oder Linux-Rechner; der Rauchtest ruft das Drop-Ziel des Runners direkt auf | #163 |
+
+#### Hygiene und Werkzeuge
+
+| Regel / Fall | Abgleich | Issue |
+|---|---|---|
+| Formatierung `dart format` und `clang-format`, `make format-check` | vorhanden: `Makefile`, `packages/audio-core/.clang-format` (#7) | – |
+| Warnungen sind Fehler: strenge Dart-Analyse, `-Wall -Wextra -Werror`, `clang-tidy` | vorhanden: `app/analysis_options.yaml`, `packages/audio-core/CMakeLists.txt`, `packages/audio-core/.clang-tidy` (#7) | – |
+| GitHub-Workflows ohne Fund von `actionlint` (mit ShellCheck), in `make lint` und im Job `checks` | vorhanden: `make lint-workflows`, `test_quality_workflow_test.dart` mit Gegenprobe (#64) | – |
+| Hook nach dem Commit mit eigenen Tests | vorhanden: `app/tool/after_commit_hook_test.dart` (#7/AK7) | – |
+| Abdeckung je Teil mit Untergrenze, `coverage-diff`, `pre-push` mit eigenen Tests | vorhanden: `tools/coverage-min`, `tools/git-hooks/pre-push`, `app/tool/coverage_test.dart`, `app/tool/pre_push_hook_test.dart` (#8) | – |
+| C-API (`player.cpp`) über die geteilte Bibliothek: Nullzeiger, Laden, Seek, Tempo, Loop, Wellenform, Metronom, Aufnahme im Ruhezustand | vorhanden: `packages/audio-core/tests/capi_tests.cpp` (#8) | – |
+| Dart-Anbindung (`wp_core.dart`) gegen `wp_core.h`: jede Funktion gebunden, Rückgabe- und Parametertypen gleich (`int`→`Int32`, `long long`→`Int64`, `float`→`Float`, …), unbekannte Typen scheitern mit Funktionsnamen, ohne gebauten Kern | vorhanden: `app/test/ffi_coverage_test.dart` (#15/AK3, #100) | – |
+| Gerätehülle (`player.cpp`) von innen auf dem Null-Gerät: Meldungen von miniaudio, Neustart des Geräts, Metronom über die C-API | vorhanden: `packages/audio-core/tests/device_tests.cpp` (#61) | – |
+| Mutationstests: Kern mit Mull, Dart-Logik mit eigenem Werkzeug, `make mutants`, `make mutants-diff`, Job `mutants-diff` | vorhanden: `app/tool/mutants*.dart`, `packages/audio-core/tests/mutants/`, `tools/mutants-exclude.txt` (#11); kein offener Mutant mehr (#61, Abschnitt «Mutationstests (#11)») | – |
+| Übersichtsseite Testqualität: vier Schichten mit Status, Zuordnung `#nn/AKn`, Verlauf, «keine Daten» | vorhanden: `make report`, `app/tool/report/` mit `report_test.dart`, Artefakt `test-quality-report` im Job `checks` (#12) | – |
+| Laufzeitgrenze je Dart-Test (Logik 0,25 s, Widget 2 s), Begründung `// slow: <Grund>`, Hinweis auf der Übersichtsseite und in der Zusammenfassung des Jobs `checks` | vorhanden: `app/tool/slow_tests.dart` mit `slow_tests_test.dart` (#128) | – |
+| Release Notes in beiden Sprachen (`tools/changelog.py check`, `make test-changelog`, Job `checks`), Pakete mit Prüfung von Version, Tag, Universal-Binärdateien, Signatur und Lizenztexten (`tools/package.sh`), Release-Workflow | vorhanden: `app/tool/release_test.dart`, `.github/workflows/release.yml` (#139); der Lauf beim Tag-Push nur auf GitHub | – |
+| Netzwerkfreiheit bei jedem Push: Prüfung mit eigenen Tests | vorhanden: `make network-free`, Job `network-free` in `test-quality.yml`, `test_quality_workflow_test.dart` (#58/AK6) | – |
+
+
+### Netzwerkfreiheit (#58)
+
+Das Versprechen «kein Netzwerk ausser beschlossenen Funktionen» (`CLAUDE.md`, README «Privacy» bzw. «Datenschutz», `docs/FUNKTIONEN.md` «Datenschutz im Detail») prüft
+`make network-free`, auch nachdem die Cloud-Anbieter (#38) Netzwerkcode mitbringen. Das Ziel führt die Prüfung
+`app/tool/network_free.dart` aus, dann ihre Tests `app/tool/network_free_test.dart` und `app/test/sync_app_test.dart`
+(#37/AK2: ohne Konto entsteht kein `HttpClient`). Der Workflow `test-quality.yml` startet es im Job `network-free` bei
+jedem Push auf `main`, ohne Pfadfilter.
+
+**Erlaubter Ordner: `app/lib/sync/providers/`.** Nur dort darf Code Netzwerkpakete importieren (`package:http`,
+`dio`, `web_socket_channel` u. a.) oder Verbindungen öffnen (`HttpClient`, `HttpServer`, `WebSocket`, Sockets,
+`fetch`, `XMLHttpRequest`, `EventSource`, `sendBeacon`, `RTCPeerConnection`). Die Anbietermodule für Google Drive
+(#54) und die direkte Verbindung (#56) legt #38 dort ab, auch den Loopback-Empfänger der Anmeldung
+am Desktop. Geprüft werden Dart, JavaScript und HTML in `app/lib/`, `app/packages/`, `app/web/` und die Dateien, die
+`build_web_core.sh` aus `packages/audio-web/wasm/` in die App kopiert; Kommentare zählen nicht, Build-Ordner und die erzeugte Kopie
+`app/web/wp_core/` werden übersprungen. Jeder Treffer nennt Datei und Zeile.
+
+Das Laden eigener Dateien der Seite per `fetch` (gleicher Ursprung) ist erlaubt, wenn die Zeile oder eine der zwei
+darüber `network-free: own origin, <Grund>` trägt. Heute sind das zwei Stellen: der WASM-Kern in
+`audio_core_web.dart` und `sw.js`, der nur Anfragen an die eigene Seite weiterreicht. Für andere Netzwerkaufrufe
+gilt die Markierung nicht.
+
+**Sperrliste.** `app/pubspec.lock` darf keines der Pakete aus `blockedPackages` enthalten (Analyse, Absturzberichte,
+Werbung, Fernkonfiguration, z. B. `firebase_analytics`, `sentry_flutter`, `amplitude_flutter`, `mixpanel_flutter`,
+`google_mobile_ads`). Verglichen werden exakte Paketnamen; ein Paket mit ähnlichem Namen fällt nicht auf, ein neues
+Paket dieser Art kommt mit seinem Namen auf die Liste.
+
+**Kern.** `packages/audio-core/src/` und `packages/audio-core/include/` enthalten keine Netzwerkaufrufe und -header (`socket`, `connect`,
+`getaddrinfo`, `curl_*`, `sys/socket.h`, `NSURLSession`, Network.framework u. a.). `packages/audio-core/third_party/` wird nie gelesen.
+
+**Content Security Policy der Web-App** (`app/web/index.html`, `<meta http-equiv>`, GitHub Pages erlaubt keine
+eigenen Header). `connect-src` enthält genau `'self'` und die API- und Anmelde-Hosts der Anbieter: Google
+(`https://www.googleapis.com`, `https://oauth2.googleapis.com`, `https://accounts.google.com`).
+Dropbox (seit #71) und OneDrive (seit #55) entfallen laut `docs/KONZEPT-SYNC.md`; ihre Hosts sind nicht mehr erlaubt.
+Ein neuer Host braucht einen Kommentar im Issue und gehört in
+`allowedConnectSrc` und den Test. Die übrigen Direktiven:
+
+| Direktive | Wert | Grund |
+|---|---|---|
+| `default-src` | `'self'` | alles Übrige nur von der eigenen Seite |
+| `script-src` | `'self' 'wasm-unsafe-eval' 'sha256-…'` | eigene Skripte (Flutter, AudioWorklet, Worker); WebAssembly von CanvasKit und Audio-Kern; das Inline-Skript in `index.html` über seinen Hash. Ändert es sich, nennt die Prüfung den neuen Hash |
+| `style-src` | `'self' 'unsafe-inline'` | Flutter schreibt `<style>`-Elemente in die Seite |
+| `img-src`, `media-src` | `'self' data: blob:` bzw. `'self' blob:` | Bilder und Audio aus dem Speicher der Seite |
+| `font-src` | `'self' data:` | Schriften liegen bei der App |
+| `worker-src`, `manifest-src` | `'self'` | Service Worker, Decoder-Worker, Manifest |
+| `object-src`, `form-action` | `'none'` | keine Plugins, keine Formulare |
+| `base-uri` | `'self'` | `<base href>` nur auf die eigene Seite |
+
+Von Hand geprüft am 20.11.2026: `flutter build web`, lokal ausgeliefert, Chrome: App startet isoliert
+(`crossOriginIsolated`, Service Worker), Metronom läuft (WASM, AudioWorklet, Decoder-Worker), keine CSP-Meldung in
+der Konsole; ein `fetch` an einen fremden Host wird mit `connect-src` blockiert.
+
+**Grenzen.** Die Suche ist textbasiert: Netzwerkzugriff über Umwege (z. B. ein Plugin mit nativem Netzwerkcode, ein
+dynamisch zusammengesetzter Name) findet sie nicht; dafür prüfen die Sperrliste und `sync_app_test.dart` zur Laufzeit.
+Die direkte Verbindung (#56) braucht im Browser ihre Relay-Hosts in `connect-src`; sie kommen mit #56 dazu. Der Job im
+Workflow lässt sich erst nach dem Push beobachten.
+
+
+### Oberflächentests und Web-Tests der Flutter-App (#13)
+
+**Oberflächentests** (`app/integration_test/`, Flutter `integration_test`, echte App mit echtem Kern, `make test-ui`):
+
+| Datei | Prüft |
+|---|---|
+| `app_smoke_test.dart` | Start, Import einer erzeugten Audiodatei (wie Ziehen ins Fenster, Kanal `woodshed/files`), Play/Pause, Loop mit den Knöpfen «hier», Tempo (Schalter und 0,75×); danach Play/Pause je Grösse (#13/AK1, #17/AK7, #30/AK13); Aufnahme-Knopf auf macOS (#99/AK4). Der Lauf auf dem iOS-Simulator (#99) entfiel mit der iOS-App (#117) |
+| `shortcuts_test.dart` | Leertaste, S, E, ←/→, M, T, ↑/↓ (mit Shift ±10) gegen den Zustand von Player und Metronom (#13/AK1) |
+| `pseudo_locale_test.dart` | Pseudo-Sprache in allen drei Grössen: kein Überlauf, kein abgeschnittener Text (#13/AK7) |
+
+Regeln (#13/AK2, aus VivaPlan), geprüft in `app/test/ui_test_rules_test.dart`:
+
+- **Auf Zustände warten, nie auf Zeit.** Jedes Warten geht über `pumpUntil` (`ui_helpers.dart`): Bild für Bild, bis
+  der Zustand erreicht ist (z. B. «spielt und Position > 0,2 s»). Keine `pump(Duration)`, kein `Future.delayed`,
+  kein `sleep`.
+- **Kein eigenes Zeitlimit** ausser `hangGuard` (60 s) gegen Hänger; ein bestandener Test kommt nie in dessen Nähe,
+  auch nicht auf einem ausgelasteten Rechner. Wo die Zeit selbst die Regel ist (Tap-Tempo), setzt der Test die Uhr
+  (`createAppController(tapTempo: …)`).
+- **Die Sprache ist fest:** Englisch über `startApp`, im Pseudo-Test die Pseudo-Sprache. Testaudio wird erzeugt
+  (`sineWav` in `app/lib/app/smoke.dart`), jeder Test arbeitet in einem eigenen temporären Ordner.
+- **Ohne Audiogerät** (GitHubs macOS-Runner) läuft der Kern mit `WP_AUDIO_BACKEND=null` auf seinem stummen
+  Null-Gerät, im Echtzeittakt (`packages/audio-core/src/player.cpp`). Seit #99 ist das ein eigenes Gerät (miniaudio-Backend
+  `custom`, Takt über `std::chrono::steady_clock`, Perioden zu 10 ms), weil das Null-Gerät von miniaudio auf dem
+  iOS-Simulator nur in ganzen Sekunden weiterlief (Gefundene Fehler 38). Dieselben C-API-Fälle laufen in `ctest`
+  auch so (`capi_null_backend_tests`), dort wird nichts übersprungen; `device_tests` prüft den Takt. Lokal nehmen
+  die Tests das echte Gerät.
+
+**iPhone und iPad** nutzen seit #117 die Web-App; den Rauchtest auf dem iOS-Simulator (#99, #155) gibt es nicht mehr.
+Gerätetests von Hand bleiben: Stummschalter, Anrufe und andere Unterbrechungen, Rückkehr aus dem Hintergrund
+(#3/AK21, #3/AK22), Kopfhörerwechsel und der Lautsprecher des Geräts, jetzt in der Web-App.
+
+**Pseudo-Sprache** (#13/AK7): `app/integration_test/pseudo.dart` setzt jeden Text zwischen `⟦ ⟧`, ersetzt Buchstaben
+durch Akzentbuchstaben und verlängert um 40 %. Die Test-Lokalisierung `pseudo_localizations.dart` erzeugt
+`app/tool/pseudo_l10n.dart` aus den englischen Texten (`make pseudo-l10n`); `pseudo_l10n_test.dart` schlägt fehl,
+wenn sie veraltet ist, und prüft die Erkennung abgeschnittener Texte. Für Nutzer gibt es keine ARB-Datei dieser
+Sprache; `WoodshedApp(localizationsDelegate: …)` nimmt sie nur im Test. Abgeschnitten heisst: mehr Zeilen als erlaubt
+(auch Auslassungspunkte), eine nicht umbrechende Zeile breiter als ihr Platz oder ein Wort breiter als sein Platz.
+
+**Web-Tests** (#13/AK4, `app/test/web/`, `@TestOn('browser')`, `make test-web`): OPFS (Schreiben, Lesen, Umbenennen,
+Löschen, SHA-256, Speicherzeile), Übergabe gewählter Dateien und die Web-App mit WASM-Kern im AudioWorklet und
+Lade-Worker (Laden, Dauer, Wellenform, Play/Pause, Tempo, Loop, Metronom). IndexedDB nutzt die App nicht. Der WASM-Kern
+liegt für den Test neben der Testseite (`app/test/web/wp_core/`, nicht eingecheckt); Chrome startet über
+`tools/chrome_autoplay.sh` mit erlaubter Wiedergabe, weil der AudioContext sonst einen Klick bräuchte. Der Lauf in der
+Dart-VM (`flutter test`) überspringt diese Dateien.
+
+**Rauchtest der gebauten App** (#13/AK5, `make smoke-app`, `tools/smoke_app.sh`): Mit `WP_SMOKE=1` öffnet die
+Release-App ihr Fenster, erzeugt eine Sinusdatei in einem temporären Ordner, importiert und spielt sie (lokal, ohne
+Netzwerk), bis die Position 0,5 s überschreitet, pausiert und endet mit Code 0 und «smoke: ok» (sonst Code 1 mit dem
+gescheiterten Schritt). Keine Bedienung nötig, nie die echte Bibliothek. Ablauf in `app/lib/app/smoke.dart`, geprüft
+in `smoke_test.dart`. Windows und Linux folgen mit #60.
+
+**Messmodus** (#168, `WP_SMOKE=bench`, `tools/spike_bench.py`): Die Release-App misst wie der Tauri-Spike
+(`apps/spike/`) Start, Play→Ton und einen Dauerlauf bei 0,5x im Loop (`WP_BENCH_SECONDS`, Standard 600 s) und gibt
+«BENCH ready» und «BENCH result» aus. Kein Test, sondern die Vergleichsmessung zum Umbau auf Tauri
+(`docs/MIGRATION-MESSUNG.md`); die Messlogik in `app/lib/app/bench_smoke.dart` prüft `bench_smoke_test.dart`. Windows
+und Linux misst der Workflow `spike-bench.yml` (nur von Hand).
+
+
+### Laufzeitgrenze für Dart-Tests (#128)
 
 Langsame Tests verlängern jeden Lauf und vervielfachen sich in `make mutants-diff`: Für jeden Mutanten läuft die
 ganze Testdatei. Darum hat jeder Dart-Test unter `app/test/` eine Grenze:
@@ -1317,7 +1380,7 @@ jedes Mal andere; über 2 s lag kein Widget-Test in beiden Läufen. Widget-Tests
 `property/library_files_property_test.dart` (#10/AK3), `english_dev_texts_test.dart` (#45/AK5),
 `smoke_test.dart` (#13/AK5, startet ein Shell-Skript) und `wp_waveform_ffi_test.dart`. Der C++-Kern bleibt aussen vor: `ctest` misst nur ganze Testprogramme.
 
-## Wackelnde Tests (#62)
+### Wackelnde Tests (#62)
 
 **Ursache der vermeintlich wackelnden Widget-Tests.** «#17/AK1 Liste Sortierung umstellen» und «#4/AK3: a refused
 start …» sind nie gescheitert. Beide gaben bei jedem Lauf etwas aus: der erste die Warnung von `tap()` «would not hit
@@ -1368,22 +1431,8 @@ anderen die Datei weg, `wp_load` scheiterte. Nachgestellt mit
 `player_tests` und `recorder_tests`. Regel: Ein Kerntest schreibt nie in einen festen Pfad unter `$TMPDIR`, den ein
 anderer ctest-Fall auch beschreibt.
 
-## Hook nach dem Commit
 
-`.claude/hooks/after-commit.sh` läuft nach jedem `git commit` aus Claude Code. Er prüft das Format der Nachricht
-(`Titel (#22)`), baut und testet die betroffenen Teile selbst (Kern: CMake und `ctest`; App: `flutter analyze` und
-`flutter test`; Kern oder Plugin: `flutter build macos --debug` und `flutter build ios --simulator --debug`; Swift:
-`xcodebuild`; der Hook selbst, `app/tool/` oder `tools/git-hooks/`: die Werkzeugtests mit `make test-tools`, #69;
-TypeScript-Teil: `make lint-ts` und `make test-ts`, Rust, `tauri.conf.json` oder Capabilities zusätzlich
-`make test-rust`, #169) und meldet nur Fehler oder geänderte Logik ohne Tests, dann mit Auftrag an
-den `test-agent`. Die volle Ausgabe liegt unter `$TMPDIR/woodshed-hook/`.
-
-Die Tests des Hooks (`app/tool/after_commit_hook_test.dart`, `make test-hook`) legen je Fall ein kleines Git-Repository
-an und ersetzen `cmake`, `ctest`, `flutter`, `make` und `xcodebuild` durch Skripte, die ihre Argumente aufschreiben und auf
-Wunsch fehlschlagen. Geprüft werden Dart-Änderung, C++-Änderung, Logik ohne Test, Fehlschlag, Swift-Änderung, reine
-Dokumente, Format der Nachricht, andere Befehle, `test(auto)`-Commits sowie Änderungen am Hook selbst, unter `app/tool/` und unter `tools/git-hooks/` (#69), dazu TypeScript, Rust und Tauri-Konfiguration (#169/AK7).
-
-## Gefundene Fehler
+### Gefundene Fehler
 
 Mit dieser Strategie gefunden (Datum, was, wo, Test):
 

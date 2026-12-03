@@ -90,7 +90,7 @@ All features in detail (in German): [`docs/FUNKTIONEN.md`](docs/FUNKTIONEN.md).
 
 ## New in 1.0
 
-Version 1.0 is the first stable release of the new app: a Flutter interface on a C++ audio engine that runs natively on the Mac, on Windows and on Linux, and as WebAssembly in the browser. Highlights since the first preview:
+Version 1.0 is the first stable release of the new app: one interface on a C++ audio engine that runs natively on the Mac, on Windows and on Linux, and as WebAssembly in the browser. Highlights since the first preview:
 
 - **Recording in the web app,** with the microphone and the **Armed** switch, on iPhone, iPad, Android and the desktop.
 - **Armed recording while practising,** every take filed by date.
@@ -110,7 +110,7 @@ The full list is in the [release notes](CHANGELOG.en.md).
 | **iPhone, iPad** | [Web app](https://ingen63.github.io/Woodshed-Player/app/), installable to the home screen | Works offline, lock-screen controls, microphone recording |
 | **Android and everything else** | [Web app](https://ingen63.github.io/Woodshed-Player/app/) in the browser | No installation, no account, microphone recording |
 | **Windows** 10 (1803)+ and 11, x64 | Native app | Microphone recording with **Armed**, command line for playback, sync through Google Drive |
-| **Linux**, x64 | Native app with GTK 3 | As on Windows |
+| **Linux**, x64 | Native app with WebKitGTK | As on Windows |
 
 ## Installation
 
@@ -120,12 +120,12 @@ The packages of every version are under [Releases](https://github.com/ingen63/Wo
 | --- | --- |
 | `WoodshedPlayer-<Version>-macos.dmg` | macOS 14 or later, Apple Silicon and Intel (Universal) |
 | `WoodshedPlayer-<Version>-windows.zip` | Windows 10 (version 1803) or later and Windows 11, x64 |
-| `WoodshedPlayer-<Version>-linux.tar.gz` | Linux, x64, with GTK 3 |
+| `WoodshedPlayer-<Version>-linux.tar.gz` | Linux, x64, with WebKitGTK 4.1 |
 | `WoodshedPlayer-<Version>-web.zip` | Web app to host yourself, the same version as <https://ingen63.github.io/Woodshed-Player/app/> |
 
 - **macOS:** Open the `.dmg` and drag *Woodshed Player* into *Applications*. The app is only ad hoc signed and not notarized (there is no Apple Developer account). So the first time, choose **Right-click › Open** in the Finder and *Open* again in the dialog. If macOS only offers «Don't Open» or «Move to Trash», go to *System Settings › Privacy & Security* and click *Open Anyway* next to «Woodshed Player was blocked». After that it starts normally.
 - **Windows:** Unpack the `.zip` into a folder of your choice and start `WoodshedPlayer.exe` in the folder `WoodshedPlayer`. The app is not signed, so the first time Windows SmartScreen shows «Windows protected your PC»: click **More info › Run anyway**. Your library lives in `%LOCALAPPDATA%\WoodshedPlayer`.
-- **Linux:** Unpack it with `tar -xzf WoodshedPlayer-<Version>-linux.tar.gz` and start `WoodshedPlayer/woodshed-player`. It needs GTK 3 and PulseAudio or ALSA from your system (they are not in the package, see `licenses/SYSTEM-LIBRARIES.txt`); on Debian and Ubuntu: `sudo apt install libgtk-3-0 libpulse0`. The sync with Google Drive also needs libsecret (`libsecret-1-0`), which keeps the sign-in in your desktop's keyring. Your library lives in `~/.local/share/WoodshedPlayer`.
+- **Linux:** Unpack it with `tar -xzf WoodshedPlayer-<Version>-linux.tar.gz` and start `WoodshedPlayer/woodshed-player`. It needs WebKitGTK 4.1, GTK 3 and PulseAudio or ALSA from your system (they are not in the package, see `licenses/SYSTEM-LIBRARIES.txt`); on Debian and Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libpulse0`. The sync with Google Drive keeps the sign-in in your desktop's keyring (Secret Service, e.g. GNOME Keyring or KWallet). Your library lives in `~/.local/share/WoodshedPlayer`.
 - **Web app:** Nothing to install, just open <https://ingen63.github.io/Woodshed-Player/app/>. To host it yourself, put the folder from the `.zip` at the root of a web server with HTTPS (or serve it on `localhost`). It only runs at the root (`/`), not in a subfolder.
 
 ## Command line
@@ -157,10 +157,13 @@ Privacy policy: <https://ingen63.github.io/Woodshed-Player/datenschutz.html> · 
 
 ## Under the hood
 
-- **App:** [Flutter](https://flutter.dev) for macOS, Windows, Linux and the web, in [`app/`](app/). iPhone and iPad use the web app.
-- **Audio engine:** C++17 in [`packages/audio-core/`](packages/audio-core/) with a C API, with [miniaudio](https://miniaud.io), [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) and libFLAC. Natively through `dart:ffi`, in the browser as WebAssembly in an AudioWorklet.
-- **Tested hard:** unit and UI tests, sanitizers, coverage limits, mutation testing, and a check that the WASM build behaves exactly like the native one. See [`docs/TESTS.md`](docs/TESTS.md).
-- **Older version:** the original SwiftUI app lives on in [`WoodshedPlayer/`](WoodshedPlayer/).
+- **App:** [Tauri 2](https://tauri.app) with an interface in [Svelte 5](https://svelte.dev) and TypeScript, in [`apps/woodshed/`](apps/woodshed/), with the logic in [`packages/`](packages/); the same interface runs as the web app in the browser. iPhone and iPad use the web app.
+- **Audio engine:** C++17 in [`packages/audio-core/`](packages/audio-core/) with a C API, with [miniaudio](https://miniaud.io), [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) and libFLAC. Natively through a Tauri plugin in Rust ([`packages/tauri-audio/`](packages/tauri-audio/)), in the browser as WebAssembly in an AudioWorklet.
+- **Tested hard:** unit and end-to-end tests, sanitizers, coverage limits, mutation testing, and a check that the WASM build behaves exactly like the native one. See [`docs/TESTS.md`](docs/TESTS.md).
+
+## History
+
+Woodshed Player started as a SwiftUI app for the Mac and iPhone ([`WoodshedPlayer/`](WoodshedPlayer/)). Version 1.0 moved it to Flutter ([`app/`](app/)) on the C++ engine, for all platforms. Since 2026 the app is built with Tauri 2 and TypeScript ([`docs/UMBAUPLAN-TAURI.md`](docs/UMBAUPLAN-TAURI.md)); the engine, the library and the sync stay compatible, so a library carries over unchanged.
 
 ## Contributing
 

@@ -34,7 +34,7 @@ void main() {
     expect(top(de), contains('[English](README.md)'));
   });
 
-  // #160: «Features» and «New in 1.0» for the 1.0 release.
+  // #160: «Features» and «New in 1.0» for the 1.0 release; #178/AK3: «History» for the earlier versions.
   test('#145/AK2 both READMEs have the same sections in the same order', () {
     final english = headings(read(en));
     final german = headings(read(de));
@@ -47,6 +47,7 @@ void main() {
       'Command line',
       'Privacy',
       'Under the hood',
+      'History',
       'Contributing',
       'License',
     ]);
@@ -59,6 +60,7 @@ void main() {
       'Kommandozeile',
       'Datenschutz',
       'Unter der Haube',
+      'Geschichte',
       'Mitarbeit',
       'Lizenz',
     ]);
