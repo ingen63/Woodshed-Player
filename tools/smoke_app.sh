@@ -44,8 +44,12 @@ if [ ! -f "$bin" ]; then
   exit 2
 fi
 log=$(mktemp "${TMPDIR:-/tmp}/wp_smoke.XXXXXX")
-WP_SMOKE=$mode "$bin" >"$log" 2>&1
+# the Tauri app on Windows: a WebView2 folder of its own per run; the WebView2 processes of the run before may still
+# hold the app's folder («The requested resource is in use»)
+webview=$(mktemp -d "${TMPDIR:-/tmp}/wp_smoke_webview2.XXXXXX")
+WEBVIEW2_USER_DATA_FOLDER=$webview WP_SMOKE=$mode "$bin" >"$log" 2>&1
 rc=$?
+rm -rf "$webview" 2>/dev/null
 grep '^smoke:' "$log" || tail -20 "$log"
 ok=$(tr -d '\r' <"$log" | grep -c '^smoke: ok$')
 rm -f "$log"
