@@ -230,3 +230,52 @@ describe('#30, #31 keys of the areas Practice and Metronome', () => {
     expect(calls).toEqual(['bpm 1']);
   });
 });
+
+describe('#148 #115 shortcuts by character or by physical key', () => {
+  it('letters count by the character or by the physical key, whichever matches', () => {
+    const { calls, a } = appSpy();
+    // Dvorak: «k» lies on the key of V; a Cyrillic layout types «л» on the key of K
+    expect(appKey(k('k', { code: 'KeyV', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('K', { code: 'KeyV', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('л', { code: 'KeyK', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('щ', { code: 'KeyO', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('x', { code: 'KeyX', meta: true }), true, false, a)).toBe(false);
+    expect(calls).toEqual(['search', 'search', 'search', 'open']);
+  });
+
+  it('the digits count by the character or by the physical key', () => {
+    const { calls, a } = appSpy();
+    expect(appKey(k('1', { code: 'Numpad1', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('é', { code: 'Digit2', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('"', { code: 'Digit3', meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('4', { code: 'Digit4', meta: true }), true, false, a)).toBe(false);
+    expect(calls).toEqual(['area player', 'area practice', 'area metronome']);
+  });
+
+  it('#148/AK1 ⌘? opens the help by the character «?» or by ⇧ and the key of «/»', () => {
+    const calls: string[] = [];
+    const a = { ...appSpy().a, help: () => calls.push('help') };
+    expect(appKey(k('?', { code: 'Minus', shift: true, meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('/', { code: 'Slash', shift: true, meta: true }), true, false, a)).toBe(true);
+    expect(appKey(k('/', { code: 'Slash', meta: true }), true, false, a)).toBe(false);
+    expect(appKey(k('?', { code: 'Minus', shift: true, meta: true, repeat: true }), true, false, a)).toBe(true);
+    expect(calls).toEqual(['help', 'help']);
+  });
+
+  it('a held «?» opens the shortcuts only once, at the first press', () => {
+    const { calls, a } = appSpy();
+    appKey(k('?', { shift: true, repeat: true }), true, false, a);
+    expect(calls).toEqual([]);
+    appKey(k('?', { shift: true }), true, false, a);
+    expect(calls).toEqual(['shortcuts']);
+  });
+
+  it('a held ⌘← or ⌘→ steps only at the first press', () => {
+    const { calls, p } = playerSpy();
+    playerKey(k('ArrowLeft', { meta: true, repeat: true }), true, p);
+    playerKey(k('ArrowRight', { meta: true, repeat: true }), true, p);
+    expect(calls).toEqual([]);
+    playerKey(k('ArrowLeft', { meta: true }), true, p);
+    expect(calls).toEqual(['previous']);
+  });
+});

@@ -36,7 +36,10 @@ export function searchTracks(lib: Library, query: string): Track[] {
 /** #146/AK2: the contents of folder `id` show: it and every folder above it are open (null: no folder). */
 export function folderShownOpen(lib: Library, id: string | null): boolean {
   const seen = new Set<string>();
+  // Stryker disable next-line LogicalOperator,ConditionalExpression,OptionalChaining: the library keeps no cycle and no
+  // folder ID of a missing folder (canMoveFolder, deleteFolder); `seen` and `?.` only guard against a damaged file
   for (let f = id; f !== null && !seen.has(f); f = lib.folder(f)?.parentId ?? null) {
+    // Stryker disable next-line CallExpression: see above, only a cycle would need it
     seen.add(f);
     if (lib.folderClosed(f)) return false;
   }

@@ -27,7 +27,10 @@ export function accountStatusText(l: Translator, a: CloudAccount): string {
 
 /** Date and time in the language of the UI, as DateFormat.yMd().add_Hm(): «12/3/2026 14:05». */
 export function syncTime(l: Translator, t: Date): string {
+  // Stryker disable next-line ConditionalExpression,StringLiteral: Intl takes «pseudo» as an unknown language and falls
+  // back to the default locale, which is English on the machines of the tests
   const locale = l.locale === 'pseudo' ? 'en' : l.locale;
+  // Stryker disable next-line ObjectLiteral: the default of Intl is the same numeric date; the options say so
   const date = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'numeric', day: 'numeric' }).format(t);
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(t);
   return `${date} ${time}`;

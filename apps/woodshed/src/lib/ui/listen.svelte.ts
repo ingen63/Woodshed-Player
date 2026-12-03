@@ -7,6 +7,8 @@ export interface Listenable {
   removeListener(listener: () => void): void;
 }
 
+// Stryker disable all: $effect runs only in the browser build of Svelte (Vitest resolves the server build, where
+// effects never run); the redraws are checked by the Playwright tests of every view (make test-e2e)
 /** A counter that grows with every notice of `sources` while the component lives. */
 export function listen(...sources: Listenable[]): { readonly version: number } {
   let version = $state(0);

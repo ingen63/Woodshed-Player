@@ -14,6 +14,7 @@ export function timelineWindow(position: number, duration: number, loop: Span | 
   }
   const span = Math.min(duration, 30);
   let a = Math.floor(position / span) * span;
+  // Stryker disable next-line EqualityOperator: at a + span = duration the window stays where it is either way
   if (a + span > duration) a = Math.max(0, duration - span);
   return [a, a + span];
 }

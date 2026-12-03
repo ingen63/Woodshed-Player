@@ -246,3 +246,31 @@ describe('#148 the sections of the help', () => {
     for (const s of helpSections) expect(helpSectionBody(de, s, 'mac')).not.toBe(helpSectionBody(en, s, 'mac'));
   });
 });
+
+describe('#148 the rows of the table in detail', () => {
+  const keysOf = (action: string): readonly ShortcutKey[] => shortcutTable.find((r) => r.action === action)?.keys ?? [];
+
+  it('«?» is found by its character; named keys carry their KeyboardEvent.key', () => {
+    expect(keysOf('help')).toEqual([{ key: '?', command: true, shift: null, alt: false, character: true }]);
+    expect(keysOf('shortcuts')).toEqual([{ key: '?', command: false, shift: null, alt: false, character: true }]);
+    expect(keysOf('practicePlayPause')).toEqual([{ key: ' ', name: 'space', command: false, shift: null, alt: null }]);
+    expect(keysOf('endSelection')).toEqual([{ key: 'Escape', name: 'escape', command: false, shift: null, alt: null }]);
+    expect(keysOf('rangeClick')).toEqual([{ key: '', name: 'click', command: false, shift: true, alt: false }]);
+    expect(shortcutKeyLabel(en, 'mac', keysOf('practicePlayPause')[0] as ShortcutKey)).toBe(en.t('spaceKey'));
+  });
+
+  it('a click without modifiers has no hyphen', () => {
+    const click: ShortcutKey = { key: '', name: 'click', command: false, shift: false, alt: false };
+    expect(shortcutKeyLabel(en, 'mac', click)).toBe(en.t('helpKeyClick'));
+    expect(shortcutKeyLabel(en, 'windows', click)).toBe(en.t('helpKeyClick'));
+  });
+
+  it('every group has its heading', () => {
+    expect(shortcutGroups.map((g) => shortcutGroupLabel(en, g))).toEqual([
+      en.t('helpShortcutsGeneral'),
+      en.t('areaPlayer'),
+      en.t('helpShortcutsPractice'),
+      en.t('library'),
+    ]);
+  });
+});

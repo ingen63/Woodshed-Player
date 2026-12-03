@@ -139,3 +139,40 @@ describe('#147 the switch «Armed»', () => {
     );
   });
 });
+
+describe('#44 #4 recording texts in detail', () => {
+  it('#44/AK1 each code of the core has the text of its own error', () => {
+    const keys = [
+      'recordingErrorInvalidPath',
+      'recordingErrorUnsupported',
+      'recordingErrorTap',
+      'recordingErrorTapFormat',
+      'recordingErrorNoOutput',
+      'recordingErrorAggregate',
+      'recordingErrorOutOfMemory',
+      'recordingErrorFile',
+      'recordingErrorIoProc',
+      'recordingErrorStart',
+      'recordingErrorNoInput',
+      'recordingErrorInvalidArgument',
+      'recordingErrorAccessDenied',
+    ] as const;
+    expect(codes.map((c) => msg(en, c))).toEqual(keys.map((k) => en.t(k)));
+    for (const c of codes) expect(msg(en, -c)).toBe(en.t('recordingErrorUnknown', { code: -c }));
+  });
+
+  it('the silence is that of the source being recorded only while a recording runs and is not reserved', () => {
+    const r = new DemoRecording();
+    r.silent = true;
+    r.source = 'microphone';
+    r.recordingSource = 'system';
+    const mic = en.t('recordingMicrophoneSilentWindows');
+    expect(recordingProblem(en, r, 'windows')).toBe(mic);
+    r.reserved = true;
+    expect(recordingProblem(en, r, 'windows')).toBe(mic);
+    r.phase = 'recording';
+    expect(recordingProblem(en, r, 'windows')).toBe(mic);
+    r.reserved = false;
+    expect(recordingProblem(en, r, 'windows')).toBe(en.t('recordingSilent'));
+  });
+});

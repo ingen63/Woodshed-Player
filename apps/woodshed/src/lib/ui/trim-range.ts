@@ -39,9 +39,11 @@ export function withEnd(r: TrimRange, end: number, duration: number): TrimRange 
 export function typed(r: TrimRange, text: string, which: 'start' | 'end', duration: number): TrimRange {
   const t = parseTime(text);
   const ok =
+    // Stryker disable next-line ConditionalExpression: a null time is refused below in any case
     t !== null &&
     t <= duration &&
     (which === 'start' ? r.end - t >= TRIM_MIN_SECONDS : t - r.start >= TRIM_MIN_SECONDS);
+  // Stryker disable next-line ConditionalExpression: without a time `ok` is false, so `!ok` decides alone
   if (t === null || !ok) return which === 'start' ? { ...r, startInvalid: true } : { ...r, endInvalid: true };
   return which === 'start' ? withStart(r, t) : withEnd(r, t, duration);
 }

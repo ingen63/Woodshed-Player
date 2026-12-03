@@ -4,6 +4,7 @@ import type { PlatformKind } from '@woodshed/ui-kit';
 import { isTouchPlatform } from './ui-platform.ts';
 
 export class KeyboardPresence {
+  // Stryker disable next-line BooleanLiteral: the constructor sets it
   #seen = $state(false);
   readonly #platform: PlatformKind;
 

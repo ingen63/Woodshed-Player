@@ -38,6 +38,7 @@ const sortKeys: readonly PlaylistSortKey[] = ['title', 'artist', 'duration', 'da
 export function folderMenu(d: MenuDeps, ids: readonly string[]): MenuEntry {
   const { c, l } = d;
   const lib = c.library;
+  // Stryker disable next-line OptionalChaining: the menus are opened on tracks of the library
   const folders = new Set(ids.map((id) => lib.track(id)?.folderId ?? null));
   const only = folders.size === 1 ? [...folders][0] : undefined;
   const move = (folderId: string | null) => lib.moveTracks(new Set(ids), folderId);
@@ -257,6 +258,7 @@ export function playlistActions(d: MenuDeps, p: Playlist, count: number, shared:
       children: sortKeys.flatMap((key) =>
         [false, true].map((descending): MenuEntry => ({
           id: `sortBy:${key}:${descending ? 'desc' : 'asc'}`,
+          // Stryker disable next-line StringLiteral: «ascending» is the `other` case of the message, as any other word
           label: l.t('sortPlaylistOption', { key, direction: descending ? 'descending' : 'ascending' }),
           onSelect: () => c.sortPlaylist(p.id, key, { descending }),
         })),

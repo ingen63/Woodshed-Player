@@ -198,3 +198,40 @@ describe('#129/AK2 the width of the sidebar stays within its limits', () => {
     expect(sidebarWidth(sidebarMaxWidth, 1200)).toBe(sidebarMaxWidth);
   });
 });
+
+describe('TrackSelection in detail', () => {
+  it('is empty only without a selected track', () => {
+    const s = new TrackSelection();
+    expect(s.isEmpty).toBe(true);
+    s.toggle('a');
+    expect(s.isEmpty).toBe(false);
+  });
+
+  it('#122/AK1 ⇧-click without an anchor selects only that track and makes it the anchor', () => {
+    const s = new TrackSelection();
+    s.extend('c', order);
+    expect([...s.ids]).toEqual(['c']);
+    expect(s.anchor).toBe('c');
+  });
+
+  it('#122/AK6 clearing a selection outside the selection mode empties it and tells the listeners', () => {
+    const s = new TrackSelection();
+    s.toggle('a');
+    const told = counted(s);
+    s.clear();
+    expect(s.isEmpty).toBe(true);
+    expect(told()).toBe(1);
+    s.clear();
+    expect(told()).toBe(1);
+  });
+});
+
+describe('TrackSelection with a track that is not listed', () => {
+  it('#122/AK1 ⇧-click on a track outside the list selects only it, whatever the anchor', () => {
+    const s = new TrackSelection();
+    s.toggle('a');
+    s.extend('z', order);
+    expect([...s.ids]).toEqual(['a', 'z']);
+    expect(s.anchor).toBe('z');
+  });
+});

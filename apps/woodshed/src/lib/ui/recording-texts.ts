@@ -110,6 +110,7 @@ export function armedProblemMessage(
 
 /** #147/AK10: position of a peak `level` (0–1) on a meter from `minThresholdDb` to 0 dBFS, 0–1. */
 export function meterPosition(level: number): number {
+  // Stryker disable next-line EqualityOperator: a level of 0 gives -Infinity dB below, which is clamped to 0 as well
   if (level <= 0) return 0;
   const db = (20 * Math.log(level)) / Math.LN10;
   return Math.min(Math.max((db - minThresholdDb) / (maxThresholdDb - minThresholdDb), 0), 1);

@@ -27,6 +27,8 @@ export interface AppContext {
   readonly practiceRecording: PracticeRecordingPort | null;
 }
 
+// Stryker disable all: setContext and getContext work only while a component is created; every view reads the
+// context, which the Playwright tests check (make test-e2e)
 const key = Symbol('woodshed');
 
 export function setApp(ctx: AppContext): void {

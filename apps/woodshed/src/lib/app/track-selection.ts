@@ -40,6 +40,7 @@ export class TrackSelection extends ChangeNotifier {
   /** #122/AK1: ⇧-click selects the rows from the anchor to `id` in the list `order`; the tracks chosen before with
    *  ⌘-click stay. Without an anchor (or one no longer listed) it selects `id` only. */
   extend(id: string, order: readonly string[]): void {
+    // Stryker disable next-line ConditionalExpression: no order lists null, so indexOf(null) is -1 as well
     const from = this.#anchor === null ? -1 : order.indexOf(this.#anchor);
     const to = order.indexOf(id);
     if (from < 0 || to < 0) {

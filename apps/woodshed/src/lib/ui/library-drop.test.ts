@@ -10,6 +10,7 @@ import {
   dropOnFolder,
   dropOnPlaceholder,
   dropOnPlaylist,
+  dragging,
   dropOnTrack,
   trackIdsOf,
 } from './library-drop.ts';
@@ -113,5 +114,17 @@ describe('#175 dragging within the library', () => {
     expect(titles(null)).toEqual(['A', 'B', 'D']);
     dropOnPlaceholder(lib, tracks(id('B'), id('A')), { playlistId: p.id });
     expect(list(p.id)).toEqual(['B', 'A']);
+  });
+});
+
+describe('#175 the drag in progress', () => {
+  it('an entry goes onto no folder; the drag in progress is kept until it ends', () => {
+    const entry: DragData = { kind: 'entry', playlistId: 'p', index: 0, trackId: 't' };
+    expect(acceptsOnFolder({} as never, entry, null)).toBe(false);
+    expect(dragging.data).toBeNull();
+    dragging.start(entry);
+    expect(dragging.data).toBe(entry);
+    dragging.end();
+    expect(dragging.data).toBeNull();
   });
 });
