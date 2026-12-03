@@ -1,7 +1,6 @@
 // #176 (M9): the app with its real platform, as createAppController of app/lib/app/platform_web.dart (browser: WASM
 // core in the AudioWorklet, library in the OPFS) and platform_native.dart (Tauri: the native core over the plugin
-// `audio`, library in the app folder). Recording, export, media session, wake lock and the command line join in the
-// later parts of M9.
+// `audio`, library in the app folder). Recording, export and the command line join in the later parts of M9.
 import { WebAudioCore } from '@woodshed/audio-web';
 import {
   BrowserPlatform,
@@ -10,11 +9,15 @@ import {
   tauriIpc,
   TauriFileStore,
   TauriPlatform,
+  WebMediaSession,
+  WebWakeLock,
 } from '@woodshed/platform';
 import { Library } from '@woodshed/storage';
 import { TauriAudioCore, tauriIpc as audioIpc } from '@woodshed/tauri-audio';
 import { AppController } from '../lib/app/app-controller.ts';
 import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
+import { MediaSessionLink } from '../lib/app/media-session-link.ts';
+import { WakeLockLink } from '../lib/app/wake-lock-link.ts';
 import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
 import type { HintPlatform } from '../lib/ui/ui-platform.ts';
 import { buildInfo } from './build-info.ts';
@@ -59,6 +62,12 @@ export async function bootBrowser(): Promise<Booted> {
   });
   const player = new PlayerService(core);
   const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e));
+  // #39/AK2: lock screen and headphone buttons; #109: the screen stays on while a track plays (both live as long as
+  // the page, null where the browser lacks the API)
+  const session = WebMediaSession.create();
+  if (session !== null) new MediaSessionLink(session, controller);
+  const wakeLock = WebWakeLock.create();
+  if (wakeLock !== null) new WakeLockLink(wakeLock, player);
   return { controller, hint: 'browser', cacheControls: true };
 }
 
