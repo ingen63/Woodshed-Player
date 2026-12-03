@@ -30,7 +30,7 @@ set_target_properties(wp_flac_plugin PROPERTIES POSITION_INDEPENDENT_CODE ON
   C_VISIBILITY_PRESET hidden)
 
 set(WP_CORE_SOURCES
-  ${WP_SRC}/player.cpp ${WP_SRC}/player_core.cpp ${WP_SRC}/engine.cpp ${WP_SRC}/metronome.cpp
+  ${WP_SRC}/player.cpp ${WP_SRC}/player_core.cpp ${WP_SRC}/engine.cpp ${WP_SRC}/metronome.cpp ${WP_SRC}/sequencer.cpp
   ${WP_SRC}/waveform.cpp ${WP_SRC}/miniaudio_impl.c ${WP_SRC}/trim.cpp ${WP_SRC}/trim_mp4.cpp
   ${WP_SRC}/trim_api.cpp ${WP_SRC}/flac_writer.cpp ${WP_SRC}/mp3_api_stub.cpp
   ${WP_SRC}/recorder_desktop.cpp ${WP_SRC}/recorder_core.cpp ${WP_SRC}/sound_gate.cpp)
