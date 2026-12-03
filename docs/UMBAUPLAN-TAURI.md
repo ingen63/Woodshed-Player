@@ -315,7 +315,7 @@ Jeder Schritt hat **Eingang** (was vorher erledigt sein muss), **Arbeit**, **Abn
 | M9 Integration | #176 | erledigt | 03.12.2026 |
 | M10 Sync | #177 | erledigt | 03.12.2026 |
 | M11 Release | #178 | erledigt | 03.12.2026 |
-| M12 Umschalten | #179 | offen |  |
+| M12 Umschalten | #179 | umgeschaltet (1.1.0, `flutter-final`); offen: 6 Kriterien von Hand, Messung der fertigen App | 03.12.2026 |
 
 Reihenfolge: M0 → M1 → M2 → (M3, M4, M7) → M5 → M6 → M8 → M9 → M10 → M11 → M12. Immer nur ein Schritt gleichzeitig in
 Arbeit.
