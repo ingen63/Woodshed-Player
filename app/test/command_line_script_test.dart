@@ -15,7 +15,7 @@ void main() {
       final text = script.readAsStringSync();
       expect(text, startsWith('#!/bin/bash'));
       expect(text, contains('/Applications/Woodshed Player.app'));
-      expect(text, contains('Contents/MacOS/Woodshed Player'));
+      expect(text, contains('Contents/MacOS/woodshed-player'));
       expect(text, contains(r'exec -a "$(basename "$0")" "$BIN" "$@"'));
       expect(text, contains('set -- --help'));
       // #145: the feature table moved to docs/FUNKTIONEN.md; both READMEs keep a short section.

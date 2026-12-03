@@ -1,6 +1,7 @@
 {
   "name": "@woodshed/app",
   "private": true,
+  "version": "1.0.1",
   "description": "Woodshed Player on Tauri 2 and Svelte 5 (docs/UMBAUPLAN-TAURI.md)",
   "license": "MIT",
   "type": "module",

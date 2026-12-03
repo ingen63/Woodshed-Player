@@ -9,7 +9,7 @@ Usage (Python standard library only, like site/build_site.py):
                                                 exit 1 if a language lacks the version (names file and language)
   python3 tools/changelog.py title <version>    title of the GitHub release, language-neutral: Woodshed Player 0.9.0
   python3 tools/changelog.py tag <tag>          the version of a release tag (v0.9.0 -> 0.9.0); exit 1 if the tag
-                                                is no version tag or differs from the version in app/pubspec.yaml
+                                                is no version tag or differs from the version of the app (app/pubspec.yaml, apps/woodshed/package.json)
 
 Checks of `check` (the name in brackets appears in each finding):
 - [versions]  every version heading is «## Version X.Y.Z», at most once per file; the translation has the same
@@ -21,6 +21,7 @@ Checks of `check` (the name in brackets appears in each finding):
 """
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -38,6 +39,7 @@ SECTIONS = {
 # Order of the release text: English open first, German folded.
 NOTES_ORDER = [("en", None), ("de", "Deutsch")]
 PUBSPEC = "app/pubspec.yaml"
+PACKAGE_JSON = "apps/woodshed/package.json"
 
 VERSION = r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?"
 VERSION_RE = re.compile(rf"^## Version ({VERSION})$")
@@ -230,16 +232,28 @@ def notes(root, version):
 
 
 def tag_version(root, tag):
-    """The version of release tag [tag]; it must be «vX.Y.Z» and equal the version in app/pubspec.yaml, which
-    the About dialog shows (#139/AK4)."""
+    """The version of release tag [tag]; it must be «vX.Y.Z» and equal the version of the app, which the About dialog
+    shows (#139/AK4): in app/pubspec.yaml (Flutter) and in apps/woodshed/package.json (Tauri, #178), wherever the file
+    exists."""
     m = TAG_RE.match(tag)
     if not m:
         raise ValueError(f"tag {tag!r} is not vX.Y.Z")
-    pubspec = PUBSPEC_RE.search((root / PUBSPEC).read_text(encoding="utf-8"))
-    if not pubspec:
-        raise ValueError(f"{PUBSPEC}: no version")
-    if pubspec.group(1) != m.group(1):
-        raise ValueError(f"tag {tag} differs from version {pubspec.group(1)} in {PUBSPEC}")
+    found = []
+    if (root / PUBSPEC).is_file():
+        pubspec = PUBSPEC_RE.search((root / PUBSPEC).read_text(encoding="utf-8"))
+        if not pubspec:
+            raise ValueError(f"{PUBSPEC}: no version")
+        found.append((PUBSPEC, pubspec.group(1)))
+    if (root / PACKAGE_JSON).is_file():
+        version = json.loads((root / PACKAGE_JSON).read_text(encoding="utf-8")).get("version")
+        if not isinstance(version, str):
+            raise ValueError(f"{PACKAGE_JSON}: no version")
+        found.append((PACKAGE_JSON, version))
+    if not found:
+        raise ValueError(f"no app version ({PUBSPEC}, {PACKAGE_JSON})")
+    for file, version in found:
+        if version != m.group(1):
+            raise ValueError(f"tag {tag} differs from version {version} in {file}")
     return m.group(1)
 
 

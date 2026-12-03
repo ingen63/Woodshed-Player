@@ -1,21 +1,24 @@
 #!/bin/bash
-# #139: installation packages of a release, used by .github/workflows/release.yml and by hand.
+# #139, #178: installation packages of a release, used by .github/workflows/release.yml and by hand. Since #178 (M11)
+# from the Tauri app, as tools/build_tauri.sh puts it together; the file names and formats stay those of the
+# Flutter app (BP13), so the installation guide holds.
 #
 #   tools/package.sh name <platform> <tag>               file name of the package, e.g. WoodshedPlayer-0.9.0-macos.dmg
-#   tools/package.sh macos <tag> <out-dir> [app]         .dmg from the built app (default: release build of
-#                                                       `flutter build macos --release`)
-#   tools/package.sh web <tag> <out-dir> [build-dir]     .zip from the built web app (default: app/build/web)
-#   tools/package.sh windows <tag> <out-dir> [build-dir] .zip from `flutter build windows --release` (#60)
-#   tools/package.sh linux <tag> <out-dir> [bundle]      .tar.gz from `flutter build linux --release` (#60)
+#   tools/package.sh macos <tag> <out-dir> [app]         .dmg from the built app (default: target/package/macos/
+#                                                       Woodshed Player.app of `tools/build_tauri.sh macos`)
+#   tools/package.sh web <tag> <out-dir> [build-dir]     .zip from the built web app (default: apps/woodshed/dist)
+#   tools/package.sh windows <tag> <out-dir> [dir]       .zip from target/package/windows/WoodshedPlayer (#60)
+#   tools/package.sh linux <tag> <out-dir> [dir]         .tar.gz from target/package/linux/WoodshedPlayer (#60)
 #
-# Before packing, the build is checked: the version in the app equals the tag's version and the tag stamped
-# into it is the tag (#139/AK4, «About Woodshed Player»); on macOS every binary is universal (arm64 and
-# x86_64) and the ad hoc signature is valid. Each package carries LICENSE and the licence texts of fonts and
-# core libraries (#139/AK3, #119) in a folder «Licenses» (macOS) or «licenses» (web). The app is not notarised
-# (no Apple developer account); README «Installation» says how to open it the first time.
-# #60: Windows and Linux are x64 only; the package holds the folder «WoodshedPlayer» with the program, the
-# core library, the command line (WoodshedPlayer.com on Windows) and «licenses»; on Linux also
-# licenses/SYSTEM-LIBRARIES.txt (GTK and the audio libraries of the system, LGPL, not in the package).
+# Before packing, the build is checked: the version of the app equals the tag's version and the tag of the build is in
+# the program or the web app (#139/AK4, «About Woodshed Player»); on macOS every binary is universal (arm64 and x86_64)
+# and the ad hoc signature is valid. Each package carries LICENSE and the licence texts of fonts and core libraries
+# (#139/AK3, #119) in a folder «Licenses» (macOS) or «licenses». The app is not notarised (no Apple developer
+# account); README «Installation» says how to open it the first time.
+# #60: Windows and Linux are x64 only; the package holds the folder «WoodshedPlayer» with the program, the library of
+# the core, the command line (WoodshedPlayer.com on Windows; woodshed-player on Linux, which starts the app «woodshed»
+# when called without a command) and «licenses»; on Linux also
+# licenses/SYSTEM-LIBRARIES.txt (WebKitGTK, GTK and the audio libraries of the system, LGPL, not in the package).
 # WP_LAME_REQUIRED=1 (CI) fails the macOS package when the app carries no LAME (MP3 export, #141).
 set -euo pipefail
 
@@ -65,16 +68,19 @@ copy_licenses() {
 }
 
 package_macos() {
-  local tag=$1 out=$2 app=${3:-"$root/app/build/macos/Build/Products/Release/Woodshed Player.app"}
-  local version plist value stage dmg lame=without-lame
+  local tag=$1 out=$2 app=${3:-"$root/target/package/macos/Woodshed Player.app"}
+  local version plist value stage dmg lame=without-lame file archs
   version=$(version_of "$tag")
-  [ -d "$app" ] || die "$app missing, first: cd app && flutter build macos --release"
+  [ -d "$app" ] || die "$app missing, first: tools/build_tauri.sh macos"
   plist="$app/Contents/Info.plist"
   value=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
-  # Flutter keeps only digits and dots in the version of an Apple app: 1.0.0-beta.1 becomes 1.0.0.1
-  [ "$value" = "$(printf %s "$version" | tr -cd '0-9.')" ] || die "macos: app version $value, tag $tag"
-  value=$(/usr/libexec/PlistBuddy -c 'Print :WPGitTag' "$plist" 2>/dev/null || true)
-  [ "$value" = "$tag" ] || die "macos: tag in the app '$value', expected $tag (git describe of the build)"
+  [ "$value" = "$version" ] || [ "$value" = "$(printf %s "$version" | tr -cd '0-9.')" ] ||
+    die "macos: app version $value, tag $tag"
+  [ -f "$app/Contents/MacOS/woodshed" ] || die "macos: the program Contents/MacOS/woodshed is missing"
+  grep -qaF "$tag" "$app/Contents/MacOS/woodshed" || die "macos: tag $tag not in the program (WP_GIT_TAG of the build)"
+  for file in MacOS/woodshed-player Frameworks/libwp_core.dylib; do
+    [ -f "$app/Contents/$file" ] || die "macos: $file missing in the app"
+  done
   # every Mach-O file of the bundle for both architectures
   while IFS= read -r -d '' file; do
     file -b "$file" | grep -q '^Mach-O' || continue
@@ -82,7 +88,7 @@ package_macos() {
     [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || die "macos: not universal ($archs): ${file#"$app"/}"
   done < <(find "$app/Contents" -type f -print0)
   codesign --verify --deep --strict "$app" || die "macos: signature of the app is not valid"
-  if [ -f "$app/Contents/Frameworks/libmp3lame.dylib" ]; then
+  if [ -f "$app/Contents/Resources/lame/libmp3lame.dylib" ]; then
     lame=with-lame
   elif [ "${WP_LAME_REQUIRED:-}" = 1 ]; then
     die "macos: no LAME in the app (tools/build-lame.sh), but WP_LAME_REQUIRED=1"
@@ -101,13 +107,12 @@ package_macos() {
 }
 
 package_web() {
-  local tag=$1 out=$2 build=${3:-"$root/app/build/web"}
+  local tag=$1 out=$2 build=${3:-"$root/apps/woodshed/dist"}
   local version name stage zip
   version=$(version_of "$tag")
-  [ -f "$build/index.html" ] || die "$build/index.html missing, first: cd app && flutter build web --release"
-  # WP_GIT_TAG of the build (--dart-define) ends up as a string in main.dart.js
-  grep -qF "\"$tag\"" "$build/main.dart.js" || die "web: tag $tag not in main.dart.js (--dart-define=WP_GIT_TAG)"
-  grep -qF "\"$version\"" "$build/main.dart.js" || die "web: version $version not in main.dart.js"
+  [ -f "$build/index.html" ] || die "$build/index.html missing, first: tools/build_tauri.sh web"
+  # WP_GIT_TAG of the build (Vite, envPrefix WP_) ends up as a string in the scripts of the page
+  grep -rqE "[\"'\`]${tag//./\\.}[\"'\`]" "$build/assets" --include='*.js' || die "web: tag $tag not in the scripts (WP_GIT_TAG of the build)"
   mkdir -p "$out"
   out="$(cd "$out" && pwd)"
   name="$APP_NAME-$version-web"
@@ -117,19 +122,17 @@ package_web() {
   copy_licenses "$stage/$name/licenses" without-lame
   zip="$out/$(file_name web "$tag")"
   rm -f "$zip"
-  (cd "$stage" && zip -qr -X "$zip" "$name" -x "*.DS_Store" "*/.last_build_id")
+  (cd "$stage" && zip -qr -X "$zip" "$name" -x "*.DS_Store")
   echo "$zip"
 }
 
-# #60: the version (in the Dart code of the app) and the tag (stamped into the program by CMake) of a
-# Windows or Linux build; $1 platform, $2 tag, $3 program, $4 AOT library of the Dart code.
+# #60: the tag of a Windows or Linux build in its program (WP_GIT_TAG, src-tauri/src/main.rs BUILD_TAG); $1 platform,
+# $2 tag, $3 program.
 check_stamps() {
-  local platform=$1 tag=$2 program=$3 aot=$4 version
-  version=$(version_of "$tag")
+  local platform=$1 tag=$2 program=$3
+  version_of "$tag" >/dev/null
   [ -f "$program" ] || die "$platform: $program missing"
-  [ -f "$aot" ] || die "$platform: $aot missing (release build?)"
-  grep -qaF "$tag" "$program" || die "$platform: tag $tag not in $(basename "$program") (git describe of the build)"
-  grep -qaF "$version" "$aot" || die "$platform: version $version not in $(basename "$aot")"
+  grep -qaF "$tag" "$program" || die "$platform: tag $tag not in $(basename "$program") (WP_GIT_TAG of the build)"
 }
 
 # #60: the machine of a PE file (Windows): 8664 for x64.
@@ -140,12 +143,11 @@ pe_machine() {
 }
 
 package_windows() {
-  local tag=$1 out=$2 build=${3:-"$root/app/build/windows/x64/runner/Release"}
-  local version name stage zip file
-  version=$(version_of "$tag")
-  [ -d "$build" ] || die "$build missing, first: cd app && flutter build windows --release"
-  check_stamps windows "$tag" "$build/$APP_NAME.exe" "$build/data/app.so"
-  for file in "$APP_NAME.exe" "$APP_NAME.com" wp_core.dll flutter_windows.dll; do
+  local tag=$1 out=$2 build=${3:-"$root/target/package/windows/WoodshedPlayer"}
+  local name stage zip file
+  [ -d "$build" ] || die "$build missing, first: tools/build_tauri.sh windows"
+  check_stamps windows "$tag" "$build/$APP_NAME.exe"
+  for file in "$APP_NAME.exe" "$APP_NAME.com" wp_core.dll; do
     [ -f "$build/$file" ] || die "windows: $file missing in $build"
     [ "$(pe_machine "$build/$file")" = 8664 ] || die "windows: $file is not x64"
   done
@@ -168,12 +170,11 @@ package_windows() {
 }
 
 package_linux() {
-  local tag=$1 out=$2 bundle=${3:-"$root/app/build/linux/x64/release/bundle"}
-  local version name stage tgz file
-  version=$(version_of "$tag")
-  [ -d "$bundle" ] || die "$bundle missing, first: cd app && flutter build linux --release"
-  check_stamps linux "$tag" "$bundle/woodshed-player" "$bundle/lib/libapp.so"
-  for file in woodshed-player lib/libwp_core.so lib/libflutter_linux_gtk.so; do
+  local tag=$1 out=$2 bundle=${3:-"$root/target/package/linux/WoodshedPlayer"}
+  local name stage tgz file
+  [ -d "$bundle" ] || die "$bundle missing, first: tools/build_tauri.sh linux"
+  check_stamps linux "$tag" "$bundle/woodshed"
+  for file in woodshed-player woodshed lib/libwp_core.so; do
     [ -f "$bundle/$file" ] || die "linux: $file missing in $bundle"
     file -b "$bundle/$file" | grep -q 'ELF 64-bit.*x86-64' || die "linux: $file is not x86-64"
   done
@@ -184,7 +185,7 @@ package_linux() {
   trap 'rm -rf "$stage"' RETURN
   cp -R "$bundle" "$stage/$name"
   copy_licenses "$stage/$name/licenses" without-lame
-  cp "$root/app/linux/SYSTEM-LIBRARIES.txt" "$stage/$name/licenses/SYSTEM-LIBRARIES.txt"
+  cp "$root/apps/woodshed/src-tauri/linux/SYSTEM-LIBRARIES.txt" "$stage/$name/licenses/SYSTEM-LIBRARIES.txt"
   tgz="$out/$(file_name linux "$tag")"
   rm -f "$tgz"
   tar -C "$stage" -czf "$tgz" "$name"

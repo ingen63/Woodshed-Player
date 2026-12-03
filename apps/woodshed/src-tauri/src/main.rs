@@ -16,6 +16,14 @@ mod smoke;
 mod web_auth;
 mod window_frame;
 
+/// #139/AK4 (#178): the tag of the build (WP_GIT_TAG, as the page has it from Vite), kept in the program so that
+/// tools/package.sh can check it; the page shows its own copy.
+#[used]
+static BUILD_TAG: &str = match option_env!("WP_GIT_TAG") {
+    Some(tag) => tag,
+    None => "",
+};
+
 /// Configuration and assets of the app; generated once (the macro embeds symbols that may exist only once).
 fn context() -> tauri::Context<tauri::Wry> {
     tauri::generate_context!()
@@ -131,6 +139,26 @@ mod tests {
         assert!(context.config().app.security.csp.is_some());
     }
 
+    /// #139/AK4 (#178): the version of the app is the one of package.json, the same as the Flutter app's until the
+    /// switch (M12); tools/changelog.py checks it against the tag.
+    #[test]
+    fn version_as_the_flutter_app() {
+        let conf = include_str!("../tauri.conf.json");
+        assert!(conf.contains(r#""version": "../package.json""#));
+        let field = |text: &str, key: &str| {
+            let rest = &text[text.find(key).expect(key) + key.len()..];
+            rest.trim_start_matches([' ', ':', '"'])
+                .split(['"', '+', '\n'])
+                .next()
+                .unwrap()
+                .to_string()
+        };
+        let ours = field(include_str!("../../package.json"), "\"version\"");
+        assert_eq!(ours, field(include_str!("../../../../app/pubspec.yaml"), "\nversion"));
+        assert!(!ours.is_empty());
+        let _ = super::BUILD_TAG;
+    }
+
     /// #6 (#176): the icon of the Flutter app (Waveform Loop, source in app/assets/icons/README.md): the 1024 px image of
     /// its asset catalog, from which the bundle makes its sizes, and the icon of its Windows program.
     #[test]
@@ -145,7 +173,7 @@ mod tests {
             include_bytes!("../../../../app/windows/runner/resources/app_icon.ico").as_slice()
         );
         let conf = include_str!("../tauri.conf.json");
-        assert!(conf.contains(r#""icon": ["icons/icon.png", "icons/icon.ico"]"#));
+        assert!(conf.contains(r#""icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"]"#));
     }
 
     /// #176/AK4 (BP5): the entitlements of the Flutter app, so both run in the same container.

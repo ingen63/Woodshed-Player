@@ -37,7 +37,7 @@ help:
 	@echo "make test           core (ctest), app (flutter test) and the hook tests"
 	@echo "make test-k0        K0 (#52): protocol of test page web/k0 and test program tools/k0"
 	@echo "make test-changelog CHANGELOG.md and CHANGELOG.en.md: same versions, sections and issues (#139)"
-	@echo "make package       release packages of TAG (default: latest tag) from the built apps into local/release (#139)"
+	@echo "make package       release packages of TAG (default: latest tag) of the Tauri app into local/release (#139, #178)"
 	@echo "make clean-tmp      remove what aborted test runs left in the temp directory (unchanged for 60 min)"
 	@echo "make test-wasm      core tests under Node.js (Emscripten)"
 	@echo "make test-core-debug core tests in a Debug build (same cases and tolerances as Release)"
@@ -90,7 +90,9 @@ test-changelog:
 # flutter build web --release with --dart-define=WP_GIT_TAG=$(TAG)); see docs/ENTWICKLUNG.md «Release».
 TAG ?= $(shell git describe --tags --abbrev=0 --match 'v*' 2>/dev/null)
 package:
+	WP_GIT_TAG=$(TAG) tools/build_tauri.sh macos >/dev/null
 	tools/package.sh macos $(TAG) local/release
+	WP_GIT_TAG=$(TAG) tools/build_tauri.sh web >/dev/null
 	tools/package.sh web $(TAG) local/release
 
 # Removes what aborted runs left in $TMPDIR (flutter_tools.* of about 240 MB each, wp_* test

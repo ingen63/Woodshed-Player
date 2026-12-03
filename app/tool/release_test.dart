@@ -1,4 +1,5 @@
-// #139: release workflow, release notes (tools/changelog.py) and packages (tools/package.sh).
+// #139: release workflow, release notes (tools/changelog.py) and packages (tools/package.sh); since #178 (M11) the
+// packages come from the Tauri app (tools/build_tauri.sh).
 // Runs from app/ like the other tool tests. The changelog tests need python3 (#125: WP_PYTHON_REQUIRED),
 // the macOS package tests run on macOS only (clang, codesign, hdiutil).
 import 'dart:io';
@@ -65,11 +66,13 @@ Up front.
 - Window (#130).
 ''';
 
-/// A repository root with both changelogs and app/pubspec.yaml.
+/// A repository root with both changelogs and app/pubspec.yaml; with [tauriVersion] also apps/woodshed/package.json
+/// (#178).
 Directory fixture({
   String? german,
   String? english = en,
   String version = '0.9.0',
+  String? tauriVersion,
 }) {
   final dir = Directory.systemTemp.createTempSync('wp_changelog_');
   addTearDown(() => dir.deleteSync(recursive: true));
@@ -80,6 +83,13 @@ Directory fixture({
   File('${dir.path}/app/pubspec.yaml')
     ..createSync(recursive: true)
     ..writeAsStringSync('name: woodshed_player\nversion: $version+3\n');
+  if (tauriVersion != null) {
+    File('${dir.path}/apps/woodshed/package.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        '{"name": "@woodshed/app", "version": "$tauriVersion"}\n',
+      );
+  }
   return dir;
 }
 
@@ -111,7 +121,7 @@ void main() {
 
     test('builds the macOS .dmg and the web .zip and attaches both', () {
       expect(job(workflow, 'macos'), contains('runs-on: macos-latest'));
-      expect(job(workflow, 'macos'), contains('flutter build macos --release'));
+      expect(job(workflow, 'macos'), contains('tools/build_tauri.sh macos'));
       expect(
         job(workflow, 'macos'),
         contains('tools/package.sh macos "\$TAG" dist'),
@@ -131,39 +141,35 @@ void main() {
     test('#60: builds the Windows .zip and the Linux .tar.gz (x64)', () {
       final windows = job(workflow, 'windows');
       expect(windows, contains('runs-on: windows-latest'));
-      expect(windows, contains('flutter build windows --release'));
+      expect(windows, contains('tools/build_tauri.sh windows'));
       expect(windows, contains('tools/package.sh windows "\$TAG" dist'));
       final linux = job(workflow, 'linux');
       expect(linux, contains('runs-on: ubuntu-latest'));
       expect(linux, contains('libgtk-3-dev'));
-      expect(linux, contains('flutter build linux --release'));
+      expect(linux, contains('libwebkit2gtk-4.1-dev'));
+      expect(linux, contains('tools/build_tauri.sh linux'));
       expect(linux, contains('tools/package.sh linux "\$TAG" dist'));
+      // #178: the tag of the release goes into the program (WP_GIT_TAG, tools/package.sh checks it)
       for (final j in [windows, linux]) {
-        expect(j, contains('fetch-depth: 0'));
+        expect(j, contains(r'WP_GIT_TAG: ${{ needs.notes.outputs.tag }}'));
       }
     });
 
     test('the web app is built like the one on GitHub Pages', () {
       final web = job(workflow, 'web');
-      // same steps as pages.yml: WASM core, its test under Node.js, flutter test, build, offline stamp
+      // same steps as pages.yml: WASM core, its test under Node.js, the tests of the app, the build of Vite (#178;
+      // the page has relative paths, so the same build serves /<repo>/app/ and the root of a web server)
       for (final step in [
         'build_web_core.sh',
         'wp_core_web_test.mjs',
-        'flutter test --reporter failures-only',
-        'dart run tool/stamp_sw.dart build/web',
+        'pnpm exec vitest run --silent',
+        'tools/build_tauri.sh web',
       ]) {
         expect(pages, contains(step));
         expect(web, contains(step));
       }
-      // same build flags, only the base href differs (root of a web server instead of /<repo>/app/)
-      String flags(String text) =>
-          RegExp(r'flutter build web (.*?)--base-href \S+ \\\n\s*(.*)\n')
-              .firstMatch(text)!
-              .groups([1, 2])
-              .join(' ');
-      expect(flags(web), flags(pages));
-      expect(web, contains('--base-href /'));
-      final version = RegExp(r'(FLUTTER_VERSION|EMSDK_VERSION): (\S+)');
+      expect(read('../apps/woodshed/vite.config.ts'), contains("base: './'"));
+      final version = RegExp(r'(EMSDK_VERSION): (\S+)');
       String versions(String text) =>
           version.allMatches(text).map((m) => m[0]).toSet().join(',');
       expect(versions(workflow), versions(pages));
@@ -210,12 +216,14 @@ void main() {
       final dir = Directory.systemTemp.createTempSync('wp_web_build_');
       addTearDown(() => dir.deleteSync(recursive: true));
       File('${dir.path}/index.html').writeAsStringSync('<html></html>');
-      File('${dir.path}/main.dart.js').writeAsStringSync(js);
+      File('${dir.path}/assets/index.js')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(js);
       return dir;
     }
 
     test('#139/AK3 the zip carries the app, LICENSE and the licence texts, without LAME', () {
-      final build = webBuild('var a="v0.9.0",b="0.9.0";');
+      final build = webBuild('var a={WP_GIT_TAG:`v0.9.0`};');
       final out = Directory.systemTemp.createTempSync('wp_release_');
       addTearDown(() => out.deleteSync(recursive: true));
       final result = package(['web', 'v0.9.0', out.path, build.path]);
@@ -232,7 +240,7 @@ void main() {
         files,
         containsAll([
           '$p/index.html',
-          '$p/main.dart.js',
+          '$p/assets/index.js',
           '$p/licenses/LICENSE',
           '$p/licenses/fonts/README.md',
           '$p/licenses/fonts/inter/OFL.txt',
@@ -247,39 +255,35 @@ void main() {
       expect(files.where((f) => f.contains('lame')), isEmpty);
     });
 
-    test(
-      '#139/AK4 refuses a build without the tag or the version of the release',
-      () {
-        final out = Directory.systemTemp.createTempSync('wp_release_');
-        addTearDown(() => out.deleteSync(recursive: true));
-        final noTag = package([
-          'web',
-          'v0.9.0',
-          out.path,
-          webBuild('var b="0.9.0";').path,
-        ]);
-        expect(noTag.exitCode, 1);
-        expect(noTag.stderr, contains('tag v0.9.0 not in main.dart.js'));
-        final oldVersion = package([
-          'web',
-          'v0.9.0',
-          out.path,
-          webBuild('var a="v0.9.0",b="0.8.2";').path,
-        ]);
-        expect(oldVersion.exitCode, 1);
-        expect(
-          oldVersion.stderr,
-          contains('version 0.9.0 not in main.dart.js'),
-        );
-        expect(out.listSync(), isEmpty);
-      },
-    );
+    test('#139/AK4 refuses a build without the tag of the release', () {
+      final out = Directory.systemTemp.createTempSync('wp_release_');
+      addTearDown(() => out.deleteSync(recursive: true));
+      final noTag = package([
+        'web',
+        'v0.9.0',
+        out.path,
+        webBuild('var b="0.9.0";').path,
+      ]);
+      expect(noTag.exitCode, 1);
+      expect(noTag.stderr, contains('tag v0.9.0 not in the scripts'));
+      // #178: another tag, or the tag only as part of a longer one, is not the tag of the release
+      for (final js in [
+        'var a=`v0.8.2`;',
+        'var a=`v0.9.0-beta.1`;',
+        'var a=`v0x9x0`;',
+      ]) {
+        final other = package(['web', 'v0.9.0', out.path, webBuild(js).path]);
+        expect(other.exitCode, 1, reason: js);
+      }
+      expect(out.listSync(), isEmpty);
+    });
 
     test('#139/AK4 the workflow stamps the tag into the web build', () {
       expect(
         job(workflow, 'web'),
-        contains('--dart-define=WP_GIT_TAG="\$TAG"'),
+        contains(r'WP_GIT_TAG: ${{ needs.notes.outputs.tag }}'),
       );
+      expect(read('../tools/build_tauri.sh'), contains('export WP_GIT_TAG='));
     });
   });
 
@@ -295,30 +299,27 @@ void main() {
       return dir;
     }
 
-    test('without the tag in the program or the version in the Dart code', () {
+    test('without the tag in the program', () {
       final out = Directory.systemTemp.createTempSync('wp_release_');
       addTearDown(() => out.deleteSync(recursive: true));
       final noTag = package([
         'linux',
         'v0.9.0',
         out.path,
-        build({'woodshed-player': 'x', 'lib/libapp.so': '0.9.0'}).path,
+        build({'woodshed-player': 'x', 'woodshed': 'x'}).path,
       ]);
       expect(noTag.exitCode, 1);
-      expect(
-        noTag.stderr,
-        contains('linux: tag v0.9.0 not in woodshed-player'),
-      );
-      final oldVersion = package([
+      expect(noTag.stderr, contains('linux: tag v0.9.0 not in woodshed'));
+      final oldTag = package([
         'windows',
         'v0.9.0',
         out.path,
-        build({'WoodshedPlayer.exe': 'v0.9.0', 'data/app.so': '0.8.2'}).path,
+        build({'WoodshedPlayer.exe': 'v0.8.2', 'WoodshedPlayer.com': 'x'}).path,
       ]);
-      expect(oldVersion.exitCode, 1);
+      expect(oldTag.exitCode, 1);
       expect(
-        oldVersion.stderr,
-        contains('windows: version 0.9.0 not in app.so'),
+        oldTag.stderr,
+        contains('windows: tag v0.9.0 not in WoodshedPlayer.exe'),
       );
       expect(out.listSync(), isEmpty);
     });
@@ -331,10 +332,9 @@ void main() {
         'v0.9.0',
         out.path,
         build({
-          'woodshed-player': 'v0.9.0',
-          'lib/libapp.so': '0.9.0',
+          'woodshed-player': 'x',
+          'woodshed': 'v0.9.0',
           'lib/libwp_core.so': 'x',
-          'lib/libflutter_linux_gtk.so': 'x',
         }).path,
       ]);
       expect(result.exitCode, 1);
@@ -343,7 +343,11 @@ void main() {
 
     test('Linux names the system libraries (LGPL, not in the package)', () {
       expect(read('../tools/package.sh'), contains('SYSTEM-LIBRARIES.txt'));
-      final text = read('linux/SYSTEM-LIBRARIES.txt');
+      // #178: the list of the Tauri app (WebKitGTK instead of the GTK embedder of Flutter)
+      final text = read(
+        '../apps/woodshed/src-tauri/linux/SYSTEM-LIBRARIES.txt',
+      );
+      expect(text, contains('WebKitGTK'));
       expect(text, contains('GTK 3'));
       expect(text, contains('Lesser General Public License'));
       expect(text, contains('not part of this package'));
@@ -352,61 +356,70 @@ void main() {
 
   group('#139/AK2 #139/AK3 #139/AK4 macOS package', () {
     late Directory work;
-    late String universal;
-    late String intelOnly;
+    final binaries = <String, String>{};
 
     setUpAll(() {
       if (!Platform.isMacOS) return;
       work = Directory.systemTemp.createTempSync('wp_macos_package_');
-      File('${work.path}/main.c')
-          .writeAsStringSync('int main(void) { return 0; }\n');
-      universal = '${work.path}/bin-universal';
-      intelOnly = '${work.path}/bin-intel';
-      for (final (out, archs) in [
-        (universal, ['-arch', 'arm64', '-arch', 'x86_64']),
-        (intelOnly, ['-arch', 'x86_64']),
-      ]) {
-        final cc = Process.runSync('clang', [
-          ...archs,
-          '${work.path}/main.c',
-          '-o',
-          out,
-        ]);
-        expect(cc.exitCode, 0, reason: '${cc.stderr}');
-      }
     });
     tearDownAll(() {
       if (Platform.isMacOS) work.deleteSync(recursive: true);
     });
 
-    /// A minimal ad hoc signed app: one binary, Info.plist with version and Git tag, maybe LAME.
+    /// A program with the text [tag] in it (#178: the tag of the build, BUILD_TAG of src-tauri/src/main.rs), for
+    /// both architectures or only for Intel.
+    String binary(String tag, {bool intelOnly = false}) =>
+        binaries.putIfAbsent('$tag $intelOnly', () {
+          final name = '${work.path}/bin-${binaries.length}';
+          File('$name.c').writeAsStringSync(
+            '__attribute__((used)) static const char tag[] = "$tag";\n'
+            'int main(void) { return 0; }\n',
+          );
+          final cc = Process.runSync('clang', [
+            if (!intelOnly) ...['-arch', 'arm64'],
+            '-arch',
+            'x86_64',
+            '$name.c',
+            '-o',
+            name,
+          ]);
+          expect(cc.exitCode, 0, reason: '${cc.stderr}');
+          return name;
+        });
+
+    /// A minimal ad hoc signed app as tools/build_tauri.sh puts it together: the program with the tag, the command
+    /// line, the library of the core, Info.plist with the version, maybe LAME.
     String app(
       String name, {
       String version = '0.9.0',
       String tag = 'v0.9.0',
-      String? binary,
+      bool intelOnly = false,
       bool lame = false,
     }) {
       final contents = Directory(
         '${work.path}/$name/Woodshed Player.app/Contents',
       )..createSync(recursive: true);
       Directory('${contents.path}/MacOS').createSync();
-      File(binary ?? universal)
-          .copySync('${contents.path}/MacOS/Woodshed Player');
+      Directory('${contents.path}/Frameworks').createSync();
+      File(binary(tag, intelOnly: intelOnly))
+          .copySync('${contents.path}/MacOS/woodshed');
+      File(binary('cli')).copySync('${contents.path}/MacOS/woodshed-player');
+      File(binary('core'))
+          .copySync('${contents.path}/Frameworks/libwp_core.dylib');
       if (lame) {
-        Directory('${contents.path}/Frameworks').createSync();
-        File(universal)
-            .copySync('${contents.path}/Frameworks/libmp3lame.dylib');
+        Directory('${contents.path}/Resources/lame')
+            .createSync(recursive: true);
+        File(binary('lame'))
+            .copySync('${contents.path}/Resources/lame/libmp3lame.dylib');
       }
       File('${contents.path}/Info.plist')
           .writeAsStringSync('''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>Woodshed Player</string>
+<key>CFBundleExecutable</key><string>woodshed</string>
 <key>CFBundleIdentifier</key><string>test.woodshed.release</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
-<key>WPGitTag</key><string>$tag</string>
 </dict></plist>
 ''');
       final bundle = contents.parent.path;
@@ -460,7 +473,10 @@ void main() {
       expect(
         files.split('\n'),
         containsAll([
-          './Woodshed Player.app/Contents/MacOS/Woodshed Player',
+          './Woodshed Player.app/Contents/MacOS/woodshed',
+          './Woodshed Player.app/Contents/MacOS/woodshed-player',
+          './Woodshed Player.app/Contents/Frameworks/libwp_core.dylib',
+          './Woodshed Player.app/Contents/Resources/lame/libmp3lame.dylib',
           './Applications',
           './Licenses/LICENSE',
           './Licenses/fonts/inter/OFL.txt',
@@ -476,11 +492,11 @@ void main() {
 
     test('refuses an app that is not universal', () {
       if (!Platform.isMacOS) return markTestSkipped('macOS only');
-      final result = pack(app('intel', binary: intelOnly));
+      final result = pack(app('intel', intelOnly: true));
       expect(result.exitCode, 1);
       expect(
         result.stderr,
-        contains('not universal (x86_64): Contents/MacOS/Woodshed Player'),
+        contains('not universal (x86_64): Contents/MacOS/woodshed'),
       );
     });
 
@@ -491,13 +507,13 @@ void main() {
       expect(version.stderr, contains('app version 0.8.2, tag v0.9.0'));
       final tag = pack(app('tag', tag: 'v0.8.2'));
       expect(tag.exitCode, 1);
-      expect(tag.stderr, contains("tag in the app 'v0.8.2', expected v0.9.0"));
+      expect(tag.stderr, contains('tag v0.9.0 not in the program'));
     });
 
     test(
       '#139/AK4 a pre-release: the app carries the version with digits only',
       () {
-        // Flutter turns 1.0.0-beta.1 into 1.0.0.1 in CFBundleShortVersionString
+        // Flutter turned 1.0.0-beta.1 into 1.0.0.1 in CFBundleShortVersionString; both forms are taken
         if (!Platform.isMacOS) return markTestSkipped('macOS only');
         final tag = 'v1.0.0-beta.1';
         final ok = pack(
@@ -538,13 +554,37 @@ void main() {
       expect(job(workflow, 'macos'), contains("WP_LAME_REQUIRED: '1'"));
     });
 
-    test('#139/AK4 the workflow builds with all tags for the stamp', () {
-      // app/tool/stamp_build_info.sh writes `git describe --tags` into the app's Info.plist
-      expect(job(workflow, 'macos'), contains('fetch-depth: 0'));
-      expect(
-        read('tool/stamp_build_info.sh'),
-        contains('git -C "\${SRCROOT}" describe --tags --abbrev=0'),
-      );
+    test(
+      '#139/AK4 the workflow builds with the tag of the release for the stamp',
+      () {
+        // #178: WP_GIT_TAG goes into the page (Vite) and the program (src-tauri/build.rs, main.rs BUILD_TAG)
+        expect(
+          job(workflow, 'macos'),
+          contains(r'WP_GIT_TAG: ${{ needs.notes.outputs.tag }}'),
+        );
+        expect(
+          read('../apps/woodshed/src-tauri/build.rs'),
+          contains('rerun-if-env-changed=WP_GIT_TAG'),
+        );
+        expect(
+          read('../apps/woodshed/src-tauri/src/main.rs'),
+          contains('option_env!("WP_GIT_TAG")'),
+        );
+      },
+    );
+
+    test('#178: a package without the command line or the library of the core is refused', () {
+      if (!Platform.isMacOS) return markTestSkipped('macOS only');
+      for (final file in [
+        'MacOS/woodshed-player',
+        'Frameworks/libwp_core.dylib',
+      ]) {
+        final bundle = app('missing-${file.hashCode}');
+        File('$bundle/Contents/$file').deleteSync();
+        final result = pack(bundle);
+        expect(result.exitCode, 1, reason: file);
+        expect(result.stderr, contains('$file missing in the app'));
+      }
     });
   });
 
@@ -567,6 +607,33 @@ void main() {
       final bad = changelog(['tag', 'release-1'], root: fixture());
       expect(bad.exitCode, 1);
       expect(bad.stderr, contains("tag 'release-1' is not vX.Y.Z"));
+    });
+
+    test('#178: the version of the Tauri app (package.json) must equal the tag as well', () {
+      if (!python()) return;
+      final ok = changelog([
+        'tag',
+        'v0.9.0',
+      ], root: fixture(tauriVersion: '0.9.0'));
+      expect(ok.exitCode, 0, reason: '${ok.stderr}');
+      expect(ok.stdout, '0.9.0\n');
+      final other = changelog([
+        'tag',
+        'v0.9.0',
+      ], root: fixture(tauriVersion: '0.9.1'));
+      expect(other.exitCode, 1);
+      expect(
+        other.stderr,
+        contains(
+          'tag v0.9.0 differs from version 0.9.1 in apps/woodshed/package.json',
+        ),
+      );
+      // the real repository: both apps have the same version
+      final real = changelog([
+        'tag',
+        'v${read('../apps/woodshed/package.json').split('"version": "')[1].split('"')[0]}',
+      ]);
+      expect(real.exitCode, 0, reason: '${real.stderr}');
     });
 
     test('the workflow checks it before any package', () {
@@ -872,8 +939,15 @@ void main() {
       () {
         final release = job(workflow, 'release');
         expect(release, contains('needs: [notes, macos, web, windows, linux]'));
-        // no `if:` on the job, which would let it run after a failure (always(), failure(), !cancelled())
-        expect(release, isNot(contains('    if:')));
+        // #178: its only `if:` leaves out a probe; no status function (always(), failure(), !cancelled()) that would
+        // let it run after a failure: without one GitHub adds success()
+        expect(
+          RegExp(
+            r'^    if: (.*)$',
+            multiLine: true,
+          ).allMatches(release).map((m) => m[1]),
+          [r'${{ !inputs.probe }}'],
+        );
       },
     );
 
@@ -994,17 +1068,23 @@ void main() {
               r'WP_GOOGLE_DESKTOP_SECRET: ${{ secrets.WP_GOOGLE_DESKTOP_SECRET }}',
             ),
           );
-          expect(
-            build,
-            contains(
-              'flutter build $platform --release '
-              r'--dart-define=WP_GOOGLE_DESKTOP_SECRET="$WP_GOOGLE_DESKTOP_SECRET"',
-            ),
-          );
+          // #178: Vite takes it from the environment into the build of tools/build_tauri.sh
+          expect(build, contains('tools/build_tauri.sh $platform'));
           expect(build, isNot(contains(r'echo "$WP_GOOGLE_DESKTOP_SECRET')));
         },
       );
     }
+
+    test('#178: the web app never gets the secret', () {
+      final script = read('../tools/build_tauri.sh');
+      final web = script.substring(script.indexOf('build_web() {'));
+      expect(web, contains('unset WP_GOOGLE_DESKTOP_SECRET'));
+      expect(job(workflow, 'web'), isNot(contains('WP_GOOGLE_DESKTOP_SECRET')));
+      expect(
+        read('../apps/woodshed/vite.config.ts'),
+        contains("envPrefix: ['VITE_', 'WP_']"),
+      );
+    });
 
     test('#164/AK2: no Google client secret in the repository', () {
       final files = Process.runSync(
@@ -1030,6 +1110,28 @@ void main() {
       final docs = File('../docs/ENTWICKLUNG.md').readAsStringSync();
       expect(docs, contains('WP_GOOGLE_DESKTOP_SECRET'));
       expect(docs, contains('Secrets and variables'));
+    });
+  });
+
+  group('#178/AK2 a probe builds every package and publishes nothing', () {
+    test('by hand with «probe», the version of the app as tag, the commit of the run', () {
+      expect(workflow, contains('      probe:\n'));
+      expect(workflow, contains('type: boolean'));
+      expect(
+        workflow,
+        contains(
+          "TAG=\"v\$(node -p \"require('./apps/woodshed/package.json').version\")\"",
+        ),
+      );
+      expect(workflow, contains('inputs.probe && github.sha'));
+      for (final name in ['macos', 'web', 'windows', 'linux']) {
+        final j = job(workflow, name);
+        expect(j, contains(r'ref: ${{ env.REF }}'), reason: name);
+        expect(j, contains('actions/upload-artifact@'), reason: name);
+      }
+      // the draft is the only job that writes; a probe ends before it
+      expect(job(workflow, 'release'), contains(r'if: ${{ !inputs.probe }}'));
+      expect(RegExp('contents: write').allMatches(workflow), hasLength(1));
     });
   });
 }

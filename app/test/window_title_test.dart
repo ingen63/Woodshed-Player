@@ -154,16 +154,29 @@ void main() {
         });
       }
 
-      for (final wf in ['pages.yml', 'release.yml']) {
-        test('web build of $wf passes the commit', () {
-          expect(
-            read('../.github/workflows/$wf'),
-            contains(
-              '--dart-define=WP_GIT_COMMIT="\$(git rev-parse --short HEAD)"',
-            ),
-          );
-        });
-      }
+      // the Flutter web app of older tags on Pages
+      test('web build of pages.yml passes the commit', () {
+        expect(
+          read('../.github/workflows/pages.yml'),
+          contains(
+            '--dart-define=WP_GIT_COMMIT="\$(git rev-parse --short HEAD)"',
+          ),
+        );
+      });
+
+      // #178: the packages of release.yml and the new web app on Pages come from tools/build_tauri.sh
+      test('web build of release.yml passes the commit', () {
+        expect(
+          read('../.github/workflows/release.yml'),
+          contains('tools/build_tauri.sh web'),
+        );
+        expect(
+          read('../tools/build_tauri.sh'),
+          contains(
+            'export WP_GIT_COMMIT="\${WP_GIT_COMMIT:-\$(git rev-parse --short HEAD)}"',
+          ),
+        );
+      });
     });
   });
 }

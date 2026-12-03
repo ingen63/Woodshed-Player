@@ -22,22 +22,30 @@ const NOT_A_COMMAND: c_int = -1;
 /// `WP_CLI_EXIT_UNREACHABLE` of wp_cli.h.
 const EXIT_UNREACHABLE: i32 = 3;
 
-/// Names of the program of the app beside this one: in the bundle of macOS, then in the build folder of Cargo.
-const APP_PROGRAMS: [&str; 2] = ["Woodshed Player", "woodshed"];
+/// Names of the program of the app beside this one: in the bundle of macOS, in the packages of Windows and Linux
+/// (tools/build_tauri.sh, #178), then in the build folder of Cargo.
+const APP_PROGRAMS: [&str; 4] = ["Woodshed Player", "WoodshedPlayer", "woodshed-player", "woodshed"];
 
 /// The program of the app in `dir`, if there is one.
+#[cfg(test)]
 fn app_program(dir: &Path) -> Option<PathBuf> {
+    app_beside(dir, Path::new(""))
+}
+
+/// The program of the app in `dir` other than `me` (in the package of Linux this program is `woodshed-player`, as the
+/// program of the Flutter app, and the app `woodshed`; it never starts itself).
+fn app_beside(dir: &Path, me: &Path) -> Option<PathBuf> {
     APP_PROGRAMS
         .iter()
         .map(|n| dir.join(format!("{n}{}", std::env::consts::EXE_SUFFIX)))
-        .find(|p| p.is_file())
+        .find(|p| p.is_file() && p != me)
 }
 
 /// Starts the app in the background, detached from the terminal; the command waits for its socket.
 extern "C" fn launch_app() {
     let Some(app) = std::env::current_exe()
         .ok()
-        .and_then(|e| e.parent().and_then(app_program))
+        .and_then(|e| e.parent().and_then(|dir| app_beside(dir, &e)))
     else {
         eprintln!("Woodshed Player could not be started: the app is not next to this program.");
         return;
@@ -113,6 +121,25 @@ mod tests {
         let bundled = dir.join(format!("Woodshed Player{}", std::env::consts::EXE_SUFFIX));
         std::fs::write(&bundled, b"").unwrap();
         assert_eq!(app_program(&dir), Some(bundled));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// #178: the names of the packages of Windows and Linux; the command line never finds itself.
+    #[test]
+    fn finds_the_app_of_the_packages_but_not_itself() {
+        let dir = std::env::temp_dir().join(format!("wp-cli-pkg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Linux: this program is woodshed-player, the app woodshed
+        let me = dir.join(format!("woodshed-player{}", std::env::consts::EXE_SUFFIX));
+        std::fs::write(&me, b"").unwrap();
+        assert_eq!(app_beside(&dir, &me), None);
+        let linux = dir.join(format!("woodshed{}", std::env::consts::EXE_SUFFIX));
+        std::fs::write(&linux, b"").unwrap();
+        assert_eq!(app_beside(&dir, &me), Some(linux));
+        // Windows: WoodshedPlayer.com beside WoodshedPlayer.exe
+        let windows = dir.join(format!("WoodshedPlayer{}", std::env::consts::EXE_SUFFIX));
+        std::fs::write(&windows, b"").unwrap();
+        assert_eq!(app_beside(&dir, &me), Some(windows));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
