@@ -108,10 +108,16 @@ export interface RecordingTest {
 
 /** A loaded test app whose recordings go to «rec»; the clock stands at `now`. */
 export async function recordingTest(
-  o: { rec?: FakeRecorder; now?: () => Date; options?: Partial<RecordingControllerOptions> } = {},
+  o: {
+    rec?: FakeRecorder;
+    now?: () => Date;
+    options?: Partial<RecordingControllerOptions>;
+    /** The length the library finds in a recording (default as loadedApp). */
+    duration?: number;
+  } = {},
 ): Promise<RecordingTest> {
   sources.clear();
-  const app = await loadedApp();
+  const app = await loadedApp(o.duration === undefined ? {} : { duration: o.duration });
   app.files.recordings = 'rec';
   const rec = o.rec ?? new FakeRecorder();
   const timers: FakeTimer[] = [];

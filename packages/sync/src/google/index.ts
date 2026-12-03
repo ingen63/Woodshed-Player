@@ -6,3 +6,4 @@ export * from './google-auth-desktop.ts';
 export * from './google-auth-web.ts';
 export * from './google-drive-provider.ts';
 export * from './google-sync.ts';
+export * from './google-smoke.ts';

@@ -13,6 +13,7 @@
     "apps/woodshed/src/boot/isolation.ts",
     "!**/*.test.ts",
     "!packages/*/src/testing/**",
+    "!packages/*/src/**/testing/**",
     "!packages/*/src/generated/**",
     "!apps/woodshed/src/lib/**/testing/**"
   ],

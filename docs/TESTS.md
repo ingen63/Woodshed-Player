@@ -97,7 +97,7 @@ Für die App (#169): Node.js 26 (`.nvmrc`), pnpm 12.25.1 (`packageManager` in `p
 `brew install pnpm`) und Rust 1.99.1 (`rust-toolchain.toml`, rustup installiert sie selbst). In CI laufen die
 TypeScript- und Rust-Ziele im eigenen Job `ts`; im Job `checks` sind `LINT_TS` und `FORMAT_CHECK_TS`
 leer, `make lint` und `make format-check` lassen sie dort aus. Der nächtliche Job `tauri` baut die App für macOS, Windows und
-Linux und prüft, dass sie startet und 15 s läuft.
+Linux, prüft, dass sie startet und 15 s läuft, und führt ihre Rauchtests aus (siehe «Oberfläche der App»).
 
 **Architekturregeln** (`docs/UMBAUPLAN-TAURI.md`, Abschnitt 3, #169/AK5): R-A1 (Fachlogik ohne Tauri und Browser),
 R-A2 (nur `audio-web` und `tauri-audio` sprechen den Kern an) und R-A4 (keine Oberflächentexte im Code, eigene Regel
@@ -570,8 +570,16 @@ sie neu schreibt (#53).
 **Oberfläche der App** (#175, `make test-e2e`): Playwright gegen den Browser-Build der App (`apps/woodshed/e2e/`):
 Rauchtest (Start, Import einer erzeugten Datei, Play/Pause, Loop, Tempo), Tastenkürzel, Pseudo-Sprache ohne
 abgeschnittene Texte in drei Breiten, Sprache des Dokuments, Isolation (COOP/COEP) und Parität der Ansichten. Die
-gebaute Desktop-App prüft `tools/smoke_app.sh target/release/woodshed` (`WP_SMOKE=1`: erzeugte Testdatei offline
-abspielen, Ende mit Code 0); nächtlich baut und startet der Job `tauri` sie auf macOS, Windows und Linux.
+gebaute Desktop-App prüft `tools/smoke_app.sh target/release/woodshed [Modus]` (Ende mit Code 0 und «smoke: ok»):
+`1` spielt eine erzeugte Testdatei offline ab; unter Windows und Linux zusätzlich (#179, wie bei der Vorgängerversion)
+`google` (#161: Anmeldung bei einem nachgebildeten Google ohne Netz, die Weiterleitung über den echten Empfänger auf
+`127.0.0.1`, Token in der Anmeldeinformationsverwaltung bzw. im Secret Service, beim Abmelden entfernt und widerrufen),
+`record` (#162: künstlicher Eingang des Kerns statt Mikrofon, eine Aufnahme, «Scharf» mit drei Spielphasen, verweigertes
+Mikrofon, jede Aufnahme FLAC mit 24 Bit) und `drop` (#163: ein Ablegen über das Fensterereignis und die Ereignisse von
+Tauri auf eine Playlist; Laufwerk, UNC-Pfad, Umlaute, `#` und `%` kommen an, andere Dateien bleiben draussen; ein echtes
+Ziehen aus Explorer oder Dateimanager bleibt ungeprüft). Die Abläufe stehen in `apps/woodshed/src/lib/app/smoke.ts`,
+`recording-smoke.ts`, `drop-smoke.ts` und `packages/sync/src/google/google-smoke.ts`, ihre Dateien in
+`src-tauri/src/smoke.rs`. Nächtlich baut der Job `tauri` die App auf macOS, Windows und Linux und führt sie aus.
 
 **Workflow** `.github/workflows/test-quality.yml`:
 

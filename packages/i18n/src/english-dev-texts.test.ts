@@ -50,6 +50,14 @@ const allowed = new Set<string>([
   // Test data of Rust unit tests (#[cfg(test)]): names and tokens with any characters.
   'apps/woodshed/src-tauri/src/platform.rs: "ä.json"',
   'apps/woodshed/src-tauri/src/secrets.rs: "1//test-refresh-token-äöü"',
+  // #163/AK2 (#179): names with umlauts in the smoke test of dropping files, as app/lib/app/drop_smoke.dart
+  "apps/woodshed/src/lib/app/drop-smoke.ts: 'Ärger öü ß'",
+  "apps/woodshed/src/lib/app/drop-smoke.ts: 'Zweite Datei Ä'",
+  'apps/woodshed/src-tauri/src/smoke.rs: "Ärger öü ß"',
+  'apps/woodshed/src-tauri/src/smoke.rs: "Zweite Datei Ä"',
+  'apps/woodshed/src-tauri/src/smoke.rs: "Übungen Café #1 50% v1.2"',
+  'apps/woodshed/src-tauri/src/smoke.rs: "Ärger öü ß.wav"',
+  'apps/woodshed/src-tauri/src/smoke.rs: "Zweite Datei Ä.WAV"',
 ]);
 
 const roots = ['packages', 'apps/woodshed', 'tools'];

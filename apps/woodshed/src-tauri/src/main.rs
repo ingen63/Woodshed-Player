@@ -119,15 +119,20 @@ fn main() {
             loopback::loopback_respond,
             loopback::loopback_close,
             smoke::smoke_file,
+            smoke::smoke_drop,
+            smoke::smoke_get,
             smoke::smoke_done,
         ])
         .build(context())
         .expect("Tauri could not start the app")
-        .run(|app, event| {
-            if let tauri::RunEvent::Exit = event {
-                window_frame::save_main(app);
-            }
-        });
+        .run(on_run_event);
+}
+
+/// #130: the frame of the main window is written when the app ends.
+fn on_run_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
+    if let tauri::RunEvent::Exit = event {
+        window_frame::save_main(app);
+    }
 }
 
 #[cfg(test)]

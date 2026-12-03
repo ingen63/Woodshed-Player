@@ -30,9 +30,12 @@ import { CommandServer } from '../lib/app/command-server.ts';
 import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
 import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
 import { ArtworkUrls, nameInFolder } from '../lib/ui/artwork-urls.svelte.ts';
+import { parseDropTarget } from '../lib/ui/drop-hit.ts';
 import { MediaSessionLink } from '../lib/app/media-session-link.ts';
 import { Mp3Exporter } from '../lib/app/mp3-exporter.ts';
 import type { Recordings } from '../lib/app/recordings.ts';
+import { smokeDrop } from '../lib/app/drop-smoke.ts';
+import { RecInput, smokeRecording } from '../lib/app/recording-smoke.ts';
 import { smokeRun } from '../lib/app/smoke.ts';
 import { createWebRecording } from '../lib/app/web-recording.ts';
 import { WakeLockLink } from '../lib/app/wake-lock-link.ts';
@@ -186,17 +189,80 @@ async function desktopCloud(o: {
   });
 }
 
+/** What the app learns of its smoke test (smoke_file, src-tauri/src/smoke.rs). */
+interface SmokeRun {
+  readonly mode: string;
+  readonly wav: string | null;
+  readonly dropped: readonly string[];
+}
+
+/** #13/AK5, #179: the flow of the smoke test's mode on the started app; null when every step worked. */
+async function smokeFlow(
+  run: SmokeRun,
+  o: {
+    controller: AppController;
+    ipc: ReturnType<typeof tauriIpc>;
+    audio: ReturnType<typeof audioIpc>;
+    recording: Recordings['recording'];
+    practiceRecording: Recordings['practiceRecording'];
+  },
+): Promise<string | null> {
+  switch (run.mode) {
+    case '1':
+      return smokeRun(o.controller, run.wav ?? '');
+    case 'record': {
+      if (o.recording === null || o.practiceRecording === null) return 'no recording with the artificial input';
+      return smokeRecording(o.controller, {
+        recording: o.recording,
+        practice: o.practiceRecording,
+        setInput: (input) =>
+          o.audio.invoke('rec_set_input', { input }).then(
+            () => true,
+            () => false,
+          ),
+        l: translator('en'),
+      });
+    }
+    case 'drop':
+      return smokeDrop(o.controller, {
+        files: run.dropped,
+        find: (target) => {
+          const want = JSON.stringify(target);
+          for (const el of document.querySelectorAll('[data-drop]')) {
+            if (JSON.stringify(parseDropTarget(el.getAttribute('data-drop'))) !== want) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          }
+          return null;
+        },
+        drop: async (paths, at) => {
+          await o.ipc.invoke('smoke_drop', { paths, x: at.x, y: at.y });
+        },
+      });
+    case 'google': {
+      const g = await import('@woodshed/sync/google');
+      return g.smokeGoogleSignIn(
+        new TauriSecretStore(o.ipc),
+        new TauriLoopbackReceiver(o.ipc),
+        async (url) => (await o.ipc.invoke('smoke_get', { url })) as number,
+      );
+    }
+    default:
+      return `mode ${run.mode} is not in the Tauri app`;
+  }
+}
+
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
 export async function bootTauri(): Promise<Booted> {
   const ipc = tauriIpc();
   const listen = tauriListen();
   const mac = navigator.userAgent.includes('Mac');
   const files = new TauriPlatform(ipc, buildInfo(), { mac, listen, pixelRatio: () => devicePixelRatio });
-  // #13/AK5: WP_SMOKE (tools/smoke_app.sh): the app on a temporary library with a sine file of its own
-  let smoke: string | null = null;
+  // #13/AK5, #179: WP_SMOKE (tools/smoke_app.sh): the app on a temporary library with the files of the mode
+  let smoke: SmokeRun | null = null;
   let smokeFailure: string | null = null;
   try {
-    smoke = (await ipc.invoke('smoke_file')) as string | null;
+    smoke = (await ipc.invoke('smoke_file')) as SmokeRun | null;
   } catch (e) {
     smokeFailure = String(e);
   }
@@ -229,6 +295,9 @@ export async function bootTauri(): Promise<Booted> {
     cloud,
     exporter,
   );
+  // #162 (#179): the smoke test of the recording reads the core's artificial input; set before the recorder asks for
+  // its sources (a runner has no microphone)
+  if (smoke?.mode === 'record') await audio.invoke('rec_set_input', { input: RecInput.silence }).catch(() => undefined);
   // #4, #113, #162: the native recorder; recordings outside the library folder (macOS) through the app
   const { recording, practiceRecording } = await createDesktopRecording({
     app: controller,
@@ -243,9 +312,16 @@ export async function bootTauri(): Promise<Booted> {
     },
   });
   if (smoke !== null || smokeFailure !== null) {
-    const failure =
-      smokeFailure ?? (await smokeRun(controller, smoke as string).catch((e: unknown) => `exception: ${String(e)}`));
-    void ipc.invoke('smoke_done', { failure: failure ?? '' });
+    const run = smoke;
+    const flow = (): Promise<string | null> =>
+      run === null
+        ? Promise.resolve(smokeFailure)
+        : smokeFlow(run, { controller, ipc, audio, recording, practiceRecording });
+    // the drop needs the page shown: its flow runs after the start
+    const done = flow()
+      .catch((e: unknown) => `exception: ${String(e)}`)
+      .then((failure) => ipc.invoke('smoke_done', { failure: failure ?? '' }));
+    if (run?.mode !== 'drop') await done;
   } else {
     // #140: the command line (macOS, Linux; Windows and Linux only play, as the Flutter app); texts of a recording in
     // the language of the system

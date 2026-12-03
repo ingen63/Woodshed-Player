@@ -22,6 +22,10 @@
 # (CF_HDROP) or the file manager (text/uri-list) on a playlist: audio files with drive letter, UNC
 # path and umlauts (Windows) or escapes in the URI (Linux) land there, other files stay out. For
 # Windows and Linux; a real drag from Explorer or a file manager is not part of it.
+# #179: the Tauri app (target/release/woodshed, woodshed.exe) has the same modes: its flows in
+# apps/woodshed/src/lib/app/smoke.ts, recording-smoke.ts, drop-smoke.ts and
+# packages/sync/src/google/google-smoke.ts, the files of the mode from src-tauri/src/smoke.rs; its drop goes
+# through the window's drop handling of Tauri, its Google sign-in through the real receiver on 127.0.0.1.
 # Usage: tools/smoke_app.sh [app [mode]]
 set -u
 cd "$(dirname "$0")/.." || exit 2
