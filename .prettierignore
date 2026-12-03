@@ -9,6 +9,8 @@
 !/tools/
 !/tools/eslint/**
 !/tools/arb-to-json.ts
+!/tools/qa/
+!/tools/qa/**
 !/eslint.config.js
 !/package.json
 !/pnpm-workspace.yaml

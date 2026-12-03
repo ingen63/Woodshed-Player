@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Git hook before every `git push` (#8): a hard local check.
-# 1. `make coverage-run`: all tests (ctest of the core with llvm-cov, flutter test --coverage of
-#    the app, the tests of the tools) with coverage data.
-# 2. `dart app/tool/coverage_check.dart`: every part reaches the minimum in tools/coverage-min
-#    (C++ core and Dart logic, each on its own).
+# 1. `make coverage-run`: all tests (ctest of the core with llvm-cov, the TypeScript and Rust tests of the app,
+#    the tests of the tools) with coverage data of the core.
+# 2. `node tools/qa/coverage-check.ts`: the C++ core reaches the minimum in tools/coverage-min.
+# Since #189 neither step needs Flutter or Dart.
 # If a test fails or a part is below the minimum, the push is aborted and the reason is named.
 # Installation (once per clone): git config core.hooksPath tools/git-hooks
 # Skip in an emergency: git push --no-verify
@@ -26,7 +26,7 @@ if [ -z "$min" ]; then
   exit 1
 fi
 
-# what aborted test runs left in $TMPDIR (flutter_tools.*, wp_*)
+# what aborted test runs left in $TMPDIR (wp_*, flutter_tools.* of older runs)
 [ -x tools/clean-tmp.sh ] && tools/clean-tmp.sh || true
 
 log="${TMPDIR:-/tmp}/woodshed-pre-push.log"
@@ -39,7 +39,7 @@ if ! make coverage-run >"$log" 2>&1; then
 fi
 
 echo "pre-push: checking coverage per part (minimum $min %)"
-dart app/tool/coverage_check.dart --root "$root"
+node tools/qa/coverage-check.ts --root "$root"
 status=$?
 if [ "$status" -eq 1 ]; then
   echo ""

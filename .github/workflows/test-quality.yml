@@ -128,6 +128,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # coverage-diff compares with the commit before the push
+      - uses: actions/setup-node@v7  # #189: the tool tests and coverage tools in tools/qa/ (TypeScript)
+        with:
+          node-version-file: .nvmrc
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -175,7 +178,7 @@ jobs:
         run: |
           set -o pipefail
           make coverage-run
-          dart app/tool/coverage_check.dart | tee coverage-check.txt
+          node tools/qa/coverage-check.ts | tee coverage-check.txt
       - name: coverage-diff (#8/AK3, a hint)
         if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
         env:
@@ -183,7 +186,7 @@ jobs:
         run: |
           base="$BEFORE"
           if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
-          dart app/tool/coverage_diff.dart --base "$base" | tee coverage-diff.txt || true
+          node tools/qa/coverage-diff.ts --base "$base" | tee coverage-diff.txt || true
       - name: Overview page (#12)
         id: report
         if: ${{ !cancelled() }}

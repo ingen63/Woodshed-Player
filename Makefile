@@ -136,13 +136,14 @@ test-app:
 
 # Tests of the tools in staged git repositories with fake tools: the hook after a commit (#7/AK7),
 # coverage check and diff, pre-push hook (#8/AK6)
-TOOL_TESTS = tool/after_commit_hook_test.dart tool/coverage_test.dart tool/pre_push_hook_test.dart \
-             tool/network_free_test.dart tool/mutants_test.dart tool/report/report_test.dart \
-             tool/web_start_check_test.dart tool/clean_tmp_test.dart tool/slow_tests_test.dart \
-             tool/release_test.dart
+TOOL_TESTS = tool/network_free_test.dart tool/mutants_test.dart tool/report/report_test.dart \
+             tool/web_start_check_test.dart tool/slow_tests_test.dart tool/release_test.dart
+# #189: the tool tests in TypeScript (Node.js test runner, no package): tools/qa/*.test.ts
+TOOL_TESTS_TS = 'tools/qa/**/*.test.ts'
 test-tools:
 	@$(QA_DIRS)
 	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
+	node --test --test-reporter=dot $(TOOL_TESTS_TS)
 	@$(MAKE) -s dev-agents-config
 	python3 -m unittest -q tools/test_migration_parity.py
 	python3 -m unittest -q tools/test_architecture_check.py
@@ -246,7 +247,7 @@ lint-workflows:
 
 # ---- Coverage (#8), strategy in docs/TESTS.md ----
 coverage: coverage-run
-	dart app/tool/coverage_check.dart
+	node tools/qa/coverage-check.ts
 
 # All tests with coverage data: app/coverage/lcov.info and packages/audio-core/build-cov/lcov.info.
 coverage-run: coverage-core coverage-app
@@ -269,10 +270,11 @@ coverage-app:
 	@$(QA_DIRS)
 	cd app && flutter test --coverage --reporter failures-only $(call FLUTTER_JSON,app)
 	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
+	node --test --test-reporter=dot $(TOOL_TESTS_TS)
 
 # #8/AK3: a hint, not a gate
 coverage-diff: coverage-run
-	dart app/tool/coverage_diff.dart --base $(BASE)
+	node tools/qa/coverage-diff.ts --base $(BASE)
 
 # ---- Sanitizers (#57), docs/TESTS.md ----
 # Separate Debug builds, packages/audio-core/build stays untouched. WP_SANITIZE instruments every target (also
