@@ -3,6 +3,8 @@
 //! A refused microphone records silence on macOS without any error of the core, so the app asks first. Calls
 //! AVCaptureDevice through the Objective-C runtime of the system (no extra crate). Windows and Linux: the core reports a
 //! refused device itself (#162).
+// Status and access serve macOS only; their tests run everywhere.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 /// Authorization of AVCaptureDevice (AVAuthorizationStatus).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

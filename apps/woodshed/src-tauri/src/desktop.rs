@@ -28,7 +28,8 @@ pub enum Entry {
 }
 
 /// The items that send an action of AppKit along the responder chain, as the provided items of the Flutter app
-/// (Delete, Start Speaking, Stop Speaking): key and selector.
+/// (Delete, Start Speaking, Stop Speaking): key and selector. Sent on macOS only (the menu bar exists only there).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const NATIVE_ACTIONS: [(&str, &str); 3] = [
     ("delete", "delete:"),
     ("startSpeaking", "startSpeaking:"),
@@ -142,6 +143,7 @@ fn append<R: Runtime>(
 }
 
 /// The selector of a native item by its menu id; None for other items.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn native_selector(id: &str) -> Option<&'static str> {
     let key = id.strip_prefix(NATIVE)?;
     NATIVE_ACTIONS.iter().find(|(k, _)| *k == key).map(|(_, sel)| *sel)
