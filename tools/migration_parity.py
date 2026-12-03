@@ -50,6 +50,7 @@ DECIDED = {
     (52, 3): "Issue offen",
     (117, 3): "entfällt (#117)",  # iOS removed from CI; nothing to carry over
     (117, 4): "entfällt (#117)",  # iOS removed from the hook; nothing to carry over
+    (44, 3): "bleibt (Kern)",  # name of the aggregate device: the recorder of the core (#176)
 }
 
 # Step and target package per area of a test.
@@ -405,6 +406,15 @@ def main():
         title = "Issue unbekannt" if number not in issues else "Kriterium fehlt im Issue"
         rows.append((number, ak, f"({title})", files, area, "unklar"))
 
+    # Kept columns; a status set by hand during the migration wins over the computed one.
+    for i, (number, ak, text, files, area, status) in enumerate(rows):
+        new_test, old_status = kept.get(f"#{number}/AK{ak}", ("", ""))
+        if old_status and old_status not in ("offen", "ohne Test", "prüfen (E3?)", "Issue offen", "unklar",
+                                             "bleibt (Kern)", "entfällt (verworfen)", "entfällt (E3)",
+                                             "entfällt (#117)"):
+            status = old_status
+        rows[i] = (number, ak, text, files, area, status, new_test)
+
     counts = {}
     for row in rows:
         counts[row[5]] = counts.get(row[5], 0) + 1
@@ -439,13 +449,8 @@ def main():
     out.append("## Kriterien\n")
     out.append("| Kriterium | Kurztext | Heutiger Test | Zielpaket (Schritt) | Neuer Test | Status |")
     out.append("|---|---|---|---|---|---|")
-    for number, ak, text, files, area, status in rows:
+    for number, ak, text, files, area, status, new_test in rows:
         key = f"#{number}/AK{ak}"
-        new_test, old_status = kept.get(key, ("", ""))
-        if old_status and old_status not in ("offen", "ohne Test", "prüfen (E3?)", "Issue offen", "unklar",
-                                             "bleibt (Kern)", "entfällt (verworfen)", "entfällt (E3)",
-                                             "entfällt (#117)"):
-            status = old_status  # set by hand during the migration
         shown = ", ".join(f"`{f}`" for f in files[:3]) + (f" +{len(files) - 3}" if len(files) > 3 else "")
         target = "{} ({})".format(*TARGETS[area]) if area else ""
         out.append(f"| {key} | {text} | {shown} | {target} | {new_test} | {status} |")

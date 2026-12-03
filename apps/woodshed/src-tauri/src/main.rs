@@ -89,6 +89,23 @@ mod tests {
         assert!(context.config().app.security.csp.is_some());
     }
 
+    /// #6 (#176): the icon of the Flutter app (Waveform Loop, source in app/assets/icons/README.md): the 1024 px image of
+    /// its asset catalog, from which the bundle makes its sizes, and the icon of its Windows program.
+    #[test]
+    fn icons_of_the_flutter_app() {
+        assert_eq!(
+            include_bytes!("../icons/icon.png").as_slice(),
+            include_bytes!("../../../../app/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png")
+                .as_slice()
+        );
+        assert_eq!(
+            include_bytes!("../icons/icon.ico").as_slice(),
+            include_bytes!("../../../../app/windows/runner/resources/app_icon.ico").as_slice()
+        );
+        let conf = include_str!("../tauri.conf.json");
+        assert!(conf.contains(r#""icon": ["icons/icon.png", "icons/icon.ico"]"#));
+    }
+
     /// #176/AK4 (BP5): the entitlements of the Flutter app, so both run in the same container.
     #[test]
     fn entitlements_as_the_flutter_app() {

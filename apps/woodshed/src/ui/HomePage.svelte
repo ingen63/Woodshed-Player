@@ -8,6 +8,7 @@
   import { app } from '../lib/ui/app-context.ts';
   import { listen } from '../lib/ui/listen.svelte.ts';
   import { connectMenuBar } from '../lib/ui/app-menu-bar.ts';
+  import { dropTargetAt } from '../lib/ui/drop-hit.ts';
   import { openHelp, openShortcuts } from '../lib/ui/help-open.ts';
   import { libraryMessageText } from '../lib/ui/messages.ts';
   import { appKey, keyInput, playerKey, practiceKey } from '../lib/ui/shortcuts.ts';
@@ -75,6 +76,12 @@
       shortcuts: () => void openShortcuts(ctx),
     }),
   );
+
+  // #121: files dragged in from outside go to the playlist or folder under them
+  $effect(() => {
+    c.dropTargetAt = (p) => dropTargetAt(document, p);
+    return () => (c.dropTargetAt = () => null);
+  });
 
   // a message of the controller (error or result) as a dialog
   $effect(() => {

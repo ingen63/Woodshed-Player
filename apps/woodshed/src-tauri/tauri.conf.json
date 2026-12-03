@@ -20,7 +20,9 @@
         "backgroundThrottling": "disabled",
         "minWidth": 1010,
         "minHeight": 650,
-        "center": true
+        "center": true,
+        "theme": "Dark",
+        "backgroundColor": "#121214"
       }
     ],
     "security": {
