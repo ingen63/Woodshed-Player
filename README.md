@@ -113,16 +113,16 @@ The full list is in the [release notes](CHANGELOG.en.md).
 
 The packages of the latest version are under [Releases › Latest](https://github.com/ingen63/Woodshed-Player/releases/latest), older ones under [Releases](https://github.com/ingen63/Woodshed-Player/releases), with release notes in English and German ([`CHANGELOG.en.md`](CHANGELOG.en.md), [`CHANGELOG.md`](CHANGELOG.md)). Every package contains the license (`LICENSE`) and the license texts of the fonts and engine libraries (folder `Licenses` or `licenses`).
 
-| Package | Platform |
-| --- | --- |
-| [`WoodshedPlayer-1.1.0-macos.dmg`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-macos.dmg) | macOS 14 or later, Apple Silicon and Intel (Universal) |
-| [`WoodshedPlayer-1.1.0-windows.zip`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-windows.zip) | Windows 10 (version 1803) or later and Windows 11, x64 |
-| [`WoodshedPlayer-1.1.0-linux.tar.gz`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-linux.tar.gz) | Linux, x64, with WebKitGTK 4.1 |
-| [`WoodshedPlayer-1.1.0-web.zip`](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-web.zip) | Web app to host yourself, the same version as <https://ingen63.github.io/Woodshed-Player/app/> |
+| Package | Platform | Latest |
+| --- | --- | --- |
+| `WoodshedPlayer-<Version>-macos.dmg` | macOS 14 or later, Apple Silicon and Intel (Universal) | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-macos.dmg) |
+| `WoodshedPlayer-<Version>-windows.zip` | Windows 10 (version 1803) or later and Windows 11, x64 | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-windows.zip) |
+| `WoodshedPlayer-<Version>-linux.tar.gz` | Linux, x64, with WebKitGTK 4.1 | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-linux.tar.gz) |
+| `WoodshedPlayer-<Version>-web.zip` | Web app to host yourself, the same version as <https://ingen63.github.io/Woodshed-Player/app/> | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-web.zip) |
 
 - **macOS:** Open the `.dmg` and drag *Woodshed Player* into *Applications*. The app is only ad hoc signed and not notarized (there is no Apple Developer account). So the first time, choose **Right-click › Open** in the Finder and *Open* again in the dialog. If macOS only offers «Don't Open» or «Move to Trash», go to *System Settings › Privacy & Security* and click *Open Anyway* next to «Woodshed Player was blocked». After that it starts normally.
 - **Windows:** Unpack the `.zip` into a folder of your choice and start `WoodshedPlayer.exe` in the folder `WoodshedPlayer`. The app is not signed, so the first time Windows SmartScreen shows «Windows protected your PC»: click **More info › Run anyway**. Your library lives in `%LOCALAPPDATA%\WoodshedPlayer`.
-- **Linux:** Unpack it with `tar -xzf WoodshedPlayer-1.1.0-linux.tar.gz` and start `WoodshedPlayer/woodshed-player`. It needs WebKitGTK 4.1, GTK 3 and PulseAudio or ALSA from your system (they are not in the package, see `licenses/SYSTEM-LIBRARIES.txt`); on Debian and Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libpulse0`. The sync with Google Drive keeps the sign-in in your desktop's keyring (Secret Service, e.g. GNOME Keyring or KWallet). Your library lives in `~/.local/share/WoodshedPlayer`.
+- **Linux:** Unpack it with `tar -xzf WoodshedPlayer-<Version>-linux.tar.gz` and start `WoodshedPlayer/woodshed-player`. It needs WebKitGTK 4.1, GTK 3 and PulseAudio or ALSA from your system (they are not in the package, see `licenses/SYSTEM-LIBRARIES.txt`); on Debian and Ubuntu: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libpulse0`. The sync with Google Drive keeps the sign-in in your desktop's keyring (Secret Service, e.g. GNOME Keyring or KWallet). Your library lives in `~/.local/share/WoodshedPlayer`.
 - **Web app:** Nothing to install, just open <https://ingen63.github.io/Woodshed-Player/app/>. To host it yourself, put the folder from the `.zip` at the root of a web server with HTTPS (or serve it on `localhost`). It only runs at the root (`/`), not in a subfolder.
 
 ## Command line
