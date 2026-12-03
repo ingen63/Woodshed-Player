@@ -1,0 +1,124 @@
+{
+  "write": [
+    "(^|/)(tests?|integration_test|e2e)/",
+    "_test\\.(dart|cpp|mjs|js|ts)$",
+    "\\.(test|spec)\\.(ts|tsx|js|mjs|svelte)$",
+    "^WoodshedPlayerTests/",
+    "(^|/)test_[^/]*\\.py$"
+  ],
+  "report": [
+    "^(packages|apps)/.*\\.rs$",
+    "(^|/)Cargo\\.toml$",
+    "^packages/audio-core/(CMakeLists\\.txt|web/web\\.cmake)$"
+  ],
+  "commands": [
+    "[",
+    "awk",
+    "basename",
+    "cargo",
+    "cat",
+    "cd",
+    "clang-format",
+    "cmake",
+    "ctest",
+    "cut",
+    "dart",
+    "date",
+    "diff",
+    "dirname",
+    "echo",
+    "false",
+    "find",
+    "flutter",
+    "gh",
+    "git",
+    "grep",
+    "head",
+    "jq",
+    "ls",
+    "make",
+    "mktemp",
+    "ninja",
+    "node",
+    "pnpm",
+    "printf",
+    "pwd",
+    "python3",
+    "rg",
+    "rustfmt",
+    "sed",
+    "sort",
+    "tail",
+    "tee",
+    "test",
+    "tr",
+    "true",
+    "uniq",
+    "wc",
+    "xcodebuild"
+  ],
+  "git": [
+    "status",
+    "diff",
+    "log",
+    "show",
+    "add",
+    "commit",
+    "rev-parse",
+    "rev-list",
+    "ls-files",
+    "blame",
+    "grep",
+    "merge-base",
+    "branch --show-current"
+  ],
+  "gh": [
+    "run watch",
+    "run view",
+    "run list"
+  ],
+  "deny": [
+    "\\bgit\\s+(-C\\s+\\S+\\s+)?(checkout|stash|reset|clean|push|rebase|restore|switch|cherry-pick|merge|tag)\\b",
+    "--amend\\b",
+    "--no-verify\\b",
+    "\\bgit\\s+(-C\\s+\\S+\\s+)?add\\s+(-A|--all|\\.|-u)(\\s|$)",
+    "\\brm\\s+-[a-zA-Z]*r",
+    "\\b(curl|wget|ssh|scp)\\b"
+  ],
+  "examples": {
+    "write": [
+      "app/test/player_test.dart",
+      "packages/audio-core/tests/engine_tests.cpp",
+      "packages/sync/src/merge.test.ts",
+      "apps/woodshed/src/lib/x.spec.ts"
+    ],
+    "report": [
+      "packages/tauri-audio/src/lib.rs",
+      "packages/audio-core/CMakeLists.txt",
+      "apps/woodshed/src-tauri/Cargo.toml"
+    ],
+    "refused": [
+      "packages/sync/src/merge.ts",
+      "tools/mutants-exclude.txt",
+      "docs/TESTS.md",
+      ".claude/settings.json",
+      "Makefile"
+    ],
+    "commands_ok": [
+      "pnpm exec vitest run packages/sync/src/merge.test.ts -t '#169/AK3'",
+      "cd app && flutter test --reporter failures-only test/x_test.dart",
+      "ctest --test-dir packages/audio-core/build --output-on-failure -R engine_tests",
+      "cmake --build packages/audio-core/build 2>&1 | tail -20",
+      "git add app/test/x_test.dart && git commit -m \"test(auto): x (abc)\""
+    ],
+    "commands_refused": [
+      "git stash",
+      "git add .",
+      "git reset --hard HEAD",
+      "npm install left-pad",
+      "rm -rf app/build",
+      "gh issue comment 1 --body x",
+      "curl -s https://example.org"
+    ]
+  }
+}
