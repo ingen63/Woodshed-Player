@@ -25,6 +25,8 @@ pub struct Platform {
     pub support: PathBuf,
     /// Files the user picked in the dialog; only these may be read outside the library folder.
     pub picked: Mutex<HashSet<PathBuf>>,
+    /// #141: folders the user picked for an export; files are written only directly in these.
+    pub export_folders: Mutex<HashSet<PathBuf>>,
 }
 
 impl Platform {
@@ -46,6 +48,7 @@ impl Platform {
             secrets: SecretStore::new(SERVICE),
             support,
             picked: Mutex::default(),
+            export_folders: Mutex::default(),
         }
     }
 
@@ -212,13 +215,25 @@ impl Platform {
     }
 }
 
-/// #141: a folder to export into, with `prompt` on the button; None if cancelled.
+/// #141: a folder to export into, with `prompt` on the button; None if cancelled. The export may write into it from
+/// now on (src/export.rs).
 #[tauri::command]
-pub async fn pick_folder<R: Runtime>(app: AppHandle<R>, prompt: String) -> Result<Option<String>, String> {
+pub async fn pick_folder<R: Runtime>(
+    app: AppHandle<R>,
+    platform: State<'_, Platform>,
+    prompt: String,
+) -> Result<Option<String>, String> {
     let Some(dir) = app.dialog().file().set_title(prompt).blocking_pick_folder() else {
         return Ok(None);
     };
-    Ok(Some(dir.into_path().map_err(err)?.to_string_lossy().into_owned()))
+    let dir = dir.into_path().map_err(err)?;
+    let path = dir.to_string_lossy().into_owned();
+    platform
+        .export_folders
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(dir);
+    Ok(Some(path))
 }
 
 /// The contents of a file the user picked (`files_read` format); refused for any other path.

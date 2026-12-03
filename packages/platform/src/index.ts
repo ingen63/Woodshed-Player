@@ -3,6 +3,7 @@
 export type {
   Appearance,
   BuildInfo,
+  ExportFolder,
   FileDragEvent,
   FileStore,
   MediaSessionApi,
@@ -29,5 +30,6 @@ export { tauriIpc, tauriListen, type Ipc, type Listen } from './tauri/ipc.ts';
 export { TauriFileStore } from './tauri/tauri-file-store.ts';
 export { TauriSecretStore } from './tauri/tauri-secret-store.ts';
 export { TauriPlatform } from './tauri/tauri-platform.ts';
+export { TauriExportFolder } from './tauri/tauri-export-folder.ts';
 
 export const packageName = '@woodshed/platform';

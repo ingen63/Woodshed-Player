@@ -9,6 +9,7 @@ import { parseFound, tauriIpc, tauriListen, type Ipc, type InvokeArgs, type List
 import { TauriFileStore } from './tauri-file-store.ts';
 import { audioPaths, AUDIO_EXTENSIONS, DRAG_EVENTS, MENU_EVENT, TauriPlatform } from './tauri-platform.ts';
 import { TauriSecretStore } from './tauri-secret-store.ts';
+import { TauriExportFolder } from './tauri-export-folder.ts';
 
 const found = (bytes: Uint8Array | null | undefined) => {
   const out = new Uint8Array((bytes?.length ?? 0) + 1);
@@ -395,6 +396,27 @@ describe('#22, #121 files dragged over the window', () => {
     ]);
   });
 
+  it('a drag over the window before its enter is not reported; a null payload drops as a leave', async () => {
+    const { events, got } = await dragging(1);
+    events.emit(DRAG_EVENTS.over, { position: { x: 1, y: 1 } });
+    events.emit(DRAG_EVENTS.drop, null);
+    expect(got).toEqual([{ kind: 'leave' }]);
+  });
+
+  it('a drag subscription that comes back after its handler was replaced stops at once', async () => {
+    const events = new FakeEvents();
+    events.hold = true;
+    const p = new TauriPlatform(new FakeApp(), build, { listen: events.listen, pixelRatio: () => 1 });
+    const got: FileDragEvent[] = [];
+    p.onFileDrag((e) => got.push(e));
+    p.onFileDrag(null);
+    events.answer();
+    await tick();
+    events.emit(DRAG_EVENTS.leave, null);
+    expect(got).toEqual([]);
+    for (const e of Object.values(DRAG_EVENTS)) expect(events.count(e)).toBe(0);
+  });
+
   it('payloads without a position or paths', async () => {
     const { events, got } = await dragging(1);
     events.emit(DRAG_EVENTS.enter, { paths: ['/m/a.wav'] });
@@ -467,5 +489,53 @@ describe('#176 the events of Tauri', () => {
     expect(unlisten).toHaveBeenCalledTimes(1);
     vi.doUnmock('@tauri-apps/api/event');
     expect(typeof tauriListen()).toBe('function');
+  });
+});
+
+describe('#141 the folder of an export', () => {
+  /** The commands of src-tauri/src/export.rs over a map of files. */
+  class FakeExport implements Ipc {
+    readonly files = new Map<string, Uint8Array>();
+    readonly calls: [string, unknown, unknown][] = [];
+    async invoke(cmd: string, args?: InvokeArgs, headers?: Record<string, string>): Promise<unknown> {
+      this.calls.push([cmd, args, headers]);
+      const a = (args ?? {}) as Record<string, string>;
+      switch (cmd) {
+        case 'export_list':
+          if (a['folder'] !== '/out') throw 'not a folder picked for the export';
+          return [...this.files.keys()].map((p) => p.slice('/out/'.length));
+        case 'export_read': {
+          const b = this.files.get(a['path'] as string);
+          if (b === undefined) throw 'missing';
+          return b.slice().buffer;
+        }
+        case 'export_write':
+          this.files.set(
+            decodeURIComponent((headers as Record<string, string>)['x-path'] as string),
+            (args as Uint8Array).slice(),
+          );
+          return null;
+        case 'export_remove':
+          this.files.delete(a['path'] as string);
+          return null;
+      }
+      throw new Error(`unknown command ${cmd}`);
+    }
+  }
+
+  it('lists, writes, reads and removes through the app; names with any characters in the header', async () => {
+    const ipc = new FakeExport();
+    const f = new TauriExportFolder(ipc, true);
+    expect(f.caseInsensitive).toBe(true);
+    expect(new TauriExportFolder(ipc, false).caseInsensitive).toBe(false);
+    await f.write('/out/Übung – 1.mp3', new Uint8Array([1, 2]));
+    expect(ipc.calls.at(-1)?.[2]).toEqual({ 'x-path': '%2Fout%2F%C3%9Cbung%20%E2%80%93%201.mp3' });
+    expect(await f.list('/out')).toEqual(['Übung – 1.mp3']);
+    expect(await f.read('/out/Übung – 1.mp3')).toEqual(new Uint8Array([1, 2]));
+    await f.remove('/out/Übung – 1.mp3');
+    expect(await f.list('/out')).toEqual([]);
+    await expect(f.list('/elsewhere')).rejects.toBe('not a folder picked for the export');
+    await expect(f.read('/out/x')).rejects.toBe('missing');
+    expect(ipc.calls.find((c) => c[0] === 'export_remove')?.[1]).toEqual({ path: '/out/Übung – 1.mp3' });
   });
 });

@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod desktop;
+mod export;
 mod files;
 mod platform;
 mod secrets;
@@ -49,6 +50,10 @@ fn main() {
             read_picked,
             desktop::set_app_menu,
             desktop::open_url,
+            export::export_list,
+            export::export_read,
+            export::export_write,
+            export::export_remove,
         ])
         .run(context())
         .expect("Tauri could not start the app");

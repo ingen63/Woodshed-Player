@@ -52,6 +52,7 @@ function point(payload: unknown, ratio: number): Point | null {
 
 function paths(payload: unknown): string[] {
   const p = (payload as { paths?: unknown } | null)?.paths;
+  // Stryker disable next-line ArrayDeclaration: a made-up entry is no audio file and is dropped by audioPaths
   return Array.isArray(p) ? p.filter((x): x is string => typeof x === 'string') : [];
 }
 
@@ -121,8 +122,10 @@ export class TauriPlatform implements Platform {
 
   /** #22, #121: files dragged over the window (Finder, file explorer); a drag without audio files is not reported. */
   onFileDrag(handler: ((event: FileDragEvent) => void) | null): void {
+    // Stryker disable next-line UpdateOperator: any change of the generation tells the old subscriptions apart
     const generation = ++this.#dragGeneration;
     for (const stop of this.#stopDrag.splice(0)) stop();
+    // Stryker disable next-line ConditionalExpression: without events #subscribe does nothing either
     if (handler === null || this.#listen === null) return;
     let audio = false;
     const over = (payload: unknown): void => {
@@ -194,13 +197,14 @@ export class TauriPlatform implements Platform {
 
   /** #144: About, Help and Keyboard Shortcuts of the menu bar. */
   onMenuCommand(handler: ((command: MenuCommand) => void) | null): void {
+    // Stryker disable next-line UpdateOperator: any change of the generation tells the old subscriptions apart
     const generation = ++this.#menuGeneration;
     for (const stop of this.#stopMenu.splice(0)) stop();
     if (handler === null) return;
     this.#subscribe(
       MENU_EVENT,
       (p) => {
-        if (typeof p === 'string' && MENU_COMMANDS.includes(p)) handler(p as MenuCommand);
+        if (MENU_COMMANDS.includes(p as MenuCommand)) handler(p as MenuCommand);
       },
       () => this.#menuGeneration === generation,
       this.#stopMenu,

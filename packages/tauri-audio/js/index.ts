@@ -4,3 +4,4 @@ export const packageName = '@woodshed/tauri-audio';
 
 export { PLUGIN, tauriIpc, type InvokeArgs, type TauriIpc } from './ipc.ts';
 export { parseTrimmed, parseWaveform, TauriAudioCore, type CoreState, type RecState } from './tauri-audio-core.ts';
+export { MP3_KBPS, mp3Available, tauriMp3Encode } from './tauri-mp3.ts';

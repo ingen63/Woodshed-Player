@@ -112,6 +112,18 @@ export interface Platform {
   onMenuCommand(handler: ((command: MenuCommand) => void) | null): void;
 }
 
+/** #141: the folder an export writes into (paths are «<folder>/<name>»); the desktop app only a folder picked for it. */
+export interface ExportFolder {
+  /** Names of the files in `folder`; rejects if it cannot be read. */
+  list(folder: string): Promise<string[]>;
+  /** Two names that differ only in case are the same file (macOS, Windows). */
+  readonly caseInsensitive: boolean;
+  read(path: string): Promise<Uint8Array>;
+  write(path: string, bytes: Uint8Array): Promise<void>;
+  /** Removes `path`; gone already is fine. */
+  remove(path: string): Promise<void>;
+}
+
 /** The items of the macOS menu bar that the app handles itself (About, Help, Keyboard Shortcuts). */
 export type MenuCommand = 'about' | 'help' | 'shortcuts';
 

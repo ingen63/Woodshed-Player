@@ -1,6 +1,6 @@
 // #176 (M9): the app with its real platform, as createAppController of app/lib/app/platform_web.dart (browser: WASM
 // core in the AudioWorklet, library in the OPFS) and platform_native.dart (Tauri: the native core over the plugin
-// `audio`, library in the app folder). Recording, export and the command line join in the later parts of M9.
+// `audio`, library in the app folder). Recording and the command line join in the later parts of M9.
 import { WebAudioCore } from '@woodshed/audio-web';
 import {
   BrowserPlatform,
@@ -8,6 +8,7 @@ import {
   type Platform,
   tauriIpc,
   tauriListen,
+  TauriExportFolder,
   TauriFileStore,
   TauriPlatform,
   WebMediaSession,
@@ -15,10 +16,11 @@ import {
   WebWakeLock,
 } from '@woodshed/platform';
 import { Library } from '@woodshed/storage';
-import { TauriAudioCore, tauriIpc as audioIpc } from '@woodshed/tauri-audio';
-import { AppController } from '../lib/app/app-controller.ts';
+import { mp3Available, TauriAudioCore, tauriIpc as audioIpc, tauriMp3Encode } from '@woodshed/tauri-audio';
+import { AppController, noSync } from '../lib/app/app-controller.ts';
 import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
 import { MediaSessionLink } from '../lib/app/media-session-link.ts';
+import { Mp3Exporter } from '../lib/app/mp3-exporter.ts';
 import { WakeLockLink } from '../lib/app/wake-lock-link.ts';
 import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
 import type { HintPlatform } from '../lib/ui/ui-platform.ts';
@@ -45,12 +47,13 @@ async function controllerOf(
   metronome: MetronomeController,
   player: PlayerService,
   trimmer: AppController['trimmer'],
+  exporter: AppController['exporter'] = null,
 ): Promise<AppController> {
   await library.load();
   // #141/AK3: in the background, once per device
   void library.fillYears();
   await metronome.restore();
-  return new AppController({ library, player, metronome, files, trimmer });
+  return new AppController({ library, player, metronome, files, trimmer, exporter });
 }
 
 /** In the browser: the WASM core, the library in the OPFS, import through the file picker. */
@@ -98,6 +101,17 @@ export async function bootTauri(): Promise<Booted> {
   });
   const metronome = new MetronomeController(core.metronome, { store: new LibrarySettingsStore(library) });
   const player = new PlayerService(core);
-  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e));
+  const mac = navigator.userAgent.includes('Mac');
+  // #141: the export only on the Mac and only with the encoder (LAME) in the app; the sync joins in M10
+  const exporter =
+    mac && (await mp3Available(audioIpc()))
+      ? new Mp3Exporter({
+          library,
+          fetchAudio: (t) => noSync.fetchAudio(t),
+          encode: tauriMp3Encode(audioIpc()),
+          folder: new TauriExportFolder(ipc, true),
+        })
+      : null;
+  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e), exporter);
   return { controller, hint: 'desktop', cacheControls: false, installHint: false };
 }
