@@ -753,15 +753,6 @@ jobs:
         # letter, UNC path and umlauts arrive unchanged, other files stay out
         if: ${{ !cancelled() }}
         run: tools/smoke_app.sh app/build/windows/x64/runner/Release/WoodshedPlayer.exe drop
-      - name: Pack like the release (#60, tools/package.sh)
-        # with the latest tag when the app has its version (between a version change and its tag: skipped)
-        run: |
-          tag=$(git describe --tags --abbrev=0)
-          if grep -q "^version: ${tag#v}+" app/pubspec.yaml; then
-            tools/package.sh windows "$tag" dist
-          else
-            echo "app version differs from $tag: package check skipped"
-          fi
 
   linux:
     name: Linux build, smoke tests in xvfb (#60)
@@ -811,15 +802,6 @@ jobs:
         # a text/uri-list like a file manager's through the GTK drop handling, onto a playlist:
         # escapes in the URI (space, «#», «%», umlauts) decoded, other files stay out
         run: xvfb-run -a tools/smoke_app.sh app/build/linux/x64/release/bundle/woodshed-player drop
-      - name: Pack like the release (#60, tools/package.sh)
-        # with the latest tag when the app has its version (between a version change and its tag: skipped)
-        run: |
-          tag=$(git describe --tags --abbrev=0)
-          if grep -q "^version: ${tag#v}+" app/pubspec.yaml; then
-            tools/package.sh linux "$tag" dist
-          else
-            echo "app version differs from $tag: package check skipped"
-          fi
 
   tauri:
     name: Tauri app on ${{ matrix.os }}, build and start (#169)
@@ -858,6 +840,10 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @woodshed/app tauri build --no-bundle
+          # Windows has no rpath: the program finds the library of the core next to it, as in the package
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "$(find target/release/build -path '*tauri-plugin-audio-*' -name wp_core.dll | head -1)" target/release/
+          fi
       - name: The app starts and keeps running for 15 s (M1, #168)
         # M1's spike stopped on Windows right after the start (Rust panic); the app of M2 must start everywhere
         run: |
@@ -914,3 +900,17 @@ jobs:
           [ "$RUNNER_OS" = Windows ] && bin=target/release/woodshed.exe
           [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
           $run tools/smoke_app.sh "$bin" drop
+      - name: Pack like the release (#60, #178, tools/build_tauri.sh and tools/package.sh)
+        # since M11 the packages come from the Tauri app; with the latest tag when the app has its version (between a
+        # version change and its tag: skipped); macOS packs in release.yml (universal build)
+        if: ${{ !cancelled() && runner.os != 'macOS' }}
+        run: |
+          tag=$(git describe --tags --abbrev=0 --match 'v*')
+          if [ "$(node -p "require('./apps/woodshed/package.json').version")" = "${tag#v}" ]; then
+            platform=windows
+            [ "$RUNNER_OS" = Linux ] && platform=linux
+            tools/build_tauri.sh "$platform" >/dev/null
+            tools/package.sh "$platform" "$tag" dist
+          else
+            echo "app version differs from $tag: package check skipped"
+          fi

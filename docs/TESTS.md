@@ -97,7 +97,9 @@ Für die App (#169): Node.js 26 (`.nvmrc`), pnpm 12.25.1 (`packageManager` in `p
 `brew install pnpm`) und Rust 1.99.1 (`rust-toolchain.toml`, rustup installiert sie selbst). In CI laufen die
 TypeScript- und Rust-Ziele im eigenen Job `ts`; im Job `checks` sind `LINT_TS` und `FORMAT_CHECK_TS`
 leer, `make lint` und `make format-check` lassen sie dort aus. Der nächtliche Job `tauri` baut die App für macOS, Windows und
-Linux, prüft, dass sie startet und 15 s läuft, und führt ihre Rauchtests aus (siehe «Oberfläche der App»).
+Linux, prüft, dass sie startet und 15 s läuft, und führt ihre Rauchtests aus (siehe «Oberfläche der App»); unter Windows
+und Linux packt er sie danach wie das Release (`tools/build_tauri.sh`, `tools/package.sh`), wenn die Version der App die
+des letzten Tags ist.
 
 **Architekturregeln** (`docs/UMBAUPLAN-TAURI.md`, Abschnitt 3, #169/AK5): R-A1 (Fachlogik ohne Tauri und Browser),
 R-A2 (nur `audio-web` und `tauri-audio` sprechen den Kern an) und R-A4 (keine Oberflächentexte im Code, eigene Regel
@@ -1206,7 +1208,7 @@ zugeordnet.
 | Workflow `test-quality.yml`: Format, Lint, Tests, Abdeckung auf Linux je Push; macOS-Build, Oberflächentests und Rauchtest der gebauten App nächtlich | vorhanden: Jobs `checks`, `web`, `macos`, `test_quality_workflow_test.dart`, `smoke_test.dart` (#13); beobachtbar erst nach dem Push | – |
 | iPhone/iPad (Web-App), nur am Gerät: Stummschalter, Anruf und andere Unterbrechungen, Rückkehr aus dem Hintergrund, Bildschirm bleibt an, Kopfhörer ab/an, Lautsprecher des Geräts | von Hand am Gerät (#3/AK21, #3/AK22) | – |
 | Rauchtest der gebauten App auf Windows und Linux (Linux in `xvfb`): Start, erzeugte Testdatei offline abspielen, Ende mit Code 0; Kommandozeile `play` und `record` («not supported»); Google-Anmeldung mit nachgebildetem Server und dem Token-Speicher des Systems (`smoke_app.sh … google`, #161); Hineinziehen mit nachgebildetem Ablegen durch den Code des Runners auf eine Playlist (`smoke_app.sh … drop`, #163: Windows `CF_HDROP` mit Laufwerk, UNC und Umlauten, Linux `text/uri-list` mit Leerzeichen, `#`, `%` und Umlauten, andere Dateien bleiben draussen; Ablauf `drop_smoke.dart`, geprüft in `drop_smoke_test.dart`) | vorhanden: `tools/smoke_app.sh` und `tools/smoke_cli.sh`, nächtlich in den Jobs `windows` und `linux` (von Hand mit `desktop=true`), `test_quality_workflow_test.dart` (#60); beobachtbar erst nach dem Push | – |
-| Windows und Linux: Build, Kern- und Dart-Tests unter Windows, Release-Pakete | vorhanden: Jobs `windows` (MSVC, `ctest`, `flutter test`, `flutter build windows`) und `linux` (`flutter build linux`), Paketprobe mit `tools/package.sh`; `release_test.dart` (#60, #139) | – |
+| Windows und Linux: Build, Kern- und Dart-Tests unter Windows, Release-Pakete | vorhanden: Jobs `windows` (MSVC, `ctest`, `flutter test`, `flutter build windows`) und `linux` (`flutter build linux`); Paketprobe mit `tools/package.sh` seit M11 im Job `tauri`; `release_test.dart` (#60, #139, #178) | – |
 | Windows-Pfade (Laufwerk, Backslash, UNC, Umlaute) in Bibliothek und Import | vorhanden: `windows_paths_test.dart` (als Zeichenketten überall, mit echten Dateien und `\\localhost\C$` unter Windows, `WP_WINDOWS_REQUIRED`), Kern `capi_tests.cpp` («unicodePath», UTF-16 unter Windows) (#60/AK4) | – |
 | Windows und Linux von Hand: Dateiauswahl, Audiogerät (WASAPI, PulseAudio/ALSA), Fenster, Links im Dialog «Über» | ungeprüft: kein Windows- oder Linux-Rechner; die Runner haben kein Audiogerät (Null-Gerät) und keinen Bediener | #60 |
 | Windows und Linux von Hand: echtes Ziehen aus dem Explorer bzw. Dateimanager (OLE bzw. GTK übergibt das Ziehen an das Drop-Ziel) | ungeprüft: kein Windows- oder Linux-Rechner; der Rauchtest ruft das Drop-Ziel des Runners direkt auf | #163 |
