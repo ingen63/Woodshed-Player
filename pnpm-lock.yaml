@@ -287,6 +287,9 @@ importers:
       '@woodshed/storage':
         specifier: workspace:*
         version: link:../../packages/storage
+      '@woodshed/tauri-audio':
+        specifier: workspace:*
+        version: link:../../packages/tauri-audio
       '@woodshed/ui-kit':
         specifier: workspace:*
         version: link:../../packages/ui-kit

@@ -1,5 +1,6 @@
-// #175: entry of the app. Until M9 wires the platforms (audio, files, sync), the window runs on the fakes of the
-// tests (demo/demo-app.ts). Parameters for the tests and screenshots: ?demo=studio (the state of the screenshots),
+// #175: entry of the app; #176 (M9): with the real platform (boot/boot.ts), in the browser and in Tauri. With ?demo the
+// window runs on the fakes of the tests instead (demo/demo-app.ts). Parameters for the tests and screenshots: ?demo=1
+// (the fakes), ?demo=studio (the state of the screenshots),
 // ?lang=en|de|pseudo, ?platform=mac|windows|linux|ios|android, ?theme=light|dark, ?libraryOpen=0 (as on a new device), ?recording=1 (stand-ins for «Record»
 // and «Armed»; the screenshots have «Record» on the desktop, as app/tool/screenshots_test.dart).
 import { mount } from 'svelte';
@@ -7,8 +8,10 @@ import { resolveLocale, translator } from '@woodshed/i18n';
 import { tokensCss } from '@woodshed/ui-kit';
 import './app.css';
 import App from './App.svelte';
+import { bootBrowser, bootTauri, inTauri } from './boot/boot.ts';
 import { demoApp, studio } from './demo/demo-app.ts';
 import { DemoPracticeRecording, DemoRecording } from './demo/demo-recording.ts';
+import type { AppContext } from './lib/ui/app-context.ts';
 import { KeyboardPresence } from './lib/ui/keyboard.svelte.ts';
 import { Overlays } from './lib/ui/overlays.svelte.ts';
 import { densityCss, platformKind, tapTargetCss } from './lib/ui/ui-platform.ts';
@@ -23,34 +26,55 @@ const style = document.createElement('style');
 style.textContent = [tokensCss(platform), densityCss(platform), tapTargetCss(platform)].join('\n');
 document.head.append(style);
 
-const d = await demoApp({ libraryOpen: params.get('libraryOpen') !== '0' });
-const isStudio = params.get('demo') === 'studio';
-if (isStudio) await studio(d);
-const allRecording = params.get('recording') === '1';
-const desktop = platform === 'mac' || platform === 'windows' || platform === 'linux';
-const recording = allRecording ? new DemoRecording() : isStudio && desktop ? new DemoRecording(['system']) : null;
-const practiceRecording = allRecording ? new DemoPracticeRecording() : null;
-// the test hook of the demo (Playwright): the controller, the fake core, the stand-ins of the recordings and the texts
-(globalThis as { woodshed?: unknown }).woodshed = { ...d, recording, practiceRecording, l };
+/** The demo of the tests: fakes for core, files and recordings, with the test hook of Playwright. */
+async function demo(): Promise<AppContext> {
+  const d = await demoApp({ libraryOpen: params.get('libraryOpen') !== '0' });
+  const isStudio = params.get('demo') === 'studio';
+  if (isStudio) await studio(d);
+  const allRecording = params.get('recording') === '1';
+  const desktop = platform === 'mac' || platform === 'windows' || platform === 'linux';
+  const recording = allRecording ? new DemoRecording() : isStudio && desktop ? new DemoRecording(['system']) : null;
+  const practiceRecording = allRecording ? new DemoPracticeRecording() : null;
+  // the test hook of the demo (Playwright): the controller, the fake core, the stand-ins of the recordings and the texts
+  (globalThis as { woodshed?: unknown }).woodshed = { ...d, recording, practiceRecording, l };
+  return context(d.controller, 'browser', true, recording, practiceRecording);
+}
+
+function context(
+  c: AppContext['c'],
+  hint: AppContext['hint'],
+  cacheControls: boolean,
+  recording: AppContext['recording'] = null,
+  practiceRecording: AppContext['practiceRecording'] = null,
+): AppContext {
+  return {
+    c,
+    l,
+    platform,
+    hint,
+    keyboard: new KeyboardPresence(platform),
+    overlays: new Overlays(),
+    cacheControls,
+    artworkUrl: () => null,
+    installHint: false,
+    recording,
+    practiceRecording,
+  };
+}
+
+async function real(): Promise<AppContext> {
+  const b = await (inTauri() ? bootTauri() : bootBrowser());
+  return context(b.controller, b.hint, b.cacheControls);
+}
+
+const ctx = await (params.has('demo') ? demo() : real());
 
 const target = document.getElementById('app');
 if (target) {
   mount(App, {
     target,
     props: {
-      ctx: {
-        c: d.controller,
-        l,
-        platform,
-        hint: 'browser',
-        keyboard: new KeyboardPresence(platform),
-        overlays: new Overlays(),
-        cacheControls: true,
-        artworkUrl: () => null,
-        installHint: false,
-        recording,
-        practiceRecording,
-      },
+      ctx,
       theme: theme === 'light' || theme === 'dark' ? theme : null,
     },
   });

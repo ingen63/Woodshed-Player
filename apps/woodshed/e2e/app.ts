@@ -11,9 +11,9 @@ export const sizes = {
 } as const;
 export type SizeName = keyof typeof sizes;
 
-/** Starts the app with `query` (lang, platform, demo …); English on a Mac unless the query says otherwise. */
+/** Starts the demo with `query` (lang, platform, demo …); English on a Mac unless the query says otherwise. */
 export async function start(page: Page, query: Record<string, string> = {}): Promise<void> {
-  const q = new URLSearchParams({ lang: 'en', platform: 'mac', ...query });
+  const q = new URLSearchParams({ lang: 'en', platform: 'mac', demo: '1', ...query });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`/?${q.toString()}`);

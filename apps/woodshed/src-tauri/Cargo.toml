@@ -13,6 +13,8 @@ tauri-build = { workspace = true }
 serde = { workspace = true }
 tauri = { workspace = true }
 tauri-plugin-dialog = { workspace = true }
+# #176 (M9): the native audio core (playback, metronome, trimming, recording, MP3 export).
+tauri-plugin-audio = { path = "../../../packages/tauri-audio" }
 
 # #172 (M5): the token store of the system with the entries of the Flutter app (src/secrets.rs).
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]

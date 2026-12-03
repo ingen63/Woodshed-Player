@@ -4747,6 +4747,7 @@ dependencies = [
  "serde",
  "tauri",
  "tauri-build",
+ "tauri-plugin-audio",
  "tauri-plugin-dialog",
 ]
 

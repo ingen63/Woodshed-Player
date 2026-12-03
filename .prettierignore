@@ -25,3 +25,5 @@ packages/test-kit/fixtures/
 **/src/generated/
 **/*.md
 pnpm-lock.yaml
+# #176: copies of the WASM core (app/tool/build_web_core.sh)
+apps/woodshed/public/wp_core/

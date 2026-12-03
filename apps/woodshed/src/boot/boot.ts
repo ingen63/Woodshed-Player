@@ -1,0 +1,79 @@
+// #176 (M9): the app with its real platform, as createAppController of app/lib/app/platform_web.dart (browser: WASM
+// core in the AudioWorklet, library in the OPFS) and platform_native.dart (Tauri: the native core over the plugin
+// `audio`, library in the app folder). Recording, export, media session, wake lock and the command line join in the
+// later parts of M9.
+import { WebAudioCore } from '@woodshed/audio-web';
+import {
+  BrowserPlatform,
+  OpfsFileStore,
+  type Platform,
+  tauriIpc,
+  TauriFileStore,
+  TauriPlatform,
+} from '@woodshed/platform';
+import { Library } from '@woodshed/storage';
+import { TauriAudioCore, tauriIpc as audioIpc } from '@woodshed/tauri-audio';
+import { AppController } from '../lib/app/app-controller.ts';
+import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
+import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
+import type { HintPlatform } from '../lib/ui/ui-platform.ts';
+import { buildInfo } from './build-info.ts';
+
+/** What the window needs besides the controller. */
+export interface Booted {
+  readonly controller: AppController;
+  readonly hint: HintPlatform;
+  /** #39/AK3: the device is a cache of the cloud (browser). */
+  readonly cacheControls: boolean;
+}
+
+/** The app runs inside Tauri (the IPC of Tauri is there). */
+export function inTauri(): boolean {
+  return '__TAURI_INTERNALS__' in globalThis;
+}
+
+async function controllerOf(
+  files: Platform,
+  library: Library,
+  metronome: MetronomeController,
+  player: PlayerService,
+  trimmer: AppController['trimmer'],
+): Promise<AppController> {
+  await library.load();
+  // #141/AK3: in the background, once per device
+  void library.fillYears();
+  await metronome.restore();
+  return new AppController({ library, player, metronome, files, trimmer });
+}
+
+/** In the browser: the WASM core, the library in the OPFS, import through the file picker. */
+export async function bootBrowser(): Promise<Booted> {
+  const files = new BrowserPlatform(buildInfo());
+  const store = await OpfsFileStore.open();
+  const core = await WebAudioCore.create({ bytesOf: (path) => store.read(path) });
+  // in the browser only the core knows the duration, once it loads the file
+  const library = new Library(store, { probe: () => null, readSource: (path) => files.readPicked(path) });
+  const metronome = new MetronomeController(core.metronome, {
+    store: new LibrarySettingsStore(library),
+    onRunningChanged: (on) => (files as Platform).keepAwake(on),
+  });
+  const player = new PlayerService(core);
+  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e));
+  return { controller, hint: 'browser', cacheControls: true };
+}
+
+/** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
+export async function bootTauri(): Promise<Booted> {
+  const ipc = tauriIpc();
+  const files = new TauriPlatform(ipc, buildInfo());
+  const store = await TauriFileStore.open(ipc);
+  const core = await TauriAudioCore.create(audioIpc());
+  const library = new Library(store, {
+    probe: (path) => core.fileDuration(path),
+    readSource: (path) => files.readPicked(path),
+  });
+  const metronome = new MetronomeController(core.metronome, { store: new LibrarySettingsStore(library) });
+  const player = new PlayerService(core);
+  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e));
+  return { controller, hint: 'desktop', cacheControls: false };
+}

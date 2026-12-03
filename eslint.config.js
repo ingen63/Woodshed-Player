@@ -39,6 +39,8 @@ export default tseslint.config(
       'apps/spike/**',
       'packages/audio-core/**',
       'packages/audio-web/wasm/**',
+      // #176: copies of packages/audio-web/wasm and the WASM build (app/tool/build_web_core.sh)
+      'apps/woodshed/public/wp_core/**',
       'WoodshedPlayer/**',
       'web/**',
       'site/**',

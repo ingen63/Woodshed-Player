@@ -371,3 +371,12 @@ describe('#171/AK2 tauriIpc', () => {
     vi.doUnmock('@tauri-apps/api/core');
   });
 });
+
+describe('#176 the length of a file without loading it', () => {
+  it('asks the core with the path and returns its answer', async () => {
+    const { ipc, core } = await make();
+    ipc.answer = (cmd) => (cmd === 'file_duration' ? 12.5 : undefined);
+    expect(await core.fileDuration('/a/b.mp3')).toBe(12.5);
+    expect(ipc.last('file_duration')).toEqual({ cmd: 'file_duration', args: { path: '/a/b.mp3' }, headers: undefined });
+  });
+});

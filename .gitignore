@@ -17,6 +17,7 @@ packages/audio-core/build-*/
 
 # WASM-Kern für die Flutter-Web-App, erzeugt von app/tool/build_web_core.sh (#34)
 app/web/wp_core/
+apps/woodshed/public/wp_core/
 _site/
 __pycache__/
 

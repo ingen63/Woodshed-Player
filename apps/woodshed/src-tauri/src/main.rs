@@ -1,5 +1,5 @@
 //! #169 (docs/UMBAUPLAN-TAURI.md, M2): the Tauri app; #172 (M5): the commands of the platform (files, secrets,
-//! dialog) in `platform`. Views follow from M8 on.
+//! dialog) in `platform`. #176 (M9): the audio core as the plugin `audio`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
@@ -15,6 +15,7 @@ fn main() {
     use platform::*;
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_audio::init())
         .setup(|app| Ok(platform::manage(app.handle())?))
         .invoke_handler(tauri::generate_handler![
             files_read,

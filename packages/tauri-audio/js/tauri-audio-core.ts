@@ -222,6 +222,12 @@ export class TauriAudioCore implements AudioCore {
     return this.#state.loopPasses;
   }
 
+  /** Length of the audio file at `path` in seconds without loading it (wpFileDuration of the Flutter app, the probe of
+   *  the library on import); an error code of the core (< 0) if it cannot be read. */
+  async fileDuration(path: string): Promise<number> {
+    return (await this.#ipc.invoke('file_duration', { path })) as number;
+  }
+
   /** #116: cuts the file `bytes` to `start` … `end` seconds in the core (binary request and answer, BP3). */
   async trim(bytes: Uint8Array, start: number, end: number): Promise<Trimmed> {
     try {
