@@ -34,14 +34,14 @@ void main() {
     expect(top(de), contains('[English](README.md)'));
   });
 
-  // #160: «Features» and «New in 1.0» for the 1.0 release; #178/AK3: «History» for the earlier versions.
+  // #160: «Features» and «New in …» for the current release (1.1 since #179); #178/AK3: «History» for the earlier versions.
   test('#145/AK2 both READMEs have the same sections in the same order', () {
     final english = headings(read(en));
     final german = headings(read(de));
     expect(english, [
       'Why Woodshed Player?',
       'Features',
-      'New in 1.0',
+      'New in 1.1',
       'Platforms',
       'Installation',
       'Command line',
@@ -54,7 +54,7 @@ void main() {
     expect(german, [
       'Warum Woodshed Player?',
       'Funktionen',
-      'Neu in 1.0',
+      'Neu in 1.1',
       'Plattformen',
       'Installation',
       'Kommandozeile',
