@@ -32,14 +32,9 @@
     tracksMenu,
   } from '../../lib/ui/library-menus.ts';
   import { libraryRows, searchTracks, trackOrder } from '../../lib/ui/library-rows.ts';
-  import {
-    appearanceLabel,
-    emptyLibraryHint,
-    sortOrderLabel,
-    storageLabel,
-    syncStatusText,
-  } from '../../lib/ui/messages.ts';
+  import { appearanceLabel, emptyLibraryHint, sortOrderLabel, storageLabel } from '../../lib/ui/messages.ts';
   import type { MenuEntry } from '../../lib/ui/overlays.svelte.ts';
+  import { accountStatusText } from '../../lib/ui/sync-settings.ts';
   import { isTouchPlatform } from '../../lib/ui/ui-platform.ts';
   import Icon from '../Icon.svelte';
   import IconButton from '../IconButton.svelte';
@@ -54,7 +49,7 @@
   const lib = c.library;
   const touch = isTouchPlatform(platform);
   const selection = new TrackSelection();
-  const w = listen(c, lib, c.player, c.fileDropHover, selection);
+  const w = listen(c, lib, c.player, c.fileDropHover, selection, c.cloud);
 
   const deps: MenuDeps = {
     c,
@@ -110,7 +105,7 @@
       playing: c.player.trackId,
       queue: c.queue,
       hover: c.fileDropHover.value,
-      sync: c.sync.status,
+      sync: accountStatusText(l, c.cloud),
     };
   });
 
@@ -508,7 +503,7 @@
 
   <button class="line sync" data-testid="syncButton" onclick={() => void overlays.ask({ kind: 'syncSettings' })}>
     <Icon name="cloud" size={16} />
-    <span class="ws-ellipsis">{l.t('syncLine', { status: syncStatusText(l, v.sync) })}</span>
+    <span class="ws-ellipsis">{l.t('syncLine', { status: v.sync })}</span>
   </button>
   {#if v.storage !== null}
     <button class="line" data-testid="storageLine" disabled={!cacheControls} onclick={cacheMenu}>

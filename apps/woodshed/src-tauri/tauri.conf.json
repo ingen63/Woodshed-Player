@@ -36,6 +36,7 @@
     "active": false,
     "icon": ["icons/icon.png", "icons/icon.ico"],
     "macOS": {
+      "minimumSystemVersion": "14.0",
       "entitlements": "Entitlements.plist",
       "files": {
         "Resources/de.lproj/InfoPlist.strings": "macos/de.lproj/InfoPlist.strings"

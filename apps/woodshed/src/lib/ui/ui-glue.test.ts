@@ -238,7 +238,7 @@ describe('#175 the cloud account without a provider', () => {
   it('stays off and does nothing', async () => {
     const { addListener, removeListener, choose, signIn, cancelSignIn, signOut, syncNow, backups, restore, ...rest } =
       noCloud;
-    const { folderSizes, space, confirmFolders, ...state } = rest;
+    const { folderSizes, space, confirmFolders, open, dispose, ...state } = rest;
     expect(state).toEqual({
       choice: 'none',
       googleAvailable: false,
@@ -256,6 +256,11 @@ describe('#175 the cloud account without a provider', () => {
     expect(addListener(() => undefined)).toBeUndefined();
     expect(removeListener(() => undefined)).toBeUndefined();
     expect(cancelSignIn()).toBeUndefined();
+    // #177: nothing to load at start and nothing to end
+    expect(dispose()).toBeUndefined();
+    const opened = open();
+    expect(opened).toBeInstanceOf(Promise);
+    expect(await opened).toBeUndefined();
     const answers = [
       choose('google'),
       signIn({ doneText: '' }),

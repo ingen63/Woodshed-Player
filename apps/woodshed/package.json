@@ -17,6 +17,7 @@
     "@woodshed/i18n": "workspace:*",
     "@woodshed/platform": "workspace:*",
     "@woodshed/storage": "workspace:*",
+    "@woodshed/sync": "workspace:*",
     "@woodshed/tauri-audio": "workspace:*",
     "@woodshed/ui-kit": "workspace:*"
   },

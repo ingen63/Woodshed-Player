@@ -4,7 +4,7 @@ import { formatBytes, type Translator } from '@woodshed/i18n';
 import { WpCode, WpSampleRate } from '@woodshed/audio-web';
 import type { StorageInfo } from '@woodshed/platform';
 import type { Appearance, LibraryMessage, PlaybackSettings, TrackSortOrder } from '@woodshed/storage';
-import type { AppArea, SyncPort } from '../app/app-controller.ts';
+import type { AppArea } from '../app/app-controller.ts';
 import { LoopRamp, type LoadError } from '../domain/index.ts';
 import type { HintPlatform } from './ui-platform.ts';
 
@@ -131,23 +131,6 @@ export function rampStatus(l: Translator, s: PlaybackSettings, passes: number): 
   return LoopRamp.atTarget(s)
     ? l.t('rampStatusTarget', { percent: s.speedPercent, passes })
     : l.t('rampStatus', { percent: s.speedPercent, passes, total: s.rampPasses });
-}
-
-/** The status of the sync in the line under the library; until the sync of M10 only «off» and the states of the
- *  port. */
-export function syncStatusText(l: Translator, s: SyncPort['status']): string {
-  switch (s) {
-    case 'off':
-      return l.t('syncStatusOff');
-    case 'idle':
-      return l.t('syncStatusIdle');
-    case 'syncing':
-      return l.t('syncStatusSyncing');
-    case 'offline':
-      return l.t('syncStatusOffline');
-    default:
-      return l.t('syncStatusFailed');
-  }
 }
 
 /** The pattern of a time field; `mm:ss` is the same in every language (CLAUDE.md). */

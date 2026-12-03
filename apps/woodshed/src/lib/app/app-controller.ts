@@ -24,6 +24,7 @@ import {
   type Repeat,
 } from '../domain/index.ts';
 import { appVersion } from './app-info.ts';
+import type { SyncStatus } from '@woodshed/sync';
 import { type CloudAccount, noCloud } from './cloud-account.ts';
 import type { TrackExporter } from './track-export.ts';
 import { ValueNotifier } from './value-notifier.ts';
@@ -37,9 +38,9 @@ export function namedArea(name: string | null | undefined): AppArea {
   return appAreas.find((a) => a === name) ?? 'player';
 }
 
-/** What the app needs of the cloud sync (#37); `noSync` without an account (until M10 always). */
+/** What the app needs of the cloud sync (#37): SyncSwitch of @woodshed/sync, `noSync` without an account. */
 export interface SyncPort {
-  readonly status: 'idle' | 'syncing' | 'offline' | 'error' | 'off';
+  readonly status: SyncStatus;
   start(): Promise<void>;
   resumed(): void;
   localChanged(): void;
@@ -72,7 +73,7 @@ export interface AppControllerOptions {
   trimmer?: AudioTrimmer | null;
   /** #141: exports tracks as MP3 files; null where the export is not offered (all but the Mac). */
   exporter?: TrackExporter | null;
-  /** #54: the cloud account of the settings «Sync»; `noCloud` until M10. */
+  /** #54: the cloud account of the settings «Sync»; `noCloud` without one (demo, tests). */
   cloud?: CloudAccount;
 }
 
@@ -167,9 +168,10 @@ export class AppController extends ChangeNotifier {
     this.notifyListeners();
   }
 
-  /** After loading: the first sync (trigger «start», #37). */
-  start(): Promise<void> {
-    return this.sync.start();
+  /** After loading: the provider if one was chosen (#54/AK6), then the first sync (trigger «start», #37). */
+  async start(): Promise<void> {
+    await this.cloud.open();
+    await this.sync.start();
   }
 
   /** App back in the foreground (trigger «resume», #37). */
@@ -530,6 +532,7 @@ export class AppController extends ChangeNotifier {
     this.files.onFileDrag(null);
     this.fileDropHover.dispose();
     this.sync.dispose();
+    this.cloud.dispose();
     super.dispose();
   }
 }

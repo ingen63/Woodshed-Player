@@ -18,7 +18,6 @@ import {
   sortOrderLabel,
   storageLabel,
   subdivisionLabel,
-  syncStatusText,
   withBold,
 } from './messages.ts';
 import { folderShownOpen, libraryRows, loopShare, searchTracks, trackOrder } from './library-rows.ts';
@@ -116,13 +115,6 @@ describe('#175 texts of the views', () => {
       de.t('subdivisionTriplet'),
       de.t('subdivisionSixteenth'),
       '',
-    ]);
-    expect(['off', 'idle', 'syncing', 'offline', 'error'].map((s) => syncStatusText(en, s as 'off'))).toEqual([
-      en.t('syncStatusOff'),
-      en.t('syncStatusIdle'),
-      en.t('syncStatusSyncing'),
-      en.t('syncStatusOffline'),
-      en.t('syncStatusFailed'),
     ]);
   });
 

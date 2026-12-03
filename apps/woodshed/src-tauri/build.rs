@@ -12,8 +12,10 @@ fn main() {
         for part in ["native/CMakeLists.txt", "native/web_auth.m"] {
             println!("cargo:rerun-if-changed={part}");
         }
+        // the macOS of the Flutter app (tauri.conf.json, minimumSystemVersion); CMake would keep the first one it saw
         let dst = cmake::Config::new("native")
             .profile("Release")
+            .define("CMAKE_OSX_DEPLOYMENT_TARGET", "14.0")
             .build_target("wp_web_auth")
             .build();
         println!("cargo:rustc-link-search=native={}", dst.join("build").display());

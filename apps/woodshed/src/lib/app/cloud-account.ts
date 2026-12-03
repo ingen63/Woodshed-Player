@@ -1,6 +1,6 @@
-// #54/AK7–AK10 (#175): what the settings «Sync» need of the cloud account (cloud_account.dart). The account itself
-// (Google Drive, the sign-in, the engine) comes with the sync (M10); until then the app has `noCloud`: no provider to
-// choose, so the settings say that the sync stays off.
+// #54/AK7–AK10 (#175): what the app and the settings «Sync» need of the cloud account (cloud_account.dart). The account
+// itself is CloudAccount of @woodshed/sync (#177, M10); `noCloud` serves the demo and the tests: no provider to choose,
+// so the settings say that the sync stays off.
 
 /** Something that tells listeners of changes. */
 interface Listenable {
@@ -60,6 +60,9 @@ export interface CloudAccount extends Listenable {
   folderSizes(): Promise<readonly FolderSize[]>;
   space(): Promise<CloudSpace | null>;
   confirmFolders(sync: ReadonlyMap<string, boolean>): Promise<void>;
+  /** At start, before the first sync: loads the provider only if one was chosen here (#54/AK6). */
+  open(): Promise<void>;
+  dispose(): void;
 }
 
 /** No provider on this device: the sync stays off. */
@@ -88,4 +91,6 @@ export const noCloud: CloudAccount = {
   folderSizes: () => Promise.resolve([]),
   space: () => Promise.resolve(null),
   confirmFolders: () => Promise.resolve(),
+  open: () => Promise.resolve(),
+  dispose: () => undefined,
 };

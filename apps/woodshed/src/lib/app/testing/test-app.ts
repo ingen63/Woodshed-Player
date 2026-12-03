@@ -14,6 +14,7 @@ import { WpCode } from '@woodshed/audio-web';
 import { MetronomeController, PlayerService, type PeriodicTimer } from '../../domain/index.ts';
 import { FakeCore, FakeMetronome, FakeTimer } from '../../domain/testing/fakes.ts';
 import { AppController, type SyncPort } from '../app-controller.ts';
+import type { CloudAccount } from '../cloud-account.ts';
 import type { TrackExporter } from '../track-export.ts';
 
 /** Import sources of the tests: name → contents (generated text, no real audio). */
@@ -127,6 +128,7 @@ export interface TestAppOptions {
   duration?: number | null;
   store?: MemoryFileStore;
   sync?: (library: Library) => SyncPort;
+  cloud?: CloudAccount;
   random?: RandomSource;
   trimmer?: AudioTrimmer;
   exporter?: TrackExporter;
@@ -175,6 +177,7 @@ export class TestApp {
       metronome: new MetronomeController(this.metronome),
       files: this.files,
       ...(o.sync === undefined ? {} : { sync: o.sync(this.library) }),
+      ...(o.cloud === undefined ? {} : { cloud: o.cloud }),
       random: o.random ?? new Random(7),
       ...(o.trimmer === undefined ? {} : { trimmer: o.trimmer }),
       ...(o.exporter === undefined ? {} : { exporter: o.exporter }),

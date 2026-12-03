@@ -6,6 +6,7 @@ import { MemoryFileStore } from '@woodshed/platform';
 import { Library, PlaybackSettings, type Track } from '@woodshed/storage';
 import { describe, expect, it } from 'vitest';
 import { AppController, noSync, type SyncPort } from './app-controller.ts';
+import { type CloudAccount, noCloud } from './cloud-account.ts';
 import { eventually, loadedApp, sources, src, type TestApp } from './testing/test-app.ts';
 
 const until = (done: () => boolean) => eventually(done, 'state reached');
@@ -212,6 +213,26 @@ describe('#17 dispose', () => {
     a.library.report({ kind: 'cloudTooNew', version: 3 });
     expect(a.controller.message).toBeNull();
     expect(() => a.controller.addListener(() => undefined)).toThrow();
+  });
+
+  it('#177: the cloud account is opened before the first sync and ended with the controller', async () => {
+    const calls: string[] = [];
+    const cloud: CloudAccount = {
+      ...noCloud,
+      open: async () => void calls.push('open'),
+      dispose: () => void calls.push('dispose cloud'),
+    };
+    const sync: SyncPort = {
+      ...noSync,
+      start: async () => void calls.push('start'),
+      dispose: () => void calls.push('dispose sync'),
+    };
+    const a = await loadedApp({ sync: () => sync, cloud });
+    expect(a.controller.cloud).toBe(cloud);
+    await a.controller.start();
+    expect(calls).toEqual(['open', 'start']);
+    a.controller.dispose();
+    expect(calls).toEqual(['open', 'start', 'dispose sync', 'dispose cloud']);
   });
 
   it('a change of the library is told to the sync', async () => {

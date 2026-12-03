@@ -105,7 +105,8 @@ fn main() {
             web_auth::web_auth_start,
             web_auth::web_auth_cancel,
             loopback::loopback_open,
-            loopback::loopback_wait,
+            loopback::loopback_next,
+            loopback::loopback_respond,
             loopback::loopback_close,
             smoke::smoke_file,
             smoke::smoke_done,
@@ -158,6 +159,10 @@ mod tests {
         let config = include_str!("../tauri.conf.json");
         assert!(config.contains(r#""entitlements": "Entitlements.plist""#));
         assert!(config.contains(r#""identifier": "ch.woodshed-player-app.desktop""#));
+        // #177: the macOS of the Flutter app (14.0); the sign-in window (web_auth.m) needs 10.15 at least
+        let flutter = include_str!("../../../../app/macos/Runner.xcodeproj/project.pbxproj");
+        assert!(flutter.contains("MACOSX_DEPLOYMENT_TARGET = 14.0;"));
+        assert!(config.contains(r#""minimumSystemVersion": "14.0""#));
     }
 
     /// #49, #113 (#176/AK4): the texts of the permission dialogs as in the Flutter app, German in de.lproj.

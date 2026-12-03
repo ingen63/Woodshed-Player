@@ -34,5 +34,11 @@ export { TauriSecretStore } from './tauri/tauri-secret-store.ts';
 export { TauriPlatform } from './tauri/tauri-platform.ts';
 export { TauriExportFolder } from './tauri/tauri-export-folder.ts';
 export { CLI_EVENTS, TauriCommandConnections } from './tauri/tauri-command-connections.ts';
+export {
+  TauriLoopbackReceiver,
+  TauriSystemSignIn,
+  type TauriLoopbackRequest,
+  type TauriLoopbackServer,
+} from './tauri/tauri-sign-in.ts';
 
 export const packageName = '@woodshed/platform';

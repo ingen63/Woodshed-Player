@@ -5,6 +5,7 @@ import { RECORDINGS_FOLDER, WebAudioCore, WebRecorder } from '@woodshed/audio-we
 import { resolveLocale, translator } from '@woodshed/i18n';
 import {
   BrowserPlatform,
+  IdbSecretStore,
   OpfsFileStore,
   type Platform,
   tauriIpc,
@@ -12,14 +13,18 @@ import {
   TauriCommandConnections,
   TauriExportFolder,
   TauriFileStore,
+  TauriLoopbackReceiver,
   TauriPlatform,
+  TauriSecretStore,
+  TauriSystemSignIn,
   WebMediaSession,
   wantsInstallHint,
   WebWakeLock,
 } from '@woodshed/platform';
 import { Library } from '@woodshed/storage';
+import { CloudAccount, takeStartAnswer } from '@woodshed/sync';
 import { mp3Available, TauriAudioCore, tauriIpc as audioIpc, tauriMp3Encode } from '@woodshed/tauri-audio';
-import { AppController, noSync } from '../lib/app/app-controller.ts';
+import { AppController } from '../lib/app/app-controller.ts';
 import { CommandHandler } from '../lib/app/command-line.ts';
 import { CommandServer } from '../lib/app/command-server.ts';
 import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
@@ -61,17 +66,25 @@ async function controllerOf(
   metronome: MetronomeController,
   player: PlayerService,
   trimmer: AppController['trimmer'],
+  cloud: CloudAccount,
   exporter: AppController['exporter'] = null,
 ): Promise<AppController> {
   await library.load();
   // #141/AK3: in the background, once per device
   void library.fillYears();
   await metronome.restore();
-  return new AppController({ library, player, metronome, files, trimmer, exporter });
+  return new AppController({ library, player, metronome, files, trimmer, exporter, sync: cloud.sync, cloud });
 }
 
 /** In the browser: the WASM core, the library in the OPFS, import through the file picker. */
 export async function bootBrowser(): Promise<Booted> {
+  // #54: the answer of Google after a sign-in comes back in the fragment; taken before anything reads the address
+  const answer = takeStartAnswer({
+    hash: location.hash,
+    pathname: location.pathname,
+    search: location.search,
+    replaceAddress: (url) => history.replaceState(null, '', url),
+  });
   const files = new BrowserPlatform(buildInfo());
   const store = await OpfsFileStore.open();
   const core = await WebAudioCore.create({ bytesOf: (path) => store.read(path) });
@@ -82,7 +95,24 @@ export async function bootBrowser(): Promise<Booted> {
     onRunningChanged: (on) => (files as Platform).keepAwake(on),
   });
   const player = new PlayerService(core);
-  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e));
+  // #37, #54 (#177): Google Drive, its code loaded only once it is chosen (AK6); sign-in by leaving the page
+  const cloud = new CloudAccount({
+    library,
+    loadGoogle: async () => {
+      const g = await import('@woodshed/sync/google');
+      return g.openWebGoogle({
+        library,
+        store: new IdbSecretStore(),
+        transport: new g.FetchTransport(),
+        origin: location.origin,
+        pathname: location.pathname,
+        navigate: (url) => location.assign(url),
+        playing: () => player.isPlaying,
+        fragment: answer,
+      });
+    },
+  });
+  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e), cloud);
   // #39/AK2: lock screen and headphone buttons; #109: the screen stays on while a track plays (both live as long as
   // the page, null where the browser lacks the API)
   const session = WebMediaSession.create();
@@ -120,6 +150,42 @@ export async function bootBrowser(): Promise<Booted> {
   };
 }
 
+/** #37, #54, #161 (#177): the cloud account of the desktop app. Google Drive signs in through the sign-in window of
+ *  the system (macOS) or the system browser and a receiver on 127.0.0.1 (Windows, Linux); its code is loaded only once
+ *  it is chosen (AK6). Not offered without a token store (Linux without libsecret) and not in the smoke test. */
+async function desktopCloud(o: {
+  ipc: ReturnType<typeof tauriIpc>;
+  files: TauriPlatform;
+  library: Library;
+  mac: boolean;
+  smoke: boolean;
+}): Promise<CloudAccount> {
+  const secrets = new TauriSecretStore(o.ipc);
+  const secretStoreMissing = !(await secrets.available());
+  // the client secret of the desktop client (Windows, Linux) comes with the build, as --dart-define of Flutter
+  const clientSecret = (import.meta.env as Record<string, string | undefined>)['WP_GOOGLE_DESKTOP_SECRET'];
+  return new CloudAccount({
+    library: o.library,
+    chooseFolders: true,
+    secretStoreMissing,
+    loadGoogle:
+      secretStoreMissing || o.smoke
+        ? null
+        : async () => {
+            const g = await import('@woodshed/sync/google');
+            return g.openDesktopGoogle({
+              library: o.library,
+              secrets,
+              transport: new g.FetchTransport({ timeoutMs: 60_000 }),
+              openUrl: (url) => o.files.openUrl(url),
+              systemSignIn: o.mac ? new TauriSystemSignIn(o.ipc) : undefined,
+              loopback: o.mac ? undefined : new TauriLoopbackReceiver(o.ipc),
+              clientSecret,
+            });
+          },
+  });
+}
+
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
 export async function bootTauri(): Promise<Booted> {
   const ipc = tauriIpc();
@@ -143,17 +209,26 @@ export async function bootTauri(): Promise<Booted> {
   });
   const metronome = new MetronomeController(core.metronome, { store: new LibrarySettingsStore(library) });
   const player = new PlayerService(core);
-  // #141: the export only on the Mac and only with the encoder (LAME) in the app; the sync joins in M10
+  const cloud = await desktopCloud({ ipc, files, library, mac, smoke: smoke !== null || smokeFailure !== null });
+  // #141: the export only on the Mac and only with the encoder (LAME) in the app; a file only in the cloud is fetched
   const exporter =
     mac && (await mp3Available(audio))
       ? new Mp3Exporter({
           library,
-          fetchAudio: (t) => noSync.fetchAudio(t),
+          fetchAudio: (t) => cloud.sync.fetchAudio(t),
           encode: tauriMp3Encode(audio),
           folder: new TauriExportFolder(ipc, true),
         })
       : null;
-  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e), exporter);
+  const controller = await controllerOf(
+    files,
+    library,
+    metronome,
+    player,
+    (b, s, e) => core.trim(b, s, e),
+    cloud,
+    exporter,
+  );
   // #4, #113, #162: the native recorder; recordings outside the library folder (macOS) through the app
   const { recording, practiceRecording } = await createDesktopRecording({
     app: controller,
