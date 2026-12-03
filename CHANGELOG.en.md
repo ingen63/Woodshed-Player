@@ -2,6 +2,27 @@
 
 Release notes of Woodshed Player, newest version first. This file translates [`CHANGELOG.md`](CHANGELOG.md) (German), which is authoritative. Every entry starts with `## Version X.Y.Z` and has the sections «New, changed, fixed» and «Tests and development» (at least one, in this order); every bullet names its issues. `python3 tools/changelog.py check` checks both files (#139).
 
+## Version 1.1.0
+
+Woodshed Player is now a Tauri app with a Svelte and TypeScript interface on the same audio core in C++. Library, settings and sync stay; operation and features are those of version 1.0 (parity list `docs/MIGRATION-PARITAET.md`). iPhone and iPad use the web app.
+
+### New, changed, fixed
+
+- **New app on all platforms (#168, #169, #175, #176, #178):** macOS, Windows, Linux and the web app come from one interface in Svelte; the packages keep the names and formats of version 1.0. Measurements of start, playback and CPU next to version 1.0 in `docs/MIGRATION-MESSUNG.md`.
+- **Audio core (#170, #171):** In the browser the core runs as WebAssembly in an AudioWorklet, on the desktop through a Tauri plugin; tempo, loops, metronome, recording and MP3 export (Mac) as before.
+- **Library, sync and translations (#172, #173, #174, #177):** Domain logic and sync over Google Drive are new in TypeScript; the data of version 1.0 is read unchanged, devices with version 1.0 and 1.1 keep syncing.
+- **About dialog with a licences page, and smoke tests of the app on Windows and Linux (#179).**
+- **Fixed:** The app did not start on Windows when the audio core was created before the window (#179).
+- **iPhone and iPad (#117):** web app only; there is no native iOS app any more.
+- **Known:** On Windows, `WoodshedPlayer play` does not reach the running app yet (#183).
+
+### Tests and development
+
+- Monorepo with pnpm and Cargo, Vitest, Playwright, Stryker, architecture rules and licence list in `make lint` (#169, #180).
+- Inventory and parity list of all acceptance criteria of version 1.0 with their new test (#167, #179).
+- Smoke tests of the built app (start, Google sign-in, recording, dropping files) in the nightly job `tauri` on Windows and Linux, package check there (#179).
+- Docs and `CLAUDE.md` aligned with the Tauri app (#178, #181).
+
 ## Version 1.0.1
 
 ### New, changed, fixed

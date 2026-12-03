@@ -2,6 +2,27 @@
 
 Release Notes von Woodshed Player, neueste Version zuerst. Diese Datei ist massgebend; [`CHANGELOG.en.md`](CHANGELOG.en.md) übersetzt jede Version. Jeder Eintrag beginnt mit `## Version X.Y.Z` und hat die Abschnitte «Neu, geändert, behoben» und «Tests und Entwicklung» (mindestens einen, in dieser Reihenfolge); jeder Punkt nennt seine Issues. `python3 tools/changelog.py check` prüft beide Dateien (#139).
 
+## Version 1.1.0
+
+Woodshed Player ist jetzt eine Tauri-App mit Oberfläche in Svelte und TypeScript auf demselben Audio-Kern in C++. Bibliothek, Einstellungen und Abgleich bleiben erhalten; Bedienung und Funktionen sind dieselben wie in Version 1.0 (Paritätsliste `docs/MIGRATION-PARITAET.md`). iPhone und iPad nutzen die Web-App.
+
+### Neu, geändert, behoben
+
+- **Neue App auf allen Plattformen (#168, #169, #175, #176, #178):** macOS, Windows, Linux und die Web-App kommen aus einer Oberfläche in Svelte; die Pakete behalten Namen und Formate von Version 1.0. Messungen von Start, Wiedergabe und CPU neben der Version 1.0 in `docs/MIGRATION-MESSUNG.md`.
+- **Audio-Kern (#170, #171):** Im Browser läuft der Kern als WebAssembly in einem AudioWorklet, auf dem Desktop über ein Tauri-Plugin; Tempo, Loops, Metronom, Aufnahme und MP3-Export (Mac) wie bisher.
+- **Bibliothek, Abgleich und Übersetzungen (#172, #173, #174, #177):** Fachlogik und Abgleich über Google Drive sind neu in TypeScript; die Daten der Version 1.0 werden unverändert gelesen, Geräte mit Version 1.0 und 1.1 gleichen sich weiter ab.
+- **Info-Dialog mit Lizenzseite und Rauchtests der App unter Windows und Linux (#179).**
+- **Behoben:** Die App startete unter Windows nicht, wenn der Audio-Kern vor dem Fenster erzeugt wurde (#179).
+- **iPhone und iPad (#117):** nur noch als Web-App; eine native iOS-App gibt es nicht mehr.
+- **Bekannt:** Unter Windows erreicht `WoodshedPlayer play` die laufende App noch nicht (#183).
+
+### Tests und Entwicklung
+
+- Monorepo mit pnpm und Cargo, Vitest, Playwright, Stryker, Architekturregeln und Lizenzliste in `make lint` (#169, #180).
+- Inventar und Paritätsliste aller Abnahmekriterien der Version 1.0 mit ihrem neuen Test (#167, #179).
+- Rauchtests der gebauten App (Start, Google-Anmeldung, Aufnahme, Ablegen von Dateien) im nächtlichen Job `tauri` unter Windows und Linux, Paketprobe dort (#179).
+- Doku und `CLAUDE.md` auf die Tauri-App ausgerichtet (#178, #181).
+
 ## Version 1.0.1
 
 ### Neu, geändert, behoben
