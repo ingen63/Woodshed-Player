@@ -1,4 +1,7 @@
 {
+  "agents": [
+    "test-agent"
+  ],
   "write": [
     "(^|/)(tests?|integration_test|e2e)/",
     "_test\\.(dart|cpp|mjs|js|ts)$",

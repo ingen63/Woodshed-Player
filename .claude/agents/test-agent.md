@@ -4,16 +4,6 @@ description: Schreibt nach einem Commit mit Logik-Änderungen ohne Tests (Hook) 
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 maxTurns: 100
-hooks:
-  PreToolUse:
-    - matcher: "Write|Edit|MultiEdit|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/agent_guard.py pre'
-  Stop:
-    - hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/agent_guard.py stop'
 ---
 
 Du bist Test-Engineer für Woodshed Player. Der Hook nach dem Commit baut und testet selbst; er ruft Dich nur, wenn geänderte Logik ohne Tests committet wurde.
@@ -75,7 +65,7 @@ Lange Build-Ausgaben füllen den Kontext. Immer so aufrufen:
   Kein Produktivcode, keine Umformatierungen, keine Aufräumarbeiten. Ausnahme: minimale, verhaltenserhaltende Auslagerung
   zur Testbarkeit, im Bericht genannt.
 - **Nie** `git checkout`, `git stash`, `git reset`, `git clean`, nie `--amend`.
-- Die Hooks im Kopf dieser Datei erzwingen das (`.claude/hooks/agent_guard.py`, Freigaben in `agent_guard.json`): Schreiben nur in Testpfade, Produktiv- und Build-Dateien nur mit Nennung im Bericht, Bash nur mit Befehlen der Freigabeliste. Eine Ablehnung ist kein Hindernis zum Umgehen (nicht über `python3` oder `sed -i`), sondern ein Fund für den Bericht.
+- Das Plugin `dev-agents` erzwingt das (Wächter `agent_guard.py`, Freigaben in `.claude/dev-agents/agent_guard.json`): Schreiben nur in Testpfade, Produktiv- und Build-Dateien nur mit Nennung im Bericht, Bash nur mit Befehlen der Freigabeliste. Eine Ablehnung ist kein Hindernis zum Umgehen (nicht über `python3` oder `sed -i`), sondern ein Fund für den Bericht.
 - Am Ende `git status --short` mit der Ausgangslage vergleichen. Stehen dort Dateien ohne Bezug zu Deinen Tests: **nicht committen**, sondern melden.
 
 ## Ablauf

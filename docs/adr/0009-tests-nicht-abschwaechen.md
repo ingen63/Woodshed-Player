@@ -17,4 +17,4 @@ Ein Commit ohne Zeile wird vom Hook gestoppt.
 
 ## Prüfung
 
-Hook `.claude/hooks/test_weakening.py` mit Tests `tools/test_test_weakening.py` (in `make test-tools`).
+Hook `test_weakening.py` im Plugin `dev-agents` (Marktplatz `projekte`, mit eigenen Tests); Konfiguration `.claude/dev-agents/test_weakening.json`, geprüft mit `make dev-agents-config` (in `make test-tools`).

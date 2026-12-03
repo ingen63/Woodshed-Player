@@ -143,7 +143,7 @@ TOOL_TESTS = tool/after_commit_hook_test.dart tool/coverage_test.dart tool/pre_p
 test-tools:
 	@$(QA_DIRS)
 	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
-	python3 -m unittest -q tools/test_test_weakening.py tools/test_agent_guard.py
+	@$(MAKE) -s dev-agents-config
 	python3 -m unittest -q tools/test_migration_parity.py
 	python3 -m unittest -q tools/test_architecture_check.py
 test-hook: test-tools
@@ -483,3 +483,12 @@ mutants-diff: clean-tmp
 REPORT_ARGS ?=
 report:
 	dart app/tool/report/report_run.dart $(REPORT_ARGS)
+
+# Plugin dev-agents (Marktplatz projekte): Konfiguration in .claude/dev-agents/ prüfen; fehlt das Plugin (CI), übersprungen
+DEV_AGENTS ?= $(HOME)/Documents/Papa/Projekte/Claude/marketplace/projekte/plugins/dev-agents
+.PHONY: dev-agents-config
+dev-agents-config:
+	@if [ -d "$(DEV_AGENTS)" ]; then \
+	  python3 "$(DEV_AGENTS)/scripts/agent_guard.py" check-config .claude/dev-agents/agent_guard.json && \
+	  python3 "$(DEV_AGENTS)/scripts/test_weakening.py" --repo . --check-config; \
+	else echo "dev-agents nicht gefunden, Prüfung der Konfiguration übersprungen"; fi

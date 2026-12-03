@@ -1,23 +1,4 @@
 {
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/after-commit.sh",
-            "timeout": 1800
-          },
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/test_weakening.py",
-            "timeout": 60
-          }
-        ]
-      }
-    ]
-  },
   "permissions": {
     "allow": [
       "Bash(xcodebuild -project WoodshedPlayer.xcodeproj:*)",
@@ -46,15 +27,40 @@
       "Bash(git push -f:*)"
     ]
   },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/after-commit.sh",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "dev-agents@projekte": true
+  },
+  "extraKnownMarketplaces": {
+    "projekte": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/Papa/Documents/Papa/Projekte/Claude/marketplace/projekte"
+      }
+    }
+  },
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
-    "allowUnsandboxedCommands": true,
     "autoAllowBashIfSandboxed": true,
-    "excludedCommands": [
-      "gh *",
-      "git push *"
-    ],
+    "allowUnsandboxedCommands": true,
+    "network": {
+      "allowedDomains": [],
+      "allowLocalBinding": true
+    },
     "filesystem": {
       "allowWrite": [
         "~/Library/pnpm",
@@ -67,9 +73,9 @@
         "/opt/homebrew/share/flutter/bin/cache"
       ]
     },
-    "network": {
-      "allowedDomains": [],
-      "allowLocalBinding": true
-    }
+    "excludedCommands": [
+      "gh *",
+      "git push *"
+    ]
   }
 }
