@@ -8,10 +8,12 @@ mod cli;
 mod desktop;
 mod export;
 mod files;
+mod loopback;
 mod mic;
 mod platform;
 mod secrets;
 mod smoke;
+mod web_auth;
 mod window_frame;
 
 /// Configuration and assets of the app; generated once (the macro embeds symbols that may exist only once).
@@ -40,9 +42,12 @@ fn on_window_event<R: tauri::Runtime>(window: &tauri::Window<R>, event: &tauri::
     }
 }
 
-/// The builder; one instance only, unless the smoke test runs beside the app.
+/// The builder with the state of the app; one instance only, unless the smoke test runs beside the app.
 fn builder(single: bool) -> tauri::Builder<tauri::Wry> {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default()
+        .manage(std::sync::Arc::new(cli::Connections::default()))
+        .manage(window_frame::Tracker::default())
+        .manage(std::sync::Arc::new(loopback::Receiver::default()));
     if !single {
         return builder;
     }
@@ -62,8 +67,6 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_audio::init())
         .manage(smoke)
-        .manage(std::sync::Arc::new(cli::Connections::default()))
-        .manage(window_frame::Tracker::default())
         .setup(move |app| {
             platform::manage(app.handle(), support.clone(), wav.clone())?;
             window_frame::restore_main(app.handle());
@@ -99,6 +102,11 @@ fn main() {
             cli::cli_write,
             cli::cli_close,
             mic::microphone_access,
+            web_auth::web_auth_start,
+            web_auth::web_auth_cancel,
+            loopback::loopback_open,
+            loopback::loopback_wait,
+            loopback::loopback_close,
             smoke::smoke_file,
             smoke::smoke_done,
         ])

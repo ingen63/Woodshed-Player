@@ -8,6 +8,8 @@ publish.workspace = true
 
 [build-dependencies]
 tauri-build = { workspace = true }
+# #177 (M10): builds the native sign-in window of macOS (native/), as the plugin tauri-audio builds the core (BP1).
+cmake = { workspace = true }
 
 [dependencies]
 serde = { workspace = true }

@@ -5,13 +5,18 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./google": "./src/google/index.ts"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },
+  "dependencies": {
+    "@woodshed/storage": "workspace:*"
+  },
   "devDependencies": {
+    "@woodshed/test-kit": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

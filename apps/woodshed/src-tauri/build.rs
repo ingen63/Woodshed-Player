@@ -7,5 +7,19 @@ fn main() {
             println!("cargo:rustc-link-arg-bins=-Wl,-rpath,{dir}");
         }
     }
+    // #54/AK1 (#177): the sign-in window of the system (native/web_auth.m) on macOS
+    if std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default() == "macos" {
+        for part in ["native/CMakeLists.txt", "native/web_auth.m"] {
+            println!("cargo:rerun-if-changed={part}");
+        }
+        let dst = cmake::Config::new("native")
+            .profile("Release")
+            .build_target("wp_web_auth")
+            .build();
+        println!("cargo:rustc-link-search=native={}", dst.join("build").display());
+        println!("cargo:rustc-link-lib=static=wp_web_auth");
+        println!("cargo:rustc-link-lib=framework=AuthenticationServices");
+        println!("cargo:rustc-link-lib=framework=AppKit");
+    }
     tauri_build::build();
 }
