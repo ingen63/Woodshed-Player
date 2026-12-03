@@ -1,7 +1,7 @@
 // #176 (M9): the app with its real platform, as createAppController of app/lib/app/platform_web.dart (browser: WASM
 // core in the AudioWorklet, library in the OPFS) and platform_native.dart (Tauri: the native core over the plugin
-// `audio`, library in the app folder). Recording and the command line join in the later parts of M9.
-import { WebAudioCore } from '@woodshed/audio-web';
+// `audio`, library in the app folder). The command line joins in a later part of M9.
+import { RECORDINGS_FOLDER, WebAudioCore, WebRecorder } from '@woodshed/audio-web';
 import {
   BrowserPlatform,
   OpfsFileStore,
@@ -18,9 +18,12 @@ import {
 import { Library } from '@woodshed/storage';
 import { mp3Available, TauriAudioCore, tauriIpc as audioIpc, tauriMp3Encode } from '@woodshed/tauri-audio';
 import { AppController, noSync } from '../lib/app/app-controller.ts';
+import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
 import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
 import { MediaSessionLink } from '../lib/app/media-session-link.ts';
 import { Mp3Exporter } from '../lib/app/mp3-exporter.ts';
+import type { Recordings } from '../lib/app/recordings.ts';
+import { createWebRecording } from '../lib/app/web-recording.ts';
 import { WakeLockLink } from '../lib/app/wake-lock-link.ts';
 import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
 import type { HintPlatform } from '../lib/ui/ui-platform.ts';
@@ -34,6 +37,9 @@ export interface Booted {
   readonly cacheControls: boolean;
   /** #39/AK6: the hint to add the web app to the home screen (iPhone and iPad in the browser). */
   readonly installHint: boolean;
+  /** #4, #147: the recording button and the switch «Armed»; null where nothing can be recorded. */
+  readonly recording: Recordings['recording'];
+  readonly practiceRecording: Recordings['practiceRecording'];
 }
 
 /** The app runs inside Tauri (the IPC of Tauri is there). */
@@ -75,6 +81,19 @@ export async function bootBrowser(): Promise<Booted> {
   if (session !== null) new MediaSessionLink(session, controller);
   const wakeLock = WebWakeLock.create();
   if (wakeLock !== null) new WakeLockLink(wakeLock, player);
+  // #157: the microphone of the browser; the takes of the worker in their own OPFS folder
+  const { recording, practiceRecording } = createWebRecording({
+    app: controller,
+    mic: await WebRecorder.create(core),
+    folder: await OpfsFileStore.open(RECORDINGS_FOLDER),
+    hooks: files,
+    onPageHidden: (hidden) => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') hidden();
+      });
+      window.addEventListener('pagehide', hidden);
+    },
+  });
   const installHint = wantsInstallHint({
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints,
@@ -82,7 +101,7 @@ export async function bootBrowser(): Promise<Booted> {
       (navigator as { standalone?: boolean }).standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches,
   });
-  return { controller, hint: 'browser', cacheControls: true, installHint };
+  return { controller, hint: 'browser', cacheControls: true, installHint, recording, practiceRecording };
 }
 
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
@@ -94,7 +113,8 @@ export async function bootTauri(): Promise<Booted> {
     pixelRatio: () => devicePixelRatio,
   });
   const store = await TauriFileStore.open(ipc);
-  const core = await TauriAudioCore.create(audioIpc());
+  const audio = audioIpc();
+  const core = await TauriAudioCore.create(audio);
   const library = new Library(store, {
     probe: (path) => core.fileDuration(path),
     readSource: (path) => files.readPicked(path),
@@ -104,14 +124,27 @@ export async function bootTauri(): Promise<Booted> {
   const mac = navigator.userAgent.includes('Mac');
   // #141: the export only on the Mac and only with the encoder (LAME) in the app; the sync joins in M10
   const exporter =
-    mac && (await mp3Available(audioIpc()))
+    mac && (await mp3Available(audio))
       ? new Mp3Exporter({
           library,
           fetchAudio: (t) => noSync.fetchAudio(t),
-          encode: tauriMp3Encode(audioIpc()),
+          encode: tauriMp3Encode(audio),
           folder: new TauriExportFolder(ipc, true),
         })
       : null;
   const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e), exporter);
-  return { controller, hint: 'desktop', cacheControls: false, installHint: false };
+  // #4, #113, #162: the native recorder; recordings outside the library folder (macOS) through the app
+  const { recording, practiceRecording } = await createDesktopRecording({
+    app: controller,
+    ipc: audio,
+    core,
+    store,
+    outside: {
+      exists: async (path) => (await ipc.invoke('recording_exists', { path })) === true,
+      delete: async (path) => {
+        await ipc.invoke('recording_delete', { path });
+      },
+    },
+  });
+  return { controller, hint: 'desktop', cacheControls: false, installHint: false, recording, practiceRecording };
 }

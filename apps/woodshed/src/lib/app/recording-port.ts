@@ -1,6 +1,6 @@
 // #4, #113, #140, #147, #157 (#175): what the views need of the recordings (recording_controller.dart,
-// practice_recording.dart). The recordings themselves (the native recorder, wp_recorder.js in the browser) come with
-// the platform integration (M9); until then the app has neither and shows no button.
+// practice_recording.dart). #176 (M9): RecordingController and PracticeRecording implement them with the recorders of
+// desktop-recording.ts and web-recording.ts.
 import type { Translator } from '@woodshed/i18n';
 
 /** Something that tells listeners of changes. */
@@ -46,7 +46,8 @@ export interface RecordingPort extends Listenable {
   readonly level: number;
   /** Length of the running recording. */
   readonly seconds: number;
-  start(l: Translator): Promise<void>;
+  /** Starts a recording; what it gives back (the outcome of RecordingController) is not for the button. */
+  start(l: Translator): Promise<unknown>;
   stop(): Promise<void>;
   choose(source: RecSource): void;
 }

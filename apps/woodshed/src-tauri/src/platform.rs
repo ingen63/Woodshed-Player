@@ -4,7 +4,7 @@
 //! `x-name`. Picked files (dialog) may be read once they were picked here, nothing else outside the library folder
 //! (BP4).
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -60,6 +60,12 @@ impl Platform {
         } else {
             self.support.join(LIBRARY_DIR).join("Recordings")
         }
+    }
+
+    /// #113, #162: a file in the folder for recordings (or below it); `..` never counts.
+    pub fn is_recording(&self, path: &Path) -> bool {
+        path.starts_with(self.recordings_dir())
+            && !path.components().any(|c| matches!(c, std::path::Component::ParentDir))
     }
 }
 
@@ -240,11 +246,13 @@ pub async fn pick_folder<R: Runtime>(
 #[tauri::command]
 pub async fn read_picked(platform: State<'_, Platform>, path: String) -> Result<Response, String> {
     let path = PathBuf::from(path);
-    if !platform
-        .picked
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .contains(&path)
+    // a recording joins the library like a picked file (#113)
+    if !platform.is_recording(&path)
+        && !platform
+            .picked
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&path)
     {
         return Err("not picked".into());
     }
@@ -255,9 +263,34 @@ pub async fn read_picked(platform: State<'_, Platform>, path: String) -> Result<
     }
 }
 
+/// #147: whether a recording is there (a cancelled armed take may have left none); only in the folder for recordings.
+#[tauri::command]
+pub fn recording_exists(platform: State<'_, Platform>, path: String) -> Result<bool, String> {
+    let path = PathBuf::from(path);
+    if !platform.is_recording(&path) {
+        return Err("not a recording".into());
+    }
+    Ok(path.is_file())
+}
+
+/// #147: removes a recording (a cancelled take); gone already is fine; only in the folder for recordings.
+#[tauri::command]
+pub fn recording_delete(platform: State<'_, Platform>, path: String) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    if !platform.is_recording(&path) {
+        return Err("not a recording".into());
+    }
+    match std::fs::remove_file(&path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(err(e)),
+        _ => Ok(()),
+    }
+}
+
 /// Registers the state; called in `setup`.
 pub fn manage<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let platform = Platform::new(app)?;
+    // the core writes a take into this folder; it does not make it (as the runners of the Flutter app)
+    let _ = std::fs::create_dir_all(platform.recordings_dir());
     app.manage(platform);
     Ok(())
 }
@@ -305,6 +338,18 @@ mod tests {
         assert!(percent_decode("%zz").is_err());
         assert!(percent_decode("%2").is_err());
         assert!(percent_decode("%FF").is_err());
+    }
+
+    /// #113, #147: only files below the folder for recordings are recordings.
+    #[test]
+    fn recordings_stay_in_their_folder() {
+        let dir = std::env::temp_dir().join(format!("wp-rec-test-{}", std::process::id()));
+        let p = Platform::at(dir.clone());
+        let rec = p.recordings_dir();
+        assert!(p.is_recording(&rec.join("2026-12-03/Take 1.flac")));
+        assert!(!p.is_recording(&rec.join("../secret.txt")));
+        assert!(!p.is_recording(&dir.join("other.flac")));
+        assert!(!p.is_recording(Path::new("/etc/passwd")));
     }
 
     /// #172, Invariante 1: the folders of the Flutter app below the data folder of the system.

@@ -1,7 +1,7 @@
 // #170/AK2: the codes of the TypeScript layer are those of the C API (wp_core.h).
 import { describe, expect, it } from 'vitest';
 import { setAudioSessionType } from './audio-session.ts';
-import { TRIM_MIN_SECONDS, WpCode, WpSampleRate } from './types.ts';
+import { TRIM_MIN_SECONDS, WpCode, WpRecArming, WpRecCode, WpRecGate, WpRecSource, WpSampleRate } from './types.ts';
 import header from '../../audio-core/include/wp_core.h?raw';
 
 function define(name: string): number {
@@ -38,6 +38,41 @@ describe('#170/AK2 codes as in wp_core.h', () => {
     expect(WpSampleRate.min).toBe(define('WP_MIN_SAMPLE_RATE'));
     expect(WpSampleRate.max).toBe(define('WP_MAX_SAMPLE_RATE'));
     expect(TRIM_MIN_SECONDS).toBe(define('WP_TRIM_MIN_SECONDS'));
+  });
+});
+
+describe('#44 #113 #140 recording codes as in wp_core.h', () => {
+  const recCodes: [keyof typeof WpRecCode, string][] = [
+    ['invalidPath', 'WP_REC_ERR_INVALID_PATH'],
+    ['unsupported', 'WP_REC_ERR_UNSUPPORTED'],
+    ['tap', 'WP_REC_ERR_TAP'],
+    ['tapFormat', 'WP_REC_ERR_TAP_FORMAT'],
+    ['noOutput', 'WP_REC_ERR_NO_OUTPUT'],
+    ['aggregate', 'WP_REC_ERR_AGGREGATE'],
+    ['outOfMemory', 'WP_REC_ERR_OUT_OF_MEMORY'],
+    ['file', 'WP_REC_ERR_FILE'],
+    ['ioProc', 'WP_REC_ERR_IO_PROC'],
+    ['start', 'WP_REC_ERR_START'],
+    ['noInput', 'WP_REC_ERR_NO_INPUT'],
+    ['invalidArgument', 'WP_REC_ERR_INVALID_ARGUMENT'],
+    ['accessDenied', 'WP_REC_ERR_ACCESS_DENIED'],
+  ];
+  it.each(recCodes)('%s is %s', (key, name) => {
+    expect(WpRecCode[key]).toBe(define(name));
+  });
+
+  it('gates and sources', () => {
+    expect(WpRecGate).toEqual({
+      off: define('WP_REC_GATE_OFF'),
+      armed: define('WP_REC_GATE_ARMED'),
+      recording: define('WP_REC_GATE_RECORDING'),
+      done: define('WP_REC_GATE_DONE'),
+    });
+    expect(WpRecSource).toEqual({ system: define('WP_REC_SOURCE_SYSTEM'), microphone: define('WP_REC_SOURCE_MIC') });
+  });
+
+  it('#140 #147 the defaults of an armed recording are those of sound_gate.hpp and wp_types.dart', () => {
+    expect(WpRecArming).toEqual({ defaultThresholdDb: -50, defaultSilenceSeconds: 5, defaultTailSeconds: 2 });
   });
 });
 

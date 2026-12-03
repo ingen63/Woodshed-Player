@@ -48,6 +48,8 @@ fn main() {
             pick_audio_files,
             pick_folder,
             read_picked,
+            recording_exists,
+            recording_delete,
             desktop::set_app_menu,
             desktop::open_url,
             export::export_list,

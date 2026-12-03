@@ -6,7 +6,17 @@ export const packageName = '@woodshed/audio-web';
 export type { AudioCore, MetronomeBackend } from './audio-core.ts';
 export { setAudioSessionType, type AudioSessionType } from './audio-session.ts';
 export { Rpc, type Endpoint } from './rpc.ts';
-export { TRIM_MIN_SECONDS, WpCode, WpSampleRate, type Trimmed, type Waveform } from './types.ts';
+export {
+  TRIM_MIN_SECONDS,
+  WpCode,
+  WpRecArming,
+  WpRecCode,
+  WpRecGate,
+  WpRecSource,
+  WpSampleRate,
+  type Trimmed,
+  type Waveform,
+} from './types.ts';
 export { WaveformSummary } from './waveform-summary.ts';
 export {
   browserEnv,
