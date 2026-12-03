@@ -1,6 +1,7 @@
 <!-- #175: the area Metronome (MetronomeScreen of areas.dart with metronome/metronome_panel.dart): tempo, meter and sound,
      automatic ramp by bars or by time (#23); on the desktop in two columns (#133). -->
 <script lang="ts">
+  import { rangeFill } from '../lib/ui/range-fill.ts';
   import { metrics, type Size } from '@woodshed/ui-kit';
   import { MetronomeSettings } from '../lib/domain/metronome-settings.ts';
   import { app } from '../lib/ui/app-context.ts';
@@ -74,6 +75,7 @@
       max={MetronomeSettings.maxBpm}
       step="1"
       value={s.st.bpm}
+      use:rangeFill={s.st.bpm}
       oninput={(e) => c.metronome.setBpm(Number(e.currentTarget.value))}
     />
     <span class="ws-hint">{l.t('metronomeKeysHint')}</span>
@@ -114,6 +116,7 @@
         max="1"
         step="0.01"
         value={s.st.volume}
+        use:rangeFill={s.st.volume}
         oninput={(e) => c.metronome.setVolume(Number(e.currentTarget.value))}
       />
       <span class="percent">{percent(s.st.volume)}</span>

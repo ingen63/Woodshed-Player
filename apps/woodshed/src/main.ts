@@ -11,7 +11,7 @@ import { demoApp, studio } from './demo/demo-app.ts';
 import { DemoPracticeRecording, DemoRecording } from './demo/demo-recording.ts';
 import { KeyboardPresence } from './lib/ui/keyboard.svelte.ts';
 import { Overlays } from './lib/ui/overlays.svelte.ts';
-import { platformKind } from './lib/ui/ui-platform.ts';
+import { densityCss, platformKind } from './lib/ui/ui-platform.ts';
 
 const params = new URLSearchParams(location.search);
 const platform = platformKind(navigator.userAgent, navigator.maxTouchPoints, params.get('platform'));
@@ -20,7 +20,7 @@ const l = translator(lang === 'pseudo' ? 'pseudo' : resolveLocale(lang === null 
 const theme = params.get('theme');
 
 const style = document.createElement('style');
-style.textContent = tokensCss(platform);
+style.textContent = `${tokensCss(platform)}\n${densityCss(platform)}`;
 document.head.append(style);
 
 const d = await demoApp();

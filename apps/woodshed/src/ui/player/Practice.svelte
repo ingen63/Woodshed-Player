@@ -1,6 +1,7 @@
 <!-- #175 (#22, #28, #29, #30): the area Practice (PlayerView of player_view.dart): header with title and clock, the
      timeline, the loop bar, speed and ramp, the transport; on a phone a bar for the thumbs. -->
 <script lang="ts">
+  import { rangeFill } from '../../lib/ui/range-fill.ts';
   import { formatPreset } from '@woodshed/i18n';
   import { PlaybackSettings } from '@woodshed/storage';
   import { metrics, type Size } from '@woodshed/ui-kit';
@@ -252,6 +253,7 @@
         tabindex="-1"
         aria-label={l.t('speed')}
         value={Math.min(2, Math.max(0.1, s.st.speed))}
+        use:rangeFill={Math.min(2, Math.max(0.1, s.st.speed))}
         oninput={(e) => p.setSpeed(Math.round(Number(e.currentTarget.value) * 20) / 20)}
       />
       <div class="presets">
@@ -756,24 +758,24 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 32px;
-    min-width: 37px;
+    height: calc(32px + var(--ws-density, 0px));
+    min-width: calc(37px + var(--ws-density, 0px));
     border: 1px solid var(--ws-border);
     border-radius: 6px;
     background: var(--ws-panel);
   }
   .tbtn.wide {
-    min-width: 45px;
+    min-width: calc(45px + var(--ws-density, 0px));
     background: var(--ws-panel2);
   }
   .tablet .tbtn,
   .phone .tbtn {
-    height: max(48px, var(--ws-target));
-    min-width: calc(max(48px, var(--ws-target)) * 1.15);
+    height: calc(max(48px, var(--ws-target)) + var(--ws-density, 0px));
+    min-width: calc(max(48px, var(--ws-target)) * 1.15 + var(--ws-density, 0px));
     border-radius: 10px;
   }
   .tablet .tbtn.wide {
-    min-width: calc(max(48px, var(--ws-target)) * 1.4);
+    min-width: calc(max(48px, var(--ws-target)) * 1.4 + var(--ws-density, 0px));
   }
   .thumbs {
     display: flex;

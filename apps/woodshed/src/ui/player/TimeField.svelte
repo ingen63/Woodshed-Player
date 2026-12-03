@@ -48,7 +48,8 @@
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
-    padding: 4px 2px;
+    /* Flutter's isDense field, 4 px less on top and bottom with the compact density of the desktop platforms */
+    padding: calc(4px + var(--ws-density-pad, 0px)) 2px;
     outline: none;
   }
   input:focus {

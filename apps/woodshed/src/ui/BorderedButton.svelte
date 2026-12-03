@@ -62,9 +62,9 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-width: var(--ws-target);
-    min-height: var(--ws-target);
-    padding: 0 10px;
+    min-width: calc(var(--ws-target) + var(--ws-density, 0px));
+    min-height: calc(var(--ws-target) + var(--ws-density, 0px));
+    padding: 0 calc(10px + var(--ws-density-pad, 0px));
     border: 1px solid var(--ws-border);
     border-radius: 6px;
     background: var(--ws-panel2);

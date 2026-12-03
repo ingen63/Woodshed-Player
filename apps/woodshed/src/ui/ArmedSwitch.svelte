@@ -2,6 +2,7 @@
      square and the duration; the level of the microphone while on; a popover with the threshold (and a level meter to
      set it by), the pause that ends a take and whether the switch goes off after a take. -->
 <script lang="ts">
+  import { rangeFill } from '../lib/ui/range-fill.ts';
   import { untrack } from 'svelte';
   import {
     maxSilenceSeconds,
@@ -137,6 +138,7 @@
           max={maxThresholdDb}
           step="1"
           value={s.threshold}
+          use:rangeFill={s.threshold}
           oninput={(e) => p.setThresholdDb(Math.round(Number(e.currentTarget.value)))}
           onchange={() => p.applySettings()}
         />
@@ -154,6 +156,7 @@
           max={maxSilenceSeconds}
           step="1"
           value={s.silence}
+          use:rangeFill={s.silence}
           oninput={(e) => p.setSilenceSeconds(Math.round(Number(e.currentTarget.value)))}
           onchange={() => p.applySettings()}
         />

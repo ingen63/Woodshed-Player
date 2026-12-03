@@ -233,7 +233,7 @@
   {#if view.area === 'player'}
     <PlayerScreen onback={leading} />
   {:else if view.area === 'practice'}
-    <Practice {size} onchoose={() => setArea('player')} onback={leading} />
+    <Practice {size} onchoose={() => setArea('player')} onback={null} />
   {:else}
     <MetronomeScreen {size} />
   {/if}

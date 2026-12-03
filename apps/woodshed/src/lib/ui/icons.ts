@@ -4,6 +4,8 @@
 export interface IconShape {
   readonly stroke?: readonly string[];
   readonly fill?: readonly string[];
+  /** A short number inside the symbol (the 15 of «15 s back»), as in the symbols of Flutter's icon font. */
+  readonly label?: string;
 }
 
 const chevron = (d: string): IconShape => ({ stroke: [d] });
@@ -14,8 +16,8 @@ export const icons = {
   stop: { fill: ['M6 6h12v12H6z'] },
   backwardEnd: { fill: ['M18.5 5v14L8 12z', 'M5.5 5h2.5v14H5.5z'] },
   forwardEnd: { fill: ['M5.5 5v14L16 12z', 'M16 5h2.5v14H16z'] },
-  back15: { stroke: ['M4.5 12a7.5 7.5 0 1 0 2.2-5.3', 'M4 3.5v4h4'], fill: [] },
-  forward15: { stroke: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M20 3.5v4h-4'] },
+  back15: { stroke: ['M4.5 12a7.5 7.5 0 1 0 2.2-5.3', 'M4 3.5v4h4'], fill: [], label: '15' },
+  forward15: { stroke: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M20 3.5v4h-4'], label: '15' },
   speakerOff: { stroke: ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M16 9.5l5 5', 'M21 9.5l-5 5'] },
   speaker1: { stroke: ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M15.5 10a3 3 0 0 1 0 4'] },
   speaker2: { stroke: ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M15.5 10a3 3 0 0 1 0 4', 'M18 7.5a6.5 6.5 0 0 1 0 9'] },

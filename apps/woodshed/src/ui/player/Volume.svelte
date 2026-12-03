@@ -1,5 +1,6 @@
 <!-- #175: volume with its speaker symbol (the symbol mutes in the area Player). -->
 <script lang="ts">
+  import { rangeFill } from '../../lib/ui/range-fill.ts';
   import { app } from '../../lib/ui/app-context.ts';
   import type { IconName } from '../../lib/ui/icons.ts';
   import Icon from '../Icon.svelte';
@@ -40,6 +41,7 @@
     aria-label={l.t('volume')}
     style:width="{width}px"
     value={Math.min(1, Math.max(0, value))}
+    use:rangeFill={Math.min(1, Math.max(0, value))}
     oninput={(e) => onchange(Number(e.currentTarget.value))}
   />
 </span>
@@ -51,7 +53,15 @@
     gap: 4px;
     color: var(--ws-muted);
   }
+  /* PlayerView's volume: a 3 px track in the muted colour, thumb radius 7 (touch 10) */
   input {
-    accent-color: var(--ws-muted);
+    --track: 3px;
+    --thumb: 14px;
+    --active: var(--ws-muted);
+  }
+  @media (max-width: 1000px) {
+    input {
+      --thumb: 20px;
+    }
   }
 </style>

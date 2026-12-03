@@ -22,7 +22,7 @@ import {
   withBold,
 } from './messages.ts';
 import { folderShownOpen, libraryRows, loopShare, searchTracks, trackOrder } from './library-rows.ts';
-import { isApplePlatform, isTouchPlatform, platformKind } from './ui-platform.ts';
+import { densityCss, isApplePlatform, isTouchPlatform, platformKind } from './ui-platform.ts';
 
 const en = translator('en');
 const de = translator('de');
@@ -141,6 +141,15 @@ describe('#175 texts of the views', () => {
   it('the value in bold within a message', () => {
     expect(withBold(en.t('loopPass', { current: boldMark, total: '10' }), '7')).toEqual(['pass ', '7', ' of 10']);
     expect(withBold('no mark', '7')).toEqual(['no mark', null, '']);
+  });
+
+  it('the density of the buttons: compact on the desktop platforms, as Flutter', () => {
+    for (const p of ['mac', 'windows', 'linux'] as const) {
+      expect(densityCss(p)).toBe(':root { --ws-density: -8px; --ws-density-pad: -4px; }');
+    }
+    for (const p of ['ios', 'android'] as const) {
+      expect(densityCss(p)).toBe(':root { --ws-density: 0px; --ws-density-pad: 0px; }');
+    }
   });
 
   it('the platform from the user agent, or as named', () => {

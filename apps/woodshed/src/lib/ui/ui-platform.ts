@@ -14,6 +14,14 @@ export function isApplePlatform(p: PlatformKind): boolean {
   return p === 'mac' || p === 'ios';
 }
 
+/** The visual density of Flutter's Material buttons (VisualDensity.adaptivePlatformDensity): compact on macOS, Windows
+ *  and Linux, so a button is 8 px lower and narrower and has 4 px less padding on each side; standard on touch
+ *  platforms. As CSS variables for the buttons (`--ws-density`, `--ws-density-pad`). */
+export function densityCss(p: PlatformKind): string {
+  const compact = !isTouchPlatform(p);
+  return `:root { --ws-density: ${compact ? '-8px' : '0px'}; --ws-density-pad: ${compact ? '-4px' : '0px'}; }`;
+}
+
 /** The platform named `fixed` (a known kind), else the one of the user agent `ua` (`touchPoints`: iPadOS reports a
  *  Mac). */
 export function platformKind(ua: string, touchPoints: number, fixed: string | null = null): PlatformKind {

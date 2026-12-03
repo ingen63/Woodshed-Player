@@ -24,6 +24,17 @@
       stroke-linecap="round"
       stroke-linejoin="round"
     />{/each}
+  {#if shape.label !== undefined}<text
+      x="12"
+      y="15.2"
+      text-anchor="middle"
+      font-size="8.5"
+      font-weight="700"
+      letter-spacing="-0.3"
+      fill="currentColor"
+    >
+      {shape.label}
+    </text>{/if}
 </svg>
 
 <style>
