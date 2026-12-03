@@ -30,8 +30,8 @@ const allRecording = params.get('recording') === '1';
 const desktop = platform === 'mac' || platform === 'windows' || platform === 'linux';
 const recording = allRecording ? new DemoRecording() : isStudio && desktop ? new DemoRecording(['system']) : null;
 const practiceRecording = allRecording ? new DemoPracticeRecording() : null;
-// the test hook of the demo (Playwright): the controller, the fake core and the stand-ins of the recordings
-(globalThis as { woodshed?: unknown }).woodshed = { ...d, recording, practiceRecording };
+// the test hook of the demo (Playwright): the controller, the fake core, the stand-ins of the recordings and the texts
+(globalThis as { woodshed?: unknown }).woodshed = { ...d, recording, practiceRecording, l };
 
 const target = document.getElementById('app');
 if (target) {

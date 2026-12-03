@@ -5,7 +5,7 @@
         lint-core lint-workflows coverage coverage-run coverage-core coverage-app coverage-diff mutants \
         mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build property \
         test-ui test-web test-web-start smoke-app pseudo-l10n bench clean-tmp test-changelog package \
-        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust test-keychain mutants-ts
+        ts-deps test-ts lint-ts lint-rust format-check-ts test-rust test-keychain mutants-ts test-e2e
 
 SHELL := /bin/bash
 # A failing build must not be hidden by `| tail` (GNU Make 3.81 on macOS has no .SHELLFLAGS).
@@ -68,6 +68,7 @@ help:
 	@echo "make test-rust      cargo test of the Cargo workspace (#169)"
 	@echo "make test-keychain  keychain of macOS with a test service (#172/AK3)"
 	@echo "make mutants-ts     mutation tests of the TypeScript logic (Stryker, #169)"
+	@echo "make test-e2e       Playwright against the browser build of the Svelte app (#175/AK4)"
 	@echo "make report         overview page of the test quality: local/test-quality/report/index.html"
 
 # ---- Tests ----
@@ -184,6 +185,12 @@ test-keychain:
 lint-rust: ts-deps
 	pnpm --filter @woodshed/app --silent run build >/dev/null
 	cargo clippy --workspace --all-targets --quiet -- -D warnings
+
+# #175/AK4: Playwright against the browser build of apps/woodshed with the fake platform of the demo (smoke test,
+# shortcuts, pseudo language), in Chromium (`pnpm exec playwright install chromium` once).
+test-e2e: ts-deps
+	pnpm --filter @woodshed/app --silent run build >/dev/null
+	cd apps/woodshed && pnpm exec playwright test
 
 # Mutation tests of the TypeScript logic with Stryker (stryker.config.json), report in local/mutants/ts/.
 mutants-ts: ts-deps

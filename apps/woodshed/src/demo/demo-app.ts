@@ -7,7 +7,7 @@ import { DeviceSettings, Library, type RandomSource } from '@woodshed/storage';
 import { WpCode } from '@woodshed/audio-web';
 import { AppController } from '../lib/app/app-controller.ts';
 import { FakeFiles, sources } from '../lib/app/testing/test-app.ts';
-import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
+import { MetronomeController, PlayerService, TapTempo } from '../lib/domain/index.ts';
 import { FakeCore, FakeMetronome } from '../lib/domain/testing/fakes.ts';
 
 /** A seeded random source (xorshift), so that IDs and shuffles of the demo repeat. */
@@ -91,6 +91,10 @@ export interface DemoApp {
   readonly files: FakeFiles;
   readonly library: Library;
   readonly controller: AppController;
+  /** The clock of tap tempo in milliseconds; null: the clock of the browser (the Playwright tests set it). */
+  readonly tapClock: { now: number | null };
+  /** Adds a file `name` with the tag title `title` that the next pick or import can read. */
+  addSource(name: string, title: string, artist?: string | null): void;
 }
 
 /** Library, player and controller in memory, with timers of the browser. */
@@ -121,15 +125,21 @@ export async function demoApp(o: { libraryOpen?: boolean } = {}): Promise<DemoAp
     },
   });
   const files = new FakeFiles();
+  const tapClock: { now: number | null } = { now: null };
   const controller = new AppController({
     library,
     player,
-    metronome: new MetronomeController(new FakeMetronome()),
+    metronome: new MetronomeController(new FakeMetronome(), {
+      tapTempo: new TapTempo({ clock: () => tapClock.now ?? Date.now() }),
+    }),
     files: files as Platform,
     random: new SeededRandom(7),
   });
   await library.load();
-  return { core, files, library, controller };
+  const addSource = (name: string, title: string, artist: string | null = null): void => {
+    sources.set(name, taggedFile(title, artist));
+  };
+  return { core, files, library, controller, tapClock, addSource };
 }
 
 /** #175/AK5: the state of the screenshots: five tracks, «Blues in F» at 0.75× with ramp, loop 42.0–58.5, at 51.3 s

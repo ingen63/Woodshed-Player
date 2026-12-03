@@ -60,6 +60,7 @@ make test-wasm             # Kern als WASM (Emscripten) unter Node.js, vergliche
 make test-web              # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten)
 make test-ts lint-ts format-check-ts test-rust   # TypeScript und Rust des Umbaus auf Tauri (auch in test/lint/format-check)
 make mutants-ts            # Mutationstests der TypeScript-Logik (Stryker)
+make test-e2e              # Playwright gegen den Browser-Build der Svelte-App (#175)
 xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'platform=macOS' -quiet test        # Swift-Altprojekt
 xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
 tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitTimePitch

@@ -380,6 +380,10 @@ jobs:
         run: make lint-ts lint-rust
       - name: Tests (Vitest, cargo test) (#169/AK3, AK4)
         run: make test-ts test-rust
+      - name: Playwright against the browser build (#175/AK4)
+        run: |
+          pnpm --filter @woodshed/app exec playwright install --with-deps chromium >/dev/null
+          make test-e2e
       - name: Tests of the architecture check (#169/AK5)
         run: python3 -m unittest -q tools/test_architecture_check.py
 

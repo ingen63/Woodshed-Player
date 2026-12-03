@@ -31,6 +31,9 @@ app/test/web/audio/
 node_modules/
 /target/
 dist/
+# Playwright (#175)
+test-results/
+playwright-report/
 .stryker-tmp/
 reports/mutation/
 apps/woodshed/src-tauri/gen/
