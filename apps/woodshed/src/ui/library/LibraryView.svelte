@@ -497,7 +497,7 @@
     {/if}
   </div>
 
-  <button class="line sync" data-testid="syncButton">
+  <button class="line sync" data-testid="syncButton" onclick={() => void overlays.ask({ kind: 'syncSettings' })}>
     <Icon name="cloud" size={16} />
     <span class="ws-ellipsis">{l.t('syncLine', { status: syncStatusText(l, v.sync) })}</span>
   </button>

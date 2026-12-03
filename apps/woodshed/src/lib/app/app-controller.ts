@@ -24,6 +24,7 @@ import {
   type Repeat,
 } from '../domain/index.ts';
 import { appVersion } from './app-info.ts';
+import { type CloudAccount, noCloud } from './cloud-account.ts';
 import type { TrackExporter } from './track-export.ts';
 import { ValueNotifier } from './value-notifier.ts';
 
@@ -71,6 +72,8 @@ export interface AppControllerOptions {
   trimmer?: AudioTrimmer | null;
   /** #141: exports tracks as MP3 files; null where the export is not offered (all but the Mac). */
   exporter?: TrackExporter | null;
+  /** #54: the cloud account of the settings «Sync»; `noCloud` until M10. */
+  cloud?: CloudAccount;
 }
 
 export class AppController extends ChangeNotifier {
@@ -82,6 +85,7 @@ export class AppController extends ChangeNotifier {
   readonly sync: SyncPort;
   readonly trimmer: AudioTrimmer | null;
   readonly exporter: TrackExporter | null;
+  readonly cloud: CloudAccount;
   readonly #random: RandomSource;
 
   /** Title of the window and of the browser tab, with version, build date and commit once the build info is read. */
@@ -117,6 +121,7 @@ export class AppController extends ChangeNotifier {
     this.sync = o.sync ?? noSync;
     this.trimmer = o.trimmer ?? null;
     this.exporter = o.exporter ?? null;
+    this.cloud = o.cloud ?? noCloud;
     this.#random = o.random ?? secureRandom;
     this.session = new PracticeSession(this.player, this.metronome);
     this.player.onSettingsChanged = (id, s) => this.library.updateSettings(id, s);

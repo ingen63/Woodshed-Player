@@ -28,7 +28,7 @@ const isStudio = params.get('demo') === 'studio';
 if (isStudio) await studio(d);
 const allRecording = params.get('recording') === '1';
 const desktop = platform === 'mac' || platform === 'windows' || platform === 'linux';
-const recording = allRecording || (isStudio && desktop) ? new DemoRecording() : null;
+const recording = allRecording ? new DemoRecording() : isStudio && desktop ? new DemoRecording(['system']) : null;
 const practiceRecording = allRecording ? new DemoPracticeRecording() : null;
 // the test hook of the demo (Playwright): the controller, the fake core and the stand-ins of the recordings
 (globalThis as { woodshed?: unknown }).woodshed = { ...d, recording, practiceRecording };

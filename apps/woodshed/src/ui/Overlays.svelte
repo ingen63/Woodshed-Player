@@ -4,6 +4,9 @@
   import { heldDialogs, type MenuEntry, type OpenDialog } from '../lib/ui/overlays.svelte.ts';
   import ExportProgress from './ExportProgress.svelte';
   import Icon from './Icon.svelte';
+  import SyncFolders from './SyncFolders.svelte';
+  import SyncRestore from './SyncRestore.svelte';
+  import SyncSettings from './SyncSettings.svelte';
   import TrimView from './TrimView.svelte';
 
   const { overlays, l } = app();
@@ -180,6 +183,12 @@
       <h2>{l.t('exportResultTitle')}</h2>
       {#each d.lines as line, i (i)}<p data-testid={i === 0 ? 'exportSummary' : 'exportFailed'}>{line}</p>{/each}
       <div class="actions"><button class="text-button" onclick={() => dlg.close(true)}>{l.t('ok')}</button></div>
+    {:else if d.kind === 'syncSettings'}
+      <SyncSettings close={() => dlg.close(true)} />
+    {:else if d.kind === 'syncRestore'}
+      <SyncRestore close={(b) => dlg.close(b)} />
+    {:else if d.kind === 'syncFolders'}
+      <SyncFolders close={() => dlg.close(true)} />
     {/if}
   </div>
 {/each}

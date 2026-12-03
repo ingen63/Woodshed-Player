@@ -1,6 +1,7 @@
 // #175: dialogs and menus of the views, as showDialog and MenuAnchor in Flutter: a view asks, the host
 // (ui/Overlays.svelte) draws the open one and gives the answer back.
 import type { Track } from '@woodshed/storage';
+import type { CloudBackup } from '../app/cloud-account.ts';
 import type { ValueNotifier } from '../app/value-notifier.ts';
 import type { ExportState } from './export-flow.ts';
 import type { IconName } from './icons.ts';
@@ -13,10 +14,13 @@ export type DialogSpec =
   | { kind: 'editTrack'; track: Track }
   | { kind: 'trim'; trackId: string }
   | { kind: 'exportProgress'; titles: readonly string[]; state: ValueNotifier<ExportState>; cancel: () => void }
-  | { kind: 'exportResult'; lines: readonly string[] };
+  | { kind: 'exportResult'; lines: readonly string[] }
+  | { kind: 'syncSettings' }
+  | { kind: 'syncRestore' }
+  | { kind: 'syncFolders' };
 
 /** Dialogs that neither Escape nor a click beside them closes (barrierDismissible: false). */
-export const heldDialogs: ReadonlySet<DialogSpec['kind']> = new Set(['exportProgress']);
+export const heldDialogs: ReadonlySet<DialogSpec['kind']> = new Set(['exportProgress', 'syncFolders']);
 
 /** What each dialog answers; null: cancelled. */
 export interface DialogAnswer {
@@ -27,6 +31,9 @@ export interface DialogAnswer {
   trim: true;
   exportProgress: true;
   exportResult: true;
+  syncSettings: true;
+  syncRestore: CloudBackup;
+  syncFolders: true;
 }
 
 export interface OpenDialog {
