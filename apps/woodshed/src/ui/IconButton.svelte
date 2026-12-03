@@ -16,12 +16,23 @@
     label: string;
     onclick: (e: MouseEvent) => void;
     size?: number;
-    compact?: boolean;
+    /** Smaller (28 px); `desktop`: only in the desktop layout, full size on tablet and phone (as visualDensity
+     *  `touch ? null : compact`). */
+    compact?: boolean | 'desktop';
     disabled?: boolean;
     testid?: string | undefined;
   } = $props();
 </script>
 
-<button class="ws-icon-button" class:compact data-testid={testid} title={label} aria-label={label} {disabled} {onclick}>
+<button
+  class="ws-icon-button"
+  class:compact={compact !== false}
+  class:desktop-compact={compact === 'desktop'}
+  data-testid={testid}
+  title={label}
+  aria-label={label}
+  {disabled}
+  {onclick}
+>
   <Icon name={icon} {size} />
 </button>

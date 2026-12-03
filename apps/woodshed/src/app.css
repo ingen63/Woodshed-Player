@@ -141,6 +141,13 @@ button:disabled {
   min-height: 28px;
 }
 
+@media (max-width: 1000px) {
+  .ws-icon-button.desktop-compact {
+    min-width: var(--ws-target);
+    min-height: var(--ws-target);
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--ws-amber);
   outline-offset: 1px;
@@ -154,7 +161,8 @@ input[type='range'] {
   --active: var(--ws-amber);
   -webkit-appearance: none;
   appearance: none;
-  height: var(--thumb);
+  /* the slider is a touch target as a whole (Flutter: SizedBox of the target height) */
+  height: max(var(--thumb), var(--ws-target));
   margin: 0;
   background: transparent;
 }

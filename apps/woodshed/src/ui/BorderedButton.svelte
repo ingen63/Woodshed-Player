@@ -72,7 +72,6 @@
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
-    min-inline-size: 0;
   }
   @media (max-width: 1000px) {
     .bordered {

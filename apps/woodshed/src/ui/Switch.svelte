@@ -17,21 +17,31 @@
   data-testid={testid}
   onclick={() => onchange(!checked)}
 >
-  <span class="knob"></span>
+  <span class="track"><span class="knob"></span></span>
 </button>
 
 <style>
+  /* the tap target (padded on touch platforms, lib/ui/ui-platform.ts) around the track of 52 × 32 */
   .switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ws-switch-w, 52px);
+    height: var(--ws-switch-h, 32px);
+    flex: none;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  .track {
     position: relative;
     width: 52px;
     height: 32px;
-    flex: none;
     border-radius: 16px;
     border: 2px solid var(--ws-border);
     background: var(--ws-panel2);
-    padding: 0;
   }
-  .switch.on {
+  .switch.on .track {
     background: var(--ws-amber);
     border-color: var(--ws-amber);
   }

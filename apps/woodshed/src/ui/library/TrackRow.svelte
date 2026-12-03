@@ -151,7 +151,7 @@
     </div>
     <IconButton
       icon="ellipsis"
-      compact
+      compact="desktop"
       size={16}
       label={l.t('trackActions')}
       testid="menu:{track.title}"

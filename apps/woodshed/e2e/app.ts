@@ -59,11 +59,19 @@ interface Hook {
       setLoopEnd(t: number): void;
       setVolume(v: number): void;
     };
-    metronome: { running: boolean; settings: { bpm: number }; setBpm(b: number): void };
+    metronome: { running: boolean; settings: { bpm: number }; setBpm(b: number): void; toggle(): void };
+    select(t: unknown): Promise<boolean>;
+  };
+  library: {
+    tracks: readonly { id: string; title: string }[];
+    createFolder(name: string, o?: { parentId?: string | null }): { id: string };
+    createPlaylist(name: string): { id: string };
+    addToPlaylist(id: string, trackIds: readonly string[]): void;
+    importFiles(paths: readonly string[], o?: { folderId?: string | null }): Promise<unknown>;
   };
   files: { nextPick: string[] };
   tapClock: { now: number | null };
-  addSource(name: string, title: string): void;
+  addSource(name: string, title: string, artist?: string | null): void;
   l: { t(key: string, args?: Record<string, unknown>): string };
 }
 
@@ -130,4 +138,58 @@ export async function showArea(page: Page, area: 'player' | 'practice' | 'metron
 /** The text `key` in the language of the page. */
 export function text(page: Page, key: string, args: Record<string, unknown> = {}): Promise<string> {
   return withHook(page, (w, a) => w.l.t(a.key, a.args), { key, args });
+}
+
+/** The texts of the app that are cut off on screen, with the reason: those with `mark` (the pseudo language), or all
+ *  with an empty mark. */
+export function cutTexts(page: Page, mark = '⟦'): Promise<string[]> {
+  return page.evaluate((mark) => {
+    const cut: string[] = [];
+    const clips = (s: CSSStyleDeclaration): boolean => s.overflowX !== 'visible' || s.overflow !== 'visible';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      const t = n.textContent ?? '';
+      if (mark !== '' ? !t.includes(mark) : t.trim() === '') continue;
+      const el = n.parentElement;
+      if (el === null) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue; // not shown
+      const style = getComputedStyle(el);
+      if (style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) {
+        cut.push(`ellipsis: ${t.trim()}`);
+        continue;
+      }
+      for (let a: HTMLElement | null = el; a !== null && a !== document.body; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (!clips(s) || s.overflowX === 'auto' || s.overflowX === 'scroll') continue;
+        const b = a.getBoundingClientRect();
+        if (r.right > b.right + 1 || r.left < b.left - 1) {
+          cut.push(`clipped by ${a.className || a.tagName}: ${t.trim()}`);
+          break;
+        }
+      }
+    }
+    if (document.documentElement.scrollWidth > innerWidth + 1) cut.push('page overflows sideways');
+    return cut;
+  }, mark);
+}
+
+/** The boxes of the main area (not the library) that scroll or overflow, by their class. */
+export function scrolled(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('[data-testid^="layout:"] *')) {
+      if (el.closest('[data-testid="librarySidebar"], [data-testid="libraryDrawer"]') !== null) continue;
+      const s = getComputedStyle(el);
+      const scrolls = s.overflowY === 'auto' || s.overflowY === 'scroll';
+      if (scrolls && el.scrollHeight > el.clientHeight + 1) out.push(`scrolls: ${el.className}`);
+      if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1) {
+        out.push(`scrolls sideways: ${el.className}`);
+      }
+    }
+    if (document.documentElement.scrollHeight > innerHeight + 1) out.push('page scrolls');
+    return out;
+  });
 }

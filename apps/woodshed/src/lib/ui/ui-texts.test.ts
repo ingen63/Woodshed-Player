@@ -22,7 +22,7 @@ import {
   withBold,
 } from './messages.ts';
 import { folderShownOpen, libraryRows, loopShare, searchTracks, trackOrder } from './library-rows.ts';
-import { densityCss, isApplePlatform, isTouchPlatform, platformKind } from './ui-platform.ts';
+import { densityCss, isApplePlatform, isTouchPlatform, platformKind, tapTargetCss } from './ui-platform.ts';
 
 const en = translator('en');
 const de = translator('de');
@@ -150,6 +150,12 @@ describe('#175 texts of the views', () => {
     for (const p of ['ios', 'android'] as const) {
       expect(densityCss(p)).toBe(':root { --ws-density: 0px; --ws-density-pad: 0px; }');
     }
+  });
+
+  it('#30/AK8 the tap target of a switch: padded on touch platforms, as Flutter', () => {
+    expect(tapTargetCss('ios')).toBe(':root { --ws-switch-w: 60px; --ws-switch-h: 48px; }');
+    expect(tapTargetCss('android')).toBe(':root { --ws-switch-w: 60px; --ws-switch-h: 48px; }');
+    expect(tapTargetCss('mac')).toBe(':root { --ws-switch-w: 52px; --ws-switch-h: 32px; }');
   });
 
   it('the platform from the user agent, or as named', () => {

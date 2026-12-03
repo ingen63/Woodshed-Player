@@ -273,6 +273,8 @@
     pointer-events: none;
   }
   select {
+    /* a touch target like Flutter's DropdownButton (#30/AK8) */
+    min-height: calc(var(--ws-target) + var(--ws-density, 0px));
     padding: 4px 8px;
     border-radius: 6px;
     border: 1px solid var(--ws-border);

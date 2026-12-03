@@ -169,6 +169,8 @@
   const touch = $derived(platform === 'ios' || platform === 'android');
 
   function edgeDown(e: PointerEvent): void {
+    // no text selection: it would start a native drag of a track row, which cancels the pointer
+    e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     dragStart = [shownWidth, e.clientX];
     dragged = shownWidth;

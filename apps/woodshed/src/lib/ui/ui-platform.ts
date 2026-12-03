@@ -22,6 +22,13 @@ export function densityCss(p: PlatformKind): string {
   return `:root { --ws-density: ${compact ? '-8px' : '0px'}; --ws-density-pad: ${compact ? '-4px' : '0px'}; }`;
 }
 
+/** The tap target of Flutter's Material switch (MaterialTapTargetSize): padded to 60 × 48 on touch platforms, shrunk to
+ *  its track (52 × 32) on the desktop platforms. As CSS variables for the switch (`--ws-switch-w`, `--ws-switch-h`). */
+export function tapTargetCss(p: PlatformKind): string {
+  const padded = isTouchPlatform(p);
+  return `:root { --ws-switch-w: ${padded ? '60px' : '52px'}; --ws-switch-h: ${padded ? '48px' : '32px'}; }`;
+}
+
 /** The platform named `fixed` (a known kind), else the one of the user agent `ua` (`touchPoints`: iPadOS reports a
  *  Mac). */
 export function platformKind(ua: string, touchPoints: number, fixed: string | null = null): PlatformKind {
