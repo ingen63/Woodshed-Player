@@ -31,11 +31,16 @@ class FakeApp implements Ipc {
   secretsAvailable: boolean | Error = true;
   /** #176: the window commands fail (no window). */
   windowFails = false;
+  /** #113/AK4: the answer of macOS about the microphone, or a failed command. */
+  microphone: boolean | Error = true;
 
   async invoke(cmd: string, args?: InvokeArgs, headers?: Record<string, string>): Promise<unknown> {
     this.calls.push([cmd, args, headers]);
     const a = (args ?? {}) as Record<string, string>;
     switch (cmd) {
+      case 'microphone_access':
+        if (this.microphone instanceof Error) throw this.microphone;
+        return this.microphone;
       case 'files_dirs':
         return this.dirs;
       case 'files_read':
@@ -170,6 +175,16 @@ describe('#172 Tauri platform', () => {
     const p = new TauriPlatform(new FakeApp(), build);
     expect(await p.supportDir()).toBe('/data');
     expect(await p.recordingsDir()).toBe('/data/Recordings');
+  });
+
+  it('#113/AK4 the microphone as macOS answers; a failed question leaves it to the core', async () => {
+    const app = new FakeApp();
+    const p = new TauriPlatform(app, build);
+    app.microphone = false;
+    expect(await p.microphoneAccess()).toBe(false);
+    app.microphone = new Error('no command');
+    expect(await p.microphoneAccess()).toBe(true);
+    expect(app.calls.filter(([c]) => c === 'microphone_access')).toHaveLength(2);
   });
 
   it('what follows in M9 does nothing yet', async () => {

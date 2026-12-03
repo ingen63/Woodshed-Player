@@ -48,6 +48,7 @@ function context(
   installHint = false,
   recording: AppContext['recording'] = null,
   practiceRecording: AppContext['practiceRecording'] = null,
+  artworkUrl: AppContext['artworkUrl'] = () => null,
 ): AppContext {
   return {
     c,
@@ -57,7 +58,7 @@ function context(
     keyboard: new KeyboardPresence(platform),
     overlays: new Overlays(),
     cacheControls,
-    artworkUrl: () => null,
+    artworkUrl,
     installHint,
     recording,
     practiceRecording,
@@ -66,7 +67,7 @@ function context(
 
 async function real(): Promise<AppContext> {
   const b = await (inTauri() ? bootTauri() : bootBrowser());
-  return context(b.controller, b.hint, b.cacheControls, b.installHint, b.recording, b.practiceRecording);
+  return context(b.controller, b.hint, b.cacheControls, b.installHint, b.recording, b.practiceRecording, b.artworkUrl);
 }
 
 // #41/AK2: the built web app registers its service worker (COOP/COEP) and reloads once; the demo of the tests only

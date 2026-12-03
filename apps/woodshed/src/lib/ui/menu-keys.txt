@@ -13,7 +13,11 @@ redo
 cut
 copy
 paste
+delete
 selectAll
+speech
+startSpeaking
+stopSpeaking
 view
 fullScreen
 window

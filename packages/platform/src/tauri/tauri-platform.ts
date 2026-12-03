@@ -102,9 +102,14 @@ export class TauriPlatform implements Platform {
     return (await this.#dirs())[2];
   }
 
-  /** #113/AK4, #162: macOS asks on the first recording; a refused device comes back as an error of the core. */
+  /** #113/AK4: macOS asks the first time (src-tauri/src/mic.rs), as the Flutter app; Windows and Linux answer true and
+   *  the core reports a refused device itself (#162). A failed question leaves it to the core as well. */
   async microphoneAccess(): Promise<boolean> {
-    return true;
+    try {
+      return (await this.#ipc.invoke('microphone_access')) as boolean;
+    } catch {
+      return true;
+    }
   }
 
   /** The desktop needs no screen lock. */

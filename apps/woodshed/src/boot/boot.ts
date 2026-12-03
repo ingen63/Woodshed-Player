@@ -24,6 +24,7 @@ import { CommandHandler } from '../lib/app/command-line.ts';
 import { CommandServer } from '../lib/app/command-server.ts';
 import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
 import { LibrarySettingsStore } from '../lib/app/library-settings-store.ts';
+import { ArtworkUrls, nameInFolder } from '../lib/ui/artwork-urls.svelte.ts';
 import { MediaSessionLink } from '../lib/app/media-session-link.ts';
 import { Mp3Exporter } from '../lib/app/mp3-exporter.ts';
 import type { Recordings } from '../lib/app/recordings.ts';
@@ -45,6 +46,8 @@ export interface Booted {
   /** #4, #147: the recording button and the switch «Armed»; null where nothing can be recorded. */
   readonly recording: Recordings['recording'];
   readonly practiceRecording: Recordings['practiceRecording'];
+  /** #176: the URL of a cover (Library.artworkPath); none in the browser, as the Flutter app. */
+  readonly artworkUrl: (path: string | null) => string | null;
 }
 
 /** The app runs inside Tauri (the IPC of Tauri is there). */
@@ -106,7 +109,15 @@ export async function bootBrowser(): Promise<Booted> {
       (navigator as { standalone?: boolean }).standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches,
   });
-  return { controller, hint: 'browser', cacheControls: true, installHint, recording, practiceRecording };
+  return {
+    controller,
+    hint: 'browser',
+    cacheControls: true,
+    installHint,
+    recording,
+    practiceRecording,
+    artworkUrl: () => null,
+  };
 }
 
 /** In the desktop app: the native core, the library in the app folder (the container of the Flutter app, BP5). */
@@ -172,5 +183,21 @@ export async function bootTauri(): Promise<Booted> {
       }),
     );
   }
-  return { controller, hint: 'desktop', cacheControls: false, installHint: false, recording, practiceRecording };
+  // #176: covers through the file store (the asset protocol stays off, BP4)
+  const covers = new ArtworkUrls(
+    (path) => {
+      const name = nameInFolder(store.base, path);
+      return name === null ? Promise.resolve(null) : store.read(name);
+    },
+    (image) => URL.createObjectURL(image),
+  );
+  return {
+    controller,
+    hint: 'desktop',
+    cacheControls: false,
+    installHint: false,
+    recording,
+    practiceRecording,
+    artworkUrl: (path) => covers.url(path),
+  };
 }

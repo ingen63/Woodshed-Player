@@ -4761,6 +4761,7 @@ dependencies = [
  "secret-service",
  "security-framework",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-audio",

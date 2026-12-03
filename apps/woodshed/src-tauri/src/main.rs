@@ -8,13 +8,48 @@ mod cli;
 mod desktop;
 mod export;
 mod files;
+mod mic;
 mod platform;
 mod secrets;
 mod smoke;
+mod window_frame;
 
 /// Configuration and assets of the app; generated once (the macro embeds symbols that may exist only once).
 fn context() -> tauri::Context<tauri::Wry> {
     tauri::generate_context!()
+}
+
+/// What happens to a window that matters to the app.
+fn on_window_event<R: tauri::Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
+    use tauri::{Manager, WindowEvent};
+    match event {
+        // #22, #121: dropped files may be read like picked ones (BP4); the page hears the drop itself
+        WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
+            window.state::<platform::Platform>().allow_dropped(paths);
+        }
+        // #130: the frame of the main window, written when it closes or the app ends
+        WindowEvent::Moved(_) | WindowEvent::Resized(_) if window.label() == "main" => {
+            window.state::<window_frame::Tracker>().note(window);
+        }
+        WindowEvent::CloseRequested { .. } if window.label() == "main" => {
+            window
+                .state::<window_frame::Tracker>()
+                .save(&window.state::<platform::Platform>().support);
+        }
+        _ => {}
+    }
+}
+
+/// The builder; one instance only, unless the smoke test runs beside the app.
+fn builder(single: bool) -> tauri::Builder<tauri::Wry> {
+    let builder = tauri::Builder::default();
+    if !single {
+        return builder;
+    }
+    // first, so a second start ends before it sets anything up
+    builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        desktop::focus_main(app)
+    }))
 }
 
 fn main() {
@@ -23,27 +58,19 @@ fn main() {
     let smoke = smoke::Smoke::from_env();
     let support = smoke.as_ref().map(smoke::Smoke::support);
     let wav = smoke.as_ref().and_then(|s| s.wav.clone());
-    let mut builder = tauri::Builder::default();
-    if smoke.is_none() {
-        // first, so a second start ends before it sets anything up
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            desktop::focus_main(app)
-        }));
-    }
-    builder
+    builder(smoke.is_none())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_audio::init())
         .manage(smoke)
         .manage(std::sync::Arc::new(cli::Connections::default()))
-        .setup(move |app| Ok(platform::manage(app.handle(), support.clone(), wav.clone())?))
-        .on_menu_event(|app, event| desktop::on_menu(app, event.id().as_ref()))
-        .on_window_event(|window, event| {
-            // #22, #121: dropped files may be read like picked ones (BP4); the page hears the drop itself
-            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                use tauri::Manager;
-                window.state::<platform::Platform>().allow_dropped(paths);
-            }
+        .manage(window_frame::Tracker::default())
+        .setup(move |app| {
+            platform::manage(app.handle(), support.clone(), wav.clone())?;
+            window_frame::restore_main(app.handle());
+            Ok(())
         })
+        .on_menu_event(|app, event| desktop::on_menu(app, event.id().as_ref()))
+        .on_window_event(on_window_event)
         .invoke_handler(tauri::generate_handler![
             files_read,
             files_write,
@@ -71,11 +98,17 @@ fn main() {
             cli::cli_listen,
             cli::cli_write,
             cli::cli_close,
+            mic::microphone_access,
             smoke::smoke_file,
             smoke::smoke_done,
         ])
-        .run(context())
-        .expect("Tauri could not start the app");
+        .build(context())
+        .expect("Tauri could not start the app")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                window_frame::save_main(app);
+            }
+        });
 }
 
 #[cfg(test)]

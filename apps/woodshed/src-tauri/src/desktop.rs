@@ -19,8 +19,24 @@ pub enum Entry {
     App(&'static str, Option<&'static str>),
     /// An item of the system (hide, quit, copy …) by its key in the titles.
     System(&'static str),
+    /// An item that sends an action of AppKit to the focused view, by its key in the titles (NATIVE_ACTIONS); Tauri
+    /// has no predefined item for these.
+    Native(&'static str),
+    /// A submenu with its key and its entries.
+    Menu(&'static str, Vec<Entry>),
     Separator,
 }
+
+/// The items that send an action of AppKit along the responder chain, as the provided items of the Flutter app
+/// (Delete, Start Speaking, Stop Speaking): key and selector.
+pub const NATIVE_ACTIONS: [(&str, &str); 3] = [
+    ("delete", "delete:"),
+    ("startSpeaking", "startSpeaking:"),
+    ("stopSpeaking", "stopSpeaking:"),
+];
+
+/// Prefix of the menu ids of the native items.
+const NATIVE: &str = "native:";
 
 /// A menu of the bar: the key of its title and its entries.
 pub type MenuSpec = (&'static str, Vec<Entry>);
@@ -53,7 +69,10 @@ pub fn menu_spec() -> Vec<MenuSpec> {
                 System("cut"),
                 System("copy"),
                 System("paste"),
+                Native("delete"),
                 System("selectAll"),
+                Separator,
+                Menu("speech", vec![Native("startSpeaking"), Native("stopSpeaking")]),
             ],
         ),
         ("view", vec![System("fullScreen")]),
@@ -94,19 +113,47 @@ fn system_item<R: Runtime>(app: &AppHandle<R>, key: &str, text: Option<&str>) ->
     }
 }
 
+fn append<R: Runtime>(
+    app: &AppHandle<R>,
+    menu: &Submenu<R>,
+    entries: Vec<Entry>,
+    titles: &HashMap<String, String>,
+) -> tauri::Result<()> {
+    for entry in entries {
+        match entry {
+            Entry::App(id, keys) => menu.append(&MenuItem::with_id(app, id, title(titles, id), true, keys)?)?,
+            Entry::System(k) => menu.append(&system_item(app, k, Some(title(titles, k)))?)?,
+            Entry::Native(k) => menu.append(&MenuItem::with_id(
+                app,
+                format!("{NATIVE}{k}"),
+                title(titles, k),
+                true,
+                None::<&str>,
+            )?)?,
+            Entry::Menu(k, items) => {
+                let sub = Submenu::new(app, title(titles, k), true)?;
+                append(app, &sub, items, titles)?;
+                menu.append(&sub)?;
+            }
+            Entry::Separator => menu.append(&PredefinedMenuItem::separator(app)?)?,
+        }
+    }
+    Ok(())
+}
+
+/// The selector of a native item by its menu id; None for other items.
+pub fn native_selector(id: &str) -> Option<&'static str> {
+    let key = id.strip_prefix(NATIVE)?;
+    NATIVE_ACTIONS.iter().find(|(k, _)| *k == key).map(|(_, sel)| *sel)
+}
+
 /// Builds the menu bar with `titles` and makes it the menu of the app; Window and Help become the menus macOS fills
 /// (window list, help search), as MainFlutterWindow.swift does.
 pub fn set_menu<R: Runtime>(app: &AppHandle<R>, titles: &HashMap<String, String>) -> tauri::Result<()> {
     let bar = Menu::new(app)?;
     for (key, entries) in menu_spec() {
         let menu = Submenu::new(app, title(titles, key), true)?;
-        for entry in entries {
-            match entry {
-                Entry::App(id, keys) => menu.append(&MenuItem::with_id(app, id, title(titles, id), true, keys)?)?,
-                Entry::System(k) => menu.append(&system_item(app, k, Some(title(titles, k)))?)?,
-                Entry::Separator => menu.append(&PredefinedMenuItem::separator(app)?)?,
-            }
-        }
+        append(app, &menu, entries, titles)?;
         bar.append(&menu)?;
         #[cfg(target_os = "macos")]
         match key {
@@ -132,6 +179,61 @@ pub fn set_app_menu<R: Runtime>(app: AppHandle<R>, titles: HashMap<String, Strin
 pub fn on_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
     if APP_ITEMS.contains(&id) {
         let _ = app.emit(MENU_EVENT, id);
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(selector) = native_selector(id) {
+        appkit::send_action(selector);
+    }
+}
+
+/// AppKit through the Objective-C runtime of the system (no extra crate).
+#[cfg(target_os = "macos")]
+mod appkit {
+    use std::ffi::{c_char, c_void, CString};
+
+    #[link(name = "objc")]
+    extern "C" {
+        fn objc_getClass(name: *const c_char) -> *const c_void;
+        fn sel_registerName(name: *const c_char) -> *const c_void;
+        fn objc_msgSend();
+    }
+
+    /// Sends the action `selector` to the first responder that takes it (the focused text field of the page), as an
+    /// item of the menu bar of AppKit does; on the main thread (menu events).
+    pub fn send_action(selector: &str) {
+        let (Ok(app_class), Ok(shared), Ok(send), Ok(action)) = (
+            CString::new("NSApplication"),
+            CString::new("sharedApplication"),
+            CString::new("sendAction:to:from:"),
+            CString::new(selector),
+        ) else {
+            return;
+        };
+        // SAFETY: objc_msgSend with the exact signatures of +[NSApplication sharedApplication] and
+        // -[NSApplication sendAction:to:from:]; nil target and sender are allowed.
+        unsafe {
+            let class = objc_getClass(app_class.as_ptr());
+            if class.is_null() {
+                return;
+            }
+            let get: unsafe extern "C" fn(*const c_void, *const c_void) -> *const c_void =
+                std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            let nsapp = get(class, sel_registerName(shared.as_ptr()));
+            let send_action: unsafe extern "C" fn(
+                *const c_void,
+                *const c_void,
+                *const c_void,
+                *const c_void,
+                *const c_void,
+            ) -> u8 = std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            send_action(
+                nsapp,
+                sel_registerName(send.as_ptr()),
+                sel_registerName(action.as_ptr()),
+                std::ptr::null(),
+                std::ptr::null(),
+            );
+        }
     }
 }
 
@@ -192,18 +294,42 @@ mod tests {
         assert_eq!(app_ids, APP_ITEMS);
     }
 
+    fn keys_of(e: &Entry) -> Vec<&'static str> {
+        match e {
+            Entry::App(id, _) => vec![*id],
+            Entry::System(k) | Entry::Native(k) => vec![*k],
+            Entry::Menu(k, items) => std::iter::once(*k).chain(items.iter().flat_map(keys_of)).collect(),
+            Entry::Separator => vec![],
+        }
+    }
+
+    /// #144/AK1: Delete and the speech menu of the Flutter app send their actions of AppKit; other ids are none.
+    #[test]
+    fn native_items_send_their_action() {
+        let spec = menu_spec();
+        let edit = &spec[1].1;
+        assert_eq!(edit[6], Entry::Native("delete"));
+        assert_eq!(
+            edit[9],
+            Entry::Menu(
+                "speech",
+                vec![Entry::Native("startSpeaking"), Entry::Native("stopSpeaking")]
+            )
+        );
+        assert_eq!(native_selector("native:delete"), Some("delete:"));
+        assert_eq!(native_selector("native:startSpeaking"), Some("startSpeaking:"));
+        assert_eq!(native_selector("native:stopSpeaking"), Some("stopSpeaking:"));
+        assert_eq!(native_selector("native:quit"), None);
+        assert_eq!(native_selector("delete"), None);
+        assert_eq!(native_selector("about"), None);
+    }
+
     /// The keys the page must send (the test of app-menu-bar.ts checks the same list).
     #[test]
     fn the_keys_of_the_titles() {
         let mut keys: Vec<&str> = menu_spec()
             .iter()
-            .flat_map(|(k, e)| {
-                std::iter::once(*k).chain(e.iter().filter_map(|e| match e {
-                    Entry::App(id, _) => Some(*id),
-                    Entry::System(k) => Some(*k),
-                    Entry::Separator => None,
-                }))
-            })
+            .flat_map(|(k, e)| std::iter::once(*k).chain(e.iter().flat_map(keys_of)))
             .collect();
         keys.sort_unstable();
         let expected = include_str!("../../src/lib/ui/menu-keys.txt");
