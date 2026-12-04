@@ -2,7 +2,7 @@
 // build in an OfflineAudioContext: sine samples, planned events exact to the frame, a loop and a tempo change. The
 // commands are those WebAudioCore sends (packages/audio-web/src/web-audio-core.ts): the PCM and the events packed as
 // wp_seq_event go to the worklet over its port while the context is suspended. Needs the WASM core in dist/wp_core/
-// (app/tool/build_web_core.sh before the build); the job «ts» in CI has no Emscripten and leaves this test out.
+// (app/tool/build_web_core.sh before the build; in CI the job «ts» builds it).
 import { expect, test } from '@playwright/test';
 
 interface Result {
@@ -12,8 +12,6 @@ interface Result {
 }
 
 test('#193/AK2 planned events sound exact to the frame, loop and tempo change work', async ({ page }) => {
-  const wasm = await page.request.get('/wp_core/wp_core_web.wasm');
-  test.skip(!wasm.ok(), 'WASM core missing in dist/wp_core/ (app/tool/build_web_core.sh, then the build)');
   await page.goto('/manifest.json');
   const result: Result = await page.evaluate(async () => {
     const SR = 48000;

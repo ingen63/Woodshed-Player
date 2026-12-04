@@ -62,7 +62,7 @@ env:
   LLVM_TOOLS_VERSION: '23.*'  # clang-format and clang-tidy as on the developers' machines (Homebrew llvm)
   ACTIONLINT_VERSION: 1.7.12  # as on the developers' machines (Homebrew actionlint), docs/TESTS.md
   ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  # linux_amd64 archive
-  EMSDK_VERSION: 7.0.0  # Emscripten of the jobs contract (#77), fuzz and web (#79), same as pages.yml and the developers' machines (Homebrew emscripten), docs/TESTS.md
+  EMSDK_VERSION: 7.0.0  # Emscripten of the jobs contract (#77), fuzz and web (#79), ts (#193), same as pages.yml and the developers' machines (Homebrew emscripten), docs/TESTS.md
 
 jobs:
   changes:
@@ -336,6 +336,23 @@ jobs:
         run: make lint-ts lint-rust
       - name: Tests (Vitest, cargo test) (#169/AK3, AK4)
         run: make test-ts test-rust
+      - name: Emscripten from the cache (#89, #193)
+        id: emsdk
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/emsdk
+          # a new EMSDK_VERSION gives a new key, so the next run installs it afresh
+          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
+      - name: Install Emscripten (fixed version)
+        if: steps.emsdk.outputs.cache-hit != 'true'
+        run: |
+          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION" >/dev/null
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION" >/dev/null
+      - name: WASM core for the browser build (#193/AK2, the sequencer in the browser)
+        run: |
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh" >/dev/null
+          app/tool/build_web_core.sh
       - name: Playwright against the browser build (#175/AK4)
         run: |
           pnpm --filter @woodshed/app exec playwright install --with-deps chromium >/dev/null
