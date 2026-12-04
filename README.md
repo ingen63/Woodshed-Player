@@ -103,11 +103,11 @@ The full list is in the [release notes](CHANGELOG.en.md).
 
 | | How | |
 | --- | --- | --- |
-| **macOS** 14+ | [Native app](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-macos.dmg), Apple Silicon and Intel | Recording of the system audio, MP3 export and the full command line only here |
+| **macOS** 14+ | [Native app](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-macos.dmg), Apple Silicon and Intel | Recording of the system audio, MP3 export and the full command line only here |
 | **iPhone, iPad** | [Web app](https://ingen63.github.io/Woodshed-Player/app/), installable to the home screen | Works offline, lock-screen controls, microphone recording |
 | **Android and everything else** | [Web app](https://ingen63.github.io/Woodshed-Player/app/) in the browser | No installation, no account, microphone recording |
-| **Windows** 10 (1803)+ and 11, x64 | [Native app](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-windows.zip) | Microphone recording with **Armed**, command line for playback, sync through Google Drive |
-| **Linux**, x64 | [Native app](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-linux.tar.gz) with WebKitGTK | As on Windows |
+| **Windows** 10 (1803)+ and 11, x64 | [Native app](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-windows.zip) | Microphone recording with **Armed**, command line for playback, sync through Google Drive |
+| **Linux**, x64 | [Native app](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-linux.tar.gz) with WebKitGTK | As on Windows |
 
 ## Installation
 
@@ -115,10 +115,10 @@ The packages of the latest version are under [Releases › Latest](https://githu
 
 | Package | Platform | Latest |
 | --- | --- | --- |
-| `WoodshedPlayer-<Version>-macos.dmg` | macOS 14 or later, Apple Silicon and Intel (Universal) | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-macos.dmg) |
-| `WoodshedPlayer-<Version>-windows.zip` | Windows 10 (version 1803) or later and Windows 11, x64 | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-windows.zip) |
-| `WoodshedPlayer-<Version>-linux.tar.gz` | Linux, x64, with WebKitGTK 4.1 | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-linux.tar.gz) |
-| `WoodshedPlayer-<Version>-web.zip` | Web app to host yourself, the same version as <https://ingen63.github.io/Woodshed-Player/app/> | [Download 1.1.0](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.0/WoodshedPlayer-1.1.0-web.zip) |
+| `WoodshedPlayer-<Version>-macos.dmg` | macOS 14 or later, Apple Silicon and Intel (Universal) | [Download 1.1.2](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-macos.dmg) |
+| `WoodshedPlayer-<Version>-windows.zip` | Windows 10 (version 1803) or later and Windows 11, x64 | [Download 1.1.2](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-windows.zip) |
+| `WoodshedPlayer-<Version>-linux.tar.gz` | Linux, x64, with WebKitGTK 4.1 | [Download 1.1.2](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-linux.tar.gz) |
+| `WoodshedPlayer-<Version>-web.zip` | Web app to host yourself, the same version as <https://ingen63.github.io/Woodshed-Player/app/> | [Download 1.1.2](https://github.com/ingen63/Woodshed-Player/releases/download/v1.1.2/WoodshedPlayer-1.1.2-web.zip) |
 
 - **macOS:** Open the `.dmg` and drag *Woodshed Player* into *Applications*. The app is only ad hoc signed and not notarized (there is no Apple Developer account). So the first time, choose **Right-click › Open** in the Finder and *Open* again in the dialog. If macOS only offers «Don't Open» or «Move to Trash», go to *System Settings › Privacy & Security* and click *Open Anyway* next to «Woodshed Player was blocked». After that it starts normally.
 - **Windows:** Unpack the `.zip` into a folder of your choice and start `WoodshedPlayer.exe` in the folder `WoodshedPlayer`. The app is not signed, so the first time Windows SmartScreen shows «Windows protected your PC»: click **More info › Run anyway**. Your library lives in `%LOCALAPPDATA%\WoodshedPlayer`.
