@@ -206,11 +206,8 @@ void main() {
       },
     );
 
-    test('Makefile and the Pages workflow stamp the build', () {
-      expect(
-        read('../Makefile'),
-        contains('dart run tool/stamp_sw.dart build/web'),
-      );
+    // #189: make no longer builds the Flutter web app; only pages.yml does (older tags).
+    test('the Pages workflow stamps the build', () {
       final pages = read('../.github/workflows/pages.yml');
       final build = pages.indexOf('flutter build web');
       final st = pages.indexOf('tool/stamp_sw.dart build/web');

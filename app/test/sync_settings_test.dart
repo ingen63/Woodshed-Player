@@ -647,10 +647,12 @@ void main() {
     test(
       'the sync texts exist in English and German with the same placeholders',
       () {
-        final en =
-            jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map;
-        final de =
-            jsonDecode(File('lib/l10n/app_de.arb').readAsStringSync()) as Map;
+        final en = jsonDecode(
+          File('../packages/i18n/l10n/app_en.arb').readAsStringSync(),
+        ) as Map;
+        final de = jsonDecode(
+          File('../packages/i18n/l10n/app_de.arb').readAsStringSync(),
+        ) as Map;
         final keys = [
           for (final k in en.keys)
             if (k is String && (k.startsWith('sync') || k == 'settings')) k,

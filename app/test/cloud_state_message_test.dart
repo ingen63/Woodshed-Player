@@ -26,7 +26,7 @@ void main() {
   ];
 
   List<Map<String, dynamic>> arbs() {
-    final files = Directory('lib/l10n')
+    final files = Directory('../packages/i18n/l10n')
         .listSync()
         .whereType<File>()
         .where((f) => f.path.endsWith('.arb'))

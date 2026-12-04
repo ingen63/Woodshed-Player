@@ -622,8 +622,8 @@ void main() {
   });
 
   test('#115/AK14 the new texts are in English and German', () {
-    final en = File('lib/l10n/app_en.arb').readAsStringSync();
-    final de = File('lib/l10n/app_de.arb').readAsStringSync();
+    final en = File('../packages/i18n/l10n/app_en.arb').readAsStringSync();
+    final de = File('../packages/i18n/l10n/app_de.arb').readAsStringSync();
     for (final k in [
       'areaPlayer',
       'areaPractice',

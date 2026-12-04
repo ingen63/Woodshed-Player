@@ -895,12 +895,12 @@ void main() {
 
   group('#148/AK16 every ARB file has every help text', () {
     Map<String, Object?> arb(String name) =>
-        jsonDecode(File('lib/l10n/$name').readAsStringSync())
+        jsonDecode(File('../packages/i18n/l10n/$name').readAsStringSync())
             as Map<String, Object?>;
     final template = arb('app_en.arb');
     final helpKeys = template.keys.where((k) => k.startsWith('help')).toSet();
     final files =
-        Directory('lib/l10n')
+        Directory('../packages/i18n/l10n')
             .listSync()
             .whereType<File>()
             .map((f) => f.uri.pathSegments.last)

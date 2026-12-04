@@ -10,7 +10,7 @@ import 'package:woodshed_player/ui/messages.dart';
 import 'fakes.dart';
 
 Map<String, Object?> _arb(String name) =>
-    jsonDecode(File('lib/l10n/$name').readAsStringSync())
+    jsonDecode(File('../packages/i18n/l10n/$name').readAsStringSync())
         as Map<String, Object?>;
 
 Set<String> _keys(Map<String, Object?> arb) =>
@@ -26,7 +26,7 @@ Set<String> _placeholders(String message) =>
 
 void main() {
   final arbFiles =
-      Directory('lib/l10n')
+      Directory('../packages/i18n/l10n')
           .listSync()
           .whereType<File>()
           .map((f) => f.uri.pathSegments.last)
@@ -38,7 +38,7 @@ void main() {
   group('#43/AK1 gen-l10n set up', () {
     test('l10n.yaml with app_en.arb as template, app_de.arb present', () {
       final yaml = File('l10n.yaml').readAsStringSync();
-      expect(yaml, contains('arb-dir: lib/l10n'));
+      expect(yaml, contains('arb-dir: ../packages/i18n/l10n'));
       expect(yaml, contains('template-arb-file: app_en.arb'));
       expect(arbFiles, containsAll(['app_en.arb', 'app_de.arb']));
       final pubspec = File('pubspec.yaml').readAsStringSync();

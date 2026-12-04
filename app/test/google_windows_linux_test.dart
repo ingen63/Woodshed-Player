@@ -251,17 +251,5 @@ void main() {
     }, tags: 'repo');
   });
 
-  test('#161/AK5 CI: smoke test of the sign-in with the token store on Windows and Linux', () {
-    final ci = _read('../.github/workflows/test-quality.yml');
-    final windows = ci.substring(ci.indexOf('\n  windows:'));
-    final linux = ci.substring(ci.indexOf('\n  linux:'));
-    expect(
-      windows.substring(0, windows.indexOf('\n  linux:')),
-      contains(
-        'tools/smoke_app.sh app/build/windows/x64/runner/Release/WoodshedPlayer.exe google',
-      ),
-    );
-    expect(linux, contains('woodshed-player google'));
-    expect(linux, contains('gnome-keyring'));
-  }, tags: 'repo');
+  // #161/AK5 CI: the jobs windows and linux are gone since #189 (the Flutter app is no longer built in CI).
 }

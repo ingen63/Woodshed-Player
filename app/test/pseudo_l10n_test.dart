@@ -34,7 +34,7 @@ void main() {
     final members = englishMembers(File(englishFile).readAsStringSync());
     // gen-l10n writes one member per ARB key (app_en.arb, without @ entries).
     final arbKeys = RegExp(r'^  "([a-zA-Z]\w*)":', multiLine: true)
-        .allMatches(File('lib/l10n/app_en.arb').readAsStringSync())
+        .allMatches(File('../packages/i18n/l10n/app_en.arb').readAsStringSync())
         .map((m) => m.group(1))
         .toSet();
     expect(members.map((m) => m.$1).toSet(), arbKeys);

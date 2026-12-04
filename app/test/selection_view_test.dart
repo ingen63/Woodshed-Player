@@ -467,7 +467,7 @@ void main() {
   test(
     '#122/AK7 the new texts are in every ARB file, the numbers as ICU plural',
     () {
-      final arbs = Directory('lib/l10n')
+      final arbs = Directory('../packages/i18n/l10n')
           .listSync()
           .whereType<File>()
           .where((f) => f.path.endsWith('.arb'))
