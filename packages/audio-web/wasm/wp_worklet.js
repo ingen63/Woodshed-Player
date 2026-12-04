@@ -15,11 +15,20 @@
 // metronome go on; the reply comes once the new title is in place. A newer 'beginPcm' cancels an older one.
 // The state also carries `wall` (Date.now() when it was sent) to measure gaps against the wall clock and
 // `busy` (longest single command or render block since the last state, milliseconds).
-import { createCoreSync, MAX_BLOCK, WP_OK } from './wp_core_web.mjs';
+// #193: the sample sequencer (#188) goes through the same commands: seqLoadInterleaved [pcm, channels, rate] (PCM
+// decoded elsewhere, transferred), seqSchedulePacked [fromBeat, bytes] (events packed as wp_seq_event[], transferred),
+// seqFree, seqClearFrom, seqStart, seqStop, seqSetBpm, seqSetLoop, seqSetRamp, seqTrackVolume, seqTrackMute. Copying
+// and checking happen while a command is handled, never in process(). The state carries the sequencer (seqRunning,
+// seqBpm, seqLoopPasses, seqPositionBeats) and the underruns the worklet counted (UnderrunMeter in wp_core_web.mjs):
+// `underruns` and `underrunSeconds`.
+import { createCoreSync, MAX_BLOCK, UnderrunMeter, WP_OK } from './wp_core_web.mjs';
 
 const WP_ERR_CANCELLED = -7;
 
-const QUERIES = ['playing', 'position', 'duration', 'loopPasses', 'metroRunning', 'metroBpm'];
+const QUERIES = [
+  'playing', 'position', 'duration', 'loopPasses', 'metroRunning', 'metroBpm',
+  'seqRunning', 'seqBpm', 'seqLoopPasses', 'seqPositionBeats',
+];
 
 class WpCoreProcessor extends AudioWorkletProcessor {
   constructor(options) {
@@ -31,12 +40,18 @@ class WpCoreProcessor extends AudioWorkletProcessor {
     this.peak = 0;
     this.ack = 0;
     this.busy = 0;
+    this.meter = new UnderrunMeter(sampleRate);
     this.initResults = init.map(({ cmd, args }) => this.run(cmd, args));
     this.port.onmessage = (e) => this.handle(e.data);
   }
 
   run(cmd, args = []) {
-    if (cmd === 'state') return Object.fromEntries(QUERIES.map((q) => [q, this.core[q]]));
+    if (cmd === 'state') {
+      const state = Object.fromEntries(QUERIES.map((q) => [q, this.core[q]]));
+      state.underruns = this.meter.count;
+      state.underrunSeconds = this.meter.seconds;
+      return state;
+    }
     if (cmd === 'initResults') return this.initResults;
     if (typeof this.core[cmd] === 'function' && cmd !== 'render') return this.core[cmd](...args);
     throw new Error(`Unbekannter Befehl ${cmd}`);
@@ -78,6 +93,7 @@ class WpCoreProcessor extends AudioWorkletProcessor {
 
   process(_inputs, outputs) {
     const t0 = Date.now();
+    if (outputs[0].length) this.meter.block(currentTime, t0 / 1000, outputs[0][0].length);
     const r = this.renderBlock(outputs);
     this.busy = Math.max(this.busy, Date.now() - t0);
     return r;

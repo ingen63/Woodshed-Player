@@ -1,5 +1,5 @@
 {
-  "_comment": "#171/AK3 (docs/UMBAUPLAN-TAURI.md, M4): the contract of the audio core, the same cases for the WASM core of audio-web (packages/audio-web/wasm/contract_test.mjs, make test-wasm) and the native core of tauri-audio (packages/tauri-audio/tests/contract.rs, cargo test). Files from packages/audio-core/tests/audio. Steps: load, seek, play, pause, rate, loop [a, b], run (seconds of playback: the WASM core renders them, the native one plays them on the null device in real time), metro (start, stop, bpm, meter, ramp [start, target, step, everyBars]), trim [file, start, end] (with «bytes»: only that many bytes of the file, a damaged one). metro applies meter, ramp, bpm, start, stop in this order. expect: [value, tolerance] for numbers, true/false, or for trim {code, start, end, tolerance}. Tolerances after «run» cover the real-time pace of the native core. Both cores apply commands with their next audio block: a standing player may take a few blocks to show a command, a playing one is checked at once.",
+  "_comment": "#171/AK3 (docs/UMBAUPLAN-TAURI.md, M4): the contract of the audio core, the same cases for the WASM core of audio-web (packages/audio-web/wasm/contract_test.mjs, make test-wasm) and the native core of tauri-audio (packages/tauri-audio/tests/contract.rs, cargo test). Files from packages/audio-core/tests/audio. Steps: load, seek, play, pause, rate, loop [a, b], run (seconds of playback: the WASM core renders them, the native one plays them on the null device in real time), metro (start, stop, bpm, meter, ramp [start, target, step, everyBars]), trim [file, start, end] (with «bytes»: only that many bytes of the file, a damaged one). metro applies meter, ramp, bpm, start, stop in this order. expect: [value, tolerance] for numbers, true/false, or for trim {code, start, end, tolerance}. Tolerances after «run» cover the real-time pace of the native core. Both cores apply commands with their next audio block: a standing player may take a few blocks to show a command, a playing one is checked at once. #193: the sample sequencer (#188): seqSample file + as (a name for its id; the WASM runner decodes as WebAudioCore does and loads the PCM), seqSchedule [fromBeat, events] (sample by name, an unknown name is no sample), seqClearFrom, seqStart, seqFree (name) each with code (expected result, default 0), seqStop, seqBpm, seqLoop [a, b], seqRamp [start, target, step, everyPasses]; observations seqRunning, seqBpm, seqLoopPasses, seqPositionBeats. A running sequencer is checked at once, like a playing player; an expected seqRunning false may wait, as playing false does.",
   "cases": [
     {
       "name": "#171/AK3 seek: the position follows, clamped to the title",
@@ -97,6 +97,89 @@
         { "trim": ["clicks3.flac", -1, 99], "expect": { "code": 0, "start": 0, "end": 3.0, "tolerance": 0.0001 } },
         { "trim": ["clicks3.mp3", 0.5, 2.0], "expect": { "code": 0, "start": 0.5, "end": 2.0, "tolerance": 0.03 } },
         { "trim": ["clicks3.flac", 0.5, 2.0], "bytes": 200, "expect": { "code": -3 } }
+      ]
+    },
+    {
+      "name": "#193/AK1 sequencer: errors of samples and plan as natively",
+      "steps": [
+        { "seqSample": "sine440.flac", "as": "a" },
+        { "expect": { "seqRunning": false, "seqPositionBeats": [1, 0], "seqBpm": [120, 0] } },
+        { "seqStart": 1, "code": -16 },
+        { "seqSchedule": [1, [{ "beat": 2, "sample": "none" }]], "code": -14 },
+        { "seqSchedule": [1, [{ "beat": 0.5, "sample": "a" }]], "code": -15 },
+        { "seqSchedule": [2, [{ "beat": 1.5, "sample": "a" }]], "code": -15 },
+        { "seqSchedule": [1, [{ "beat": 2, "sample": "a", "track": 8 }]], "code": -1 },
+        {
+          "seqSchedule": [
+            1,
+            [
+              { "beat": 2, "sample": "a" },
+              { "beat": 1.5, "sample": "a", "track": 3, "pan": -1, "volume": 0.5, "length": 0.25 }
+            ]
+          ]
+        },
+        { "seqFree": "a", "code": -17 },
+        { "seqClearFrom": 1 },
+        { "seqStart": 1, "code": -16 },
+        { "seqFree": "a" },
+        { "seqFree": "a", "code": -14 },
+        { "expect": { "seqRunning": false } }
+      ]
+    },
+    {
+      "name": "#193/AK1 sequencer: tempo limited to 20–300",
+      "steps": [
+        { "seqBpm": 400 },
+        { "expect": { "seqBpm": [300, 0] } },
+        { "seqBpm": 5 },
+        { "expect": { "seqBpm": [20, 0] } },
+        { "seqBpm": 90 },
+        { "expect": { "seqBpm": [90, 0], "seqRunning": false } }
+      ]
+    },
+    {
+      "name": "#193/AK1 sequencer: beats run with the time, the loop repeats and counts, stop keeps the beat",
+      "steps": [
+        { "seqSample": "sine440.flac", "as": "a" },
+        {
+          "seqSchedule": [
+            1,
+            [
+              { "beat": 1, "sample": "a", "length": 0.5 },
+              { "beat": 2, "sample": "a", "length": 0.5 }
+            ]
+          ]
+        },
+        { "seqBpm": 120 },
+        { "seqLoop": [1, 3] },
+        { "seqStart": 1 },
+        { "run": 0.75 },
+        { "expect": { "seqRunning": true, "seqLoopPasses": [0, 0], "seqPositionBeats": [2.5, 0.2] } },
+        { "run": 1.0 },
+        { "expect": { "seqRunning": true, "seqLoopPasses": [1, 0], "seqPositionBeats": [2.5, 0.2] } },
+        { "seqStop": true },
+        { "expect": { "seqRunning": false } },
+        { "remember": "seqPositionBeats" },
+        { "run": 0.3 },
+        { "expect": { "unchanged": "seqPositionBeats" } }
+      ]
+    },
+    {
+      "name": "#193/AK1 sequencer: a ramp raises the tempo once per loop pass of 2 beats",
+      "steps": [
+        { "seqSample": "sine440.flac", "as": "a" },
+        { "seqSchedule": [1, [{ "beat": 1, "sample": "a", "length": 0.5 }]] },
+        { "seqLoop": [1, 3] },
+        { "seqRamp": [100, 140, 20, 1] },
+        { "expect": { "seqBpm": [100, 0] } },
+        { "seqStart": 1 },
+        { "run": 0.6 },
+        { "expect": { "seqBpm": [100, 0], "seqLoopPasses": [0, 0] } },
+        { "run": 0.9 },
+        { "expect": { "seqBpm": [120, 0], "seqLoopPasses": [1, 0] } },
+        { "run": 1.2 },
+        { "expect": { "seqBpm": [140, 0], "seqLoopPasses": [2, 0] } },
+        { "seqStop": true }
       ]
     }
   ]

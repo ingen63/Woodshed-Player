@@ -3,10 +3,11 @@
 // the workers in ../wasm/.
 export const packageName = '@woodshed/audio-web';
 
-export type { AudioCore, MetronomeBackend } from './audio-core.ts';
+export type { AudioCore, MetronomeBackend, SequencerBackend } from './audio-core.ts';
 export { setAudioSessionType, type AudioSessionType } from './audio-session.ts';
 export { Rpc, type Endpoint } from './rpc.ts';
 export {
+  packSeqEvents,
   TRIM_MIN_SECONDS,
   WpCode,
   WpRecArming,
@@ -14,6 +15,9 @@ export {
   WpRecGate,
   WpRecSource,
   WpSampleRate,
+  WpSeq,
+  type SeqEvent,
+  type SeqRamp,
   type Trimmed,
   type Waveform,
 } from './types.ts';

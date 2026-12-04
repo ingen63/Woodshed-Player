@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use tauri_plugin_audio::core::{self, Player, Ramp};
+use tauri_plugin_audio::core::{self, Player, Ramp, SeqEvent, SeqRamp};
 
 const CASES: &str = include_str!("../../test-kit/contract/audio-core.json");
 
@@ -33,6 +33,10 @@ fn observe(p: &Player, what: &str) -> Value {
         "loopPasses" => p.loop_passes().into(),
         "metroBpm" => p.metro_bpm().into(),
         "metroRunning" => p.metro_is_running().into(),
+        "seqRunning" => p.seq_is_running().into(),
+        "seqBpm" => p.seq_bpm().into(),
+        "seqLoopPasses" => p.seq_loop_passes().into(),
+        "seqPositionBeats" => p.seq_position_beats().into(),
         other => panic!("unknown observation {other}"),
     }
 }
@@ -76,7 +80,9 @@ fn check(
     kept: &BTreeMap<String, Value>,
     errors: &mut Vec<String>,
 ) {
-    let standing = expect.get("playing") == Some(&Value::Bool(false)) || !p.is_playing();
+    let standing = expect.get("playing") == Some(&Value::Bool(false))
+        || expect.get("seqRunning") == Some(&Value::Bool(false))
+        || (!p.is_playing() && !p.seq_is_running());
     let deadline = Instant::now() + Duration::from_millis(500);
     loop {
         let now = failures(case, p, expect, kept);
@@ -112,6 +118,73 @@ fn metro(p: &Player, m: &serde_json::Map<String, Value>) {
     }
     if m.get("stop").is_some() {
         p.metro_stop();
+    }
+}
+
+/// #193: one sequencer step; `samples` maps the names of the case to sample ids.
+fn seq(
+    case: &str,
+    p: &Player,
+    step: &serde_json::Map<String, Value>,
+    samples: &mut BTreeMap<String, i32>,
+    errors: &mut Vec<String>,
+) {
+    let id = |v: &Value| samples.get(v.as_str().unwrap()).copied().unwrap_or(9999);
+    let code = |r: Result<(), core::Code>| r.err().unwrap_or(core::OK);
+    let got = if let Some(f) = step.get("seqSample") {
+        let r = p
+            .seq_sample_load(&audio(f.as_str().unwrap()))
+            .unwrap_or_else(|c| panic!("{case}: sample {f}: {c}"));
+        samples.insert(step["as"].as_str().unwrap().to_string(), r);
+        return;
+    } else if let Some(Value::Array(a)) = step.get("seqSchedule") {
+        let events: Vec<SeqEvent> = a[1]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                let f = |k: &str, d: f64| e.get(k).map_or(d, num);
+                #[allow(clippy::cast_possible_truncation)]
+                SeqEvent {
+                    beat: num(&e["beat"]),
+                    length: f("length", 0.0),
+                    volume: f("volume", 1.0) as f32,
+                    pan: f("pan", 0.0) as f32,
+                    sample: id(&e["sample"]),
+                    track: e.get("track").map_or(0, int),
+                }
+            })
+            .collect();
+        code(p.seq_schedule(num(&a[0]), &events))
+    } else if let Some(b) = step.get("seqClearFrom") {
+        code(p.seq_clear_from(num(b)))
+    } else if let Some(b) = step.get("seqStart") {
+        code(p.seq_start(num(b)))
+    } else if let Some(s) = step.get("seqFree") {
+        code(p.seq_sample_free(id(s)))
+    } else {
+        if step.contains_key("seqStop") {
+            p.seq_stop();
+        } else if let Some(b) = step.get("seqBpm") {
+            p.seq_set_bpm(num(b));
+        } else if let Some(Value::Array(l)) = step.get("seqLoop") {
+            p.seq_set_loop(num(&l[0]), num(&l[1]));
+        } else if let Some(Value::Array(r)) = step.get("seqRamp") {
+            p.seq_set_ramp(SeqRamp {
+                enabled: true,
+                start: num(&r[0]),
+                target: num(&r[1]),
+                step: num(&r[2]),
+                every_passes: int(&r[3]),
+            });
+        } else {
+            panic!("{case}: unknown step {step:?}");
+        }
+        return;
+    };
+    let want = step.get("code").map_or(core::OK, int);
+    if got != want {
+        errors.push(format!("{case}: {step:?} gave {got}, expected {want}"));
     }
 }
 
@@ -152,6 +225,7 @@ fn run_case(case: &Value, errors: &mut Vec<String>) {
     p.set_volume(0.0);
     p.metro_set_volume(0.0);
     let mut kept = BTreeMap::new();
+    let mut samples = BTreeMap::new();
     for step in case["steps"].as_array().unwrap() {
         let step = step.as_object().unwrap();
         if let Some(f) = step.get("load") {
@@ -178,6 +252,8 @@ fn run_case(case: &Value, errors: &mut Vec<String>) {
             trim(name, step, errors);
         } else if let Some(Value::Object(e)) = step.get("expect") {
             check(name, &p, e, &kept, errors);
+        } else if step.keys().any(|k| k.starts_with("seq")) {
+            seq(name, &p, step, &mut samples, errors);
         } else {
             panic!("{name}: unknown step {step:?}");
         }

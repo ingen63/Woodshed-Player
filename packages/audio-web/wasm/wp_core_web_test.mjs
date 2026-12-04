@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   createCore, createDecoder, createRecordingCore, loadFile, WP_OK, WP_ERR_UNSUPPORTED_FORMAT, WP_ERR_INVALID_ARGUMENT,
-  WP_ERR_OUT_OF_MEMORY,
+  WP_ERR_OUT_OF_MEMORY, packSeqEvents, SEQ_EVENT_BYTES, UnderrunMeter,
 } from './wp_core_web.mjs';
 
 const [wasmPath, audioDir] = process.argv.slice(2);
@@ -193,6 +193,115 @@ const tests = {
     core.seqStop();
     render(core, 128);
     check(!core.seqRunning && core.seqFree(id) === WP_OK, 'stopped, sample removed');
+  },
+  async sequencerPackedAndInterleaved() { // #193/AK1: the forms the worklet gets from WebAudioCore
+    const bytes = packSeqEvents([{ beat: 1.5, sample: 3, volume: 0.5, pan: -1, length: 0.25, track: 7 }, { beat: 2, sample: 4 }]);
+    check(bytes.byteLength === 2 * SEQ_EVENT_BYTES, 'two events');
+    const v = new DataView(bytes.buffer);
+    check(v.getFloat64(0, true) === 1.5 && v.getFloat64(8, true) === 0.25 && v.getFloat32(16, true) === 0.5
+      && v.getFloat32(20, true) === -1 && v.getInt32(24, true) === 3 && v.getInt32(28, true) === 7, 'layout of wp_seq_event');
+    check(v.getFloat64(32, true) === 2 && v.getFloat64(40, true) === 0 && v.getFloat32(48, true) === 1
+      && v.getFloat32(52, true) === 0 && v.getInt32(56, true) === 4 && v.getInt32(60, true) === 0, 'defaults');
+    const core = await createCore(wasm, SR);
+    const id = core.seqLoadInterleaved(new Float32Array([1, 1, 0, 0, 0, 0]), 2, SR);
+    check(id > 0, `interleaved stereo loaded: ${id}`);
+    check(core.seqLoadInterleaved(new Float32Array([1, 0, 0]), 2, SR) === WP_ERR_INVALID_ARGUMENT, 'odd sample count');
+    check(core.seqLoadInterleaved(new Float32Array(0), 1, SR) === WP_ERR_INVALID_ARGUMENT, 'no frames');
+    check(core.seqLoadInterleaved(new Float32Array(4), 0, SR) === WP_ERR_INVALID_ARGUMENT, 'no channels');
+    check(core.seqSchedulePacked(1, new Uint8Array(SEQ_EVENT_BYTES + 1)) === WP_ERR_INVALID_ARGUMENT, 'partial event');
+    const plan = packSeqEvents([{ beat: 1, sample: id }, { beat: 1.5, sample: id }]);
+    check(core.seqSchedulePacked(1, plan.buffer) === WP_OK, 'packed plan as ArrayBuffer');
+    check(core.seqStart(1) === WP_OK, 'start');
+    const { L } = render(core, SR / 2);
+    const hits = [];
+    for (let i = 0; i < L.length; i++) if (L[i] > 0.5) hits.push(i);
+    check(JSON.stringify(hits) === JSON.stringify([0, SR / 4]), `events on the frame: ${hits}`);
+    check(core.seqSchedulePacked(1, new ArrayBuffer(0)) === WP_OK && core.seqStart(1) === -16, 'no events clears');
+  },
+  async underrunMeter() { // #193/AK3: underruns from the audio clock against the wall clock
+    const block = 128 / SR;
+    // `gaps`: [block index, seconds the output stops there]; `jitter`(i): how late block i comes (seconds).
+    const measure = (blocks, { gaps = [], jitter = () => 0, drift = 0, pause = null } = {}) => {
+      const m = new UnderrunMeter(SR);
+      let lost = 0;
+      for (let i = 0; i < blocks; i++) {
+        for (const [at, s] of gaps) if (at === i) lost += s;
+        if (pause && pause[0] === i) lost += pause[1];
+        const audio = i * block;
+        m.block(audio, 1000 + audio * (1 + drift) + lost + jitter(i), 128);
+      }
+      return m;
+    };
+    const minutes = (n) => Math.round((n * 60) / block);
+    let m = measure(minutes(5));
+    check(m.count === 0 && m.seconds === 0, 'steady output: none');
+    m = measure(minutes(1), { jitter: (i) => ((i * 7919) % 97) / 97 * 0.02 });
+    check(m.count === 0, `late blocks the buffer catches up with: none (${m.count})`);
+    m = measure(minutes(5), { drift: 1e-4 });
+    check(m.count === 0, `clocks 100 ppm apart: none (${m.count})`);
+    m = measure(minutes(1), { gaps: [[1000, 0.02], [9000, 0.004], [20000, 0.002]] });
+    check(m.count === 2, `two gaps over 3 ms counted: ${m.count}`);
+    near(m.seconds, 0.024, 0.002, 'their length');
+    m = measure(minutes(1), { gaps: [[1000, 0.02]], jitter: (i) => ((i * 7919) % 97) / 97 * 0.02 });
+    check(m.count === 1, `a gap among late blocks: ${m.count}`);
+    m = measure(minutes(1), { pause: [5000, 3] });
+    check(m.count === 0, 'a suspended context is no underrun');
+    m = measure(minutes(1), { pause: [5000, 3], gaps: [[9000, 0.01]] });
+    check(m.count === 1, 'counting goes on after a pause');
+    const meter = new UnderrunMeter(SR);
+    meter.block(0, 1, 128);
+    check(meter.count === 0 && Number.isNaN(meter.base), 'nothing before the first period');
+  },
+  async workletSequencer() { // #193/AK1, AK3: the worklet with the commands of WebAudioCore, no browser
+    const posted = [];
+    let Proc = null;
+    let wall = 5000;
+    const realNow = Date.now;
+    Object.assign(globalThis, {
+      sampleRate: SR,
+      currentTime: 0,
+      AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => posted.push(m), onmessage: null }; } },
+      registerProcessor: (name, cls) => { if (name === 'wp-core') Proc = cls; },
+    });
+    Date.now = () => wall;
+    try {
+      await import('./wp_worklet.js');
+      const p = new Proc({ processorOptions: { module: wasm, stateEvery: 0.01 } });
+      const send = (id, cmd, ...args) => { p.port.onmessage({ data: { id, cmd, args } }); return posted.at(-1); };
+      const impulse = new Float32Array(2 * 64);
+      impulse[0] = impulse[1] = 1;
+      const id = send(1, 'seqLoadInterleaved', impulse, 2, SR).result;
+      check(id > 0, `sample loaded: ${id}`);
+      const plan = packSeqEvents([1, 2, 3].map((beat) => ({ beat, sample: id })));
+      check(send(2, 'seqSchedulePacked', 1, plan.buffer).result === WP_OK, 'packed plan');
+      send(3, 'seqSetBpm', 240);
+      send(4, 'seqSetLoop', 1, 3);
+      check(send(5, 'seqStart', 1).result === WP_OK, 'start');
+      check(send(6, 'nope').error !== undefined, 'unknown command');
+      const L = new Float32Array(SR), R = new Float32Array(SR);
+      for (let done = 0; done < SR; done += 128) {
+        globalThis.currentTime = done / SR;
+        wall = 5000 + done / SR * 1000 + (done >= SR / 2 ? 20 : 0); // the output stops for 20 ms half way
+        p.process([], [[L.subarray(done, done + 128), R.subarray(done, done + 128)]]);
+      }
+      const hits = [];
+      for (let i = 0; i < SR; i++) if (L[i] > 0.5) hits.push(i);
+      // 240 BPM: a beat is 12000 frames; the loop [1, 3) repeats beats 1 and 2, beat 3 never sounds
+      check(JSON.stringify(hits) === JSON.stringify([0, 12000, 24000, 36000]), `beats on the frame: ${hits}`);
+      const states = posted.filter((m) => m.state).map((m) => m.state);
+      const last = states.at(-1);
+      check(last.seqRunning === true && last.seqBpm === 240 && last.seqLoopPasses === 1, 'sequencer in the state');
+      check(states[0].underruns === 0 && last.underruns === 1, `one underrun reported: ${last.underruns}`);
+      near(last.underrunSeconds, 0.02, 0.0015, 'its gap');
+      const state = send(7, 'state').result;
+      check(state.underruns === 1 && state.seqRunning === true, 'state on demand');
+      near(state.seqPositionBeats, 3, 1e-9, 'beat at the end of the last block: the loop end');
+      check(send(8, 'seqFree', id).result === -17, 'sample in use');
+      send(9, 'seqStop');
+      check(send(10, 'seqClearFrom', 1).result === WP_OK && send(11, 'seqFree', id).result === WP_OK, 'cleared and freed');
+    } finally {
+      Date.now = realNow;
+    }
   },
   async sequencerUnderLoad() { // #188/AK8: 300 BPM, 3 tracks, 32 bars in a loop, 5 min in blocks of 128 frames
     const core = await createCore(wasm, SR);

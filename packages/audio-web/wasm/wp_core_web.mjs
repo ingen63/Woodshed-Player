@@ -12,6 +12,65 @@ export const PCM_CHUNK = 32768;
 // Size of wp_seq_event (#188): beat, length (f64), volume, pan (f32), sample, track (i32).
 export const SEQ_EVENT_BYTES = 32;
 
+// #193: events of the sequencer as the bytes of wp_seq_event[] (little endian, SEQ_EVENT_BYTES each).
+export function packSeqEvents(events) {
+  const bytes = new Uint8Array(events.length * SEQ_EVENT_BYTES);
+  const v = new DataView(bytes.buffer);
+  events.forEach((e, i) => {
+    const o = i * SEQ_EVENT_BYTES;
+    v.setFloat64(o, e.beat, true);
+    v.setFloat64(o + 8, e.length ?? 0, true);
+    v.setFloat32(o + 16, e.volume ?? 1, true);
+    v.setFloat32(o + 20, e.pan ?? 0, true);
+    v.setInt32(o + 24, e.sample, true);
+    v.setInt32(o + 28, e.track ?? 0, true);
+  });
+  return bytes;
+}
+
+// #193: counts underruns of an audio output, for the worklet. A worklet does not see a dropout; it sees its clock.
+// Wall clock minus audio time has a steady floor (blocks come early or late, but never earlier than the audio
+// needs them). When the output drops out, the audio time stops while the wall clock goes on, and the floor rises by
+// the gap for good. Every `period` seconds of audio the floor of that period is compared with the one before: a rise
+// of more than `threshold` seconds is an underrun. A hesitation the buffer catches up with does not lift the floor.
+// A pause of more than `pause` seconds between two blocks (context suspended, page in the background) starts the
+// measurement afresh. block() allocates nothing (it runs in process()).
+export class UnderrunMeter {
+  constructor(sampleRate, { period = 0.25, threshold = 0.003, pause = 0.5 } = {}) {
+    this.periodFrames = Math.max(1, Math.round(period * sampleRate));
+    this.threshold = threshold;
+    this.pause = pause;
+    this.count = 0;
+    this.seconds = 0;
+    this.restart();
+  }
+
+  restart() {
+    this.base = NaN;
+    this.floor = Infinity;
+    this.frames = 0;
+    this.lastWall = NaN;
+  }
+
+  // A block of `frames` frames starting at `audioTime` (seconds, currentTime), rendered at `wall` (seconds).
+  block(audioTime, wall, frames) {
+    if (wall - this.lastWall > this.pause) this.restart();
+    this.lastWall = wall;
+    const lag = wall - audioTime;
+    if (lag < this.floor) this.floor = lag;
+    this.frames += frames;
+    if (this.frames < this.periodFrames) return;
+    const rise = this.floor - this.base;
+    if (rise > this.threshold) {
+      this.count++;
+      this.seconds += rise;
+    }
+    this.base = this.floor;
+    this.floor = Infinity;
+    this.frames = 0;
+  }
+}
+
 const ENOSYS = 52;
 const imports = {
   env: { emscripten_notify_memory_growth: () => {} },
@@ -185,22 +244,22 @@ export class WpCore {
     }
     return this.#withCopy(inter, (ptr) => this.x.wp_seq_sample_load_pcm(this.p, ptr, n, frames, sampleRate));
   }
+  // #193: interleaved PCM (Float32Array) with `channels` channels, as the loader worker decodes it.
+  seqLoadInterleaved(interleaved, channels, sampleRate) {
+    if (!(channels > 0) || !interleaved.length || interleaved.length % channels !== 0) return WP_ERR_INVALID_ARGUMENT;
+    const frames = interleaved.length / channels;
+    return this.#withCopy(interleaved, (ptr) => this.x.wp_seq_sample_load_pcm(this.p, ptr, channels, frames, sampleRate));
+  }
   seqFree(sample) { return this.x.wp_seq_sample_free(this.p, sample); }
   // events: [{ beat, sample, volume = 1, pan = 0, length = 0, track = 0 }], laid out as wp_seq_event (32 bytes).
-  seqSchedule(fromBeat, events) {
-    if (!events.length) return this.x.wp_seq_clear_from(this.p, fromBeat);
-    const buf = new ArrayBuffer(events.length * SEQ_EVENT_BYTES);
-    const v = new DataView(buf);
-    events.forEach((e, i) => {
-      const o = i * SEQ_EVENT_BYTES;
-      v.setFloat64(o, e.beat, true);
-      v.setFloat64(o + 8, e.length ?? 0, true);
-      v.setFloat32(o + 16, e.volume ?? 1, true);
-      v.setFloat32(o + 20, e.pan ?? 0, true);
-      v.setInt32(o + 24, e.sample, true);
-      v.setInt32(o + 28, e.track ?? 0, true);
-    });
-    return this.#withCopy(new Uint8Array(buf), (ptr) => this.x.wp_seq_schedule(this.p, fromBeat, ptr, events.length));
+  seqSchedule(fromBeat, events) { return this.seqSchedulePacked(fromBeat, packSeqEvents(events)); }
+  // #193: the events already packed as wp_seq_event (packSeqEvents), as the worklet gets them.
+  seqSchedulePacked(fromBeat, bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (u8.byteLength % SEQ_EVENT_BYTES !== 0) return WP_ERR_INVALID_ARGUMENT;
+    const count = u8.byteLength / SEQ_EVENT_BYTES;
+    if (!count) return this.x.wp_seq_clear_from(this.p, fromBeat);
+    return this.#withCopy(u8, (ptr) => this.x.wp_seq_schedule(this.p, fromBeat, ptr, count));
   }
   seqClearFrom(fromBeat) { return this.x.wp_seq_clear_from(this.p, fromBeat); }
   seqStart(beat = 1) { return this.x.wp_seq_start(this.p, beat); }

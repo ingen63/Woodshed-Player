@@ -4,9 +4,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1046** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 607
-- Status «Issue offen»: 23
+- Kriterien: **1050** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 609
+- Status «Issue offen»: 24
 - Status «bleibt (Kern)»: 98
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
@@ -16,7 +16,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 - Status «entfällt (Issue offen)»: 44
 - Status «entfällt (Vorgängerversion)»: 85
 - Status «entfällt (verworfen)»: 31
-- Status «neu geprüft»: 415
+- Status «neu geprüft»: 418
 - Status «offen»: 1
 - Status «von Hand geprüft»: 20
 - Status «von Hand prüfen»: 6
@@ -1091,6 +1091,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #188/AK11 | Fehlerfälle: unbekannte Sample-ID, Ereignis in der Vergangenheit, leerer Plan, Sample nac… | `packages/audio-core/tests/fuzz/fuzz_seq.cpp`, `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #188/AK12 | Bestehende Funktionen (Titel, Metronom, Aufnahme) verhalten sich unverändert; Sequenzer u… | `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #190/AK1 | Für die Eingabe oben gibt trim entweder ein Ergebnis im selben Format wie die Quelle zurü… | `packages/audio-core/tests/trim_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #193/AK1 | AudioCore und WebAudioCore bieten alle Sequenzer-Funktionen; Vertragstest gegen dieselben… | `packages/audio-web/wasm/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/src/sequencer.test.ts`, `packages/audio-web/wasm/contract_test.mjs`, `packages/tauri-audio/tests/contract.rs` | neu geprüft |
+| #193/AK2 | Test im Browser mit Sinus-Samples: geplante Ereignisse erklingen schlaggenau, Loop und Te… |  |  | `apps/woodshed/e2e/sequencer.spec.ts` | neu geprüft |
+| #193/AK3 | Unterlaufzähler im Worklet ist über die API lesbar. | `packages/audio-web/wasm/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/src/sequencer.test.ts` | neu geprüft |
+| #193/AK4 | Handarbeit: Tempo 300 über 5 Minuten auf Safari/iPad ohne Unterläufe und ohne hörbare Aus… |  |  |  | Issue offen |
 
 ## Funktionen
 

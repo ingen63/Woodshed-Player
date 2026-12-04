@@ -5,11 +5,13 @@
 // Loading (#42): a Worker with a second instance of the core (wasm/wp_loader.js) decodes MP3, WAV and FLAC and
 // computes the waveform; AAC/M4A the browser decodes (decodeAudioData) and the Worker converts it. Only the
 // finished PCM goes to the worklet, so playback and metronome go on while a file loads.
+// The sample sequencer (#193) renders in the same worklet; its samples are decoded like a title and only their PCM
+// and the packed events go to the worklet. The worklet also counts underruns of the output (AK3).
 // Everything the browser provides comes through WebAudioEnv, so the tests run without a browser.
-import type { AudioCore, MetronomeBackend } from './audio-core.ts';
+import type { AudioCore, MetronomeBackend, SequencerBackend } from './audio-core.ts';
 import { setAudioSessionType, type AudioSessionType } from './audio-session.ts';
 import { Rpc, type Endpoint } from './rpc.ts';
-import { WpCode, WpSampleRate, type Trimmed, type Waveform } from './types.ts';
+import { packSeqEvents, WpCode, WpSampleRate, WpSeq, type Trimmed, type Waveform } from './types.ts';
 import { WaveformSummary } from './waveform-summary.ts';
 
 /** The decoded audio of decodeAudioData. */
@@ -153,6 +155,12 @@ export class WebAudioCore implements AudioCore {
   #loadProgress = 0;
   #loopPasses = 0;
   #metroBpm = 120;
+  #seqRunning = false;
+  #seqBpm = 120;
+  #seqLoopPasses = 0;
+  #seqPositionBeats = 1;
+  #underruns = 0;
+  #underrunSeconds = 0;
   #loadState: number = WpCode.loadIdle;
   /** Token of the latest load; an older load drops its result. */
   #loadToken: object = {};
@@ -187,6 +195,16 @@ export class WebAudioCore implements AudioCore {
     return this.#peak;
   }
 
+  /** #193/AK3: underruns of the output the worklet counted since it started (last reported state). */
+  get underruns(): number {
+    return this.#underruns;
+  }
+
+  /** #193/AK3: the gaps of these underruns in all (seconds). */
+  get underrunSeconds(): number {
+    return this.#underrunSeconds;
+  }
+
   /** Is the AudioContext running (after the first user action)? */
   get audioRunning(): boolean {
     return this.context.state === 'running';
@@ -199,6 +217,8 @@ export class WebAudioCore implements AudioCore {
 
   #applyState(s: Record<string, unknown>, force = false): void {
     if (typeof s['peak'] === 'number') this.#peak = s['peak'];
+    if (typeof s['underruns'] === 'number') this.#underruns = s['underruns'];
+    if (typeof s['underrunSeconds'] === 'number') this.#underrunSeconds = s['underrunSeconds'];
     const ack = typeof s['ack'] === 'number' ? s['ack'] : 0;
     // Older than the last command (e.g. a position before a seek): only the level counts.
     if (force || ack >= this.#worklet.lastId) {
@@ -208,6 +228,10 @@ export class WebAudioCore implements AudioCore {
       this.#loopPasses = Number(s['loopPasses']);
       this.#metroRunning = s['metroRunning'] === true;
       this.#metroBpm = Number(s['metroBpm']);
+      this.#seqRunning = s['seqRunning'] === true;
+      this.#seqBpm = Number(s['seqBpm']);
+      this.#seqLoopPasses = Number(s['seqLoopPasses']);
+      this.#seqPositionBeats = Number(s['seqPositionBeats']);
     }
     const state: WebCoreState = {
       time: Number(s['time'] ?? 0),
@@ -251,10 +275,7 @@ export class WebAudioCore implements AudioCore {
         this.#loadState = WpCode.fileNotFound;
         return;
       }
-      // Own copy whose buffer is transferred to the worker; the bytes stay for the browser decoder.
-      const copy = bytes.slice().buffer;
-      let track = (await this.#loader.call('decode', [copy, this.context.sampleRate, BINS], [copy])) as DecodedTrack;
-      if (track.code === WpCode.unsupportedFormat) track = await this.#decodeInBrowser(bytes);
+      const track = await this.#decode(bytes);
       if (!current()) return;
       if (track.code !== WpCode.ok) {
         this.#loadState = track.code; // the previous title stays loaded and keeps playing
@@ -275,6 +296,17 @@ export class WebAudioCore implements AudioCore {
     } catch {
       if (current()) this.#loadState = WpCode.unsupportedFormat;
     }
+  }
+
+  /**
+   * `bytes` of an audio file as interleaved stereo PCM at the context's rate: MP3, WAV and FLAC the core decodes in
+   * the loader worker, the rest the browser. Rejects if the worker fails or neither can decode it.
+   */
+  async #decode(bytes: Uint8Array): Promise<DecodedTrack> {
+    // Own copy whose buffer is transferred to the worker; the bytes stay for the browser decoder.
+    const copy = bytes.slice().buffer;
+    const track = (await this.#loader.call('decode', [copy, this.context.sampleRate, BINS], [copy])) as DecodedTrack;
+    return track.code === WpCode.unsupportedFormat ? this.#decodeInBrowser(bytes) : track;
   }
 
   /**
@@ -390,5 +422,83 @@ export class WebAudioCore implements AudioCore {
     setVolume: (volume) => core.#worklet.send('metroSetVolume', [volume]),
     ramp: (r) => core.#worklet.send('metroSetRamp', [r.enabled, r.start, r.target, r.step, r.everyBars]),
     timedRamp: (r) => core.#worklet.send('metroSetTimedRamp', [r.enabled, r.start, r.target, r.seconds]),
+  }))(this);
+
+  /** #193: a sample from `bytes` of an audio file: decoded off the audio thread, only the PCM goes to the worklet. */
+  async #sampleFrom(bytes: Uint8Array): Promise<number> {
+    let track: DecodedTrack;
+    try {
+      track = await this.#decode(bytes);
+    } catch {
+      return WpCode.unsupportedFormat;
+    }
+    if (track.code !== WpCode.ok) return track.code;
+    return this.#sampleFromPcm(track.pcm!, 2, this.context.sampleRate);
+  }
+
+  /** #193: interleaved `pcm` to the worklet; its buffer is transferred, not copied. */
+  async #sampleFromPcm(pcm: Float32Array, channels: number, sampleRate: number): Promise<number> {
+    return (await this.#worklet.call(
+      'seqLoadInterleaved',
+      [pcm, channels, sampleRate],
+      [pcm.buffer as ArrayBuffer],
+    )) as number;
+  }
+
+  /** #193: the sample sequencer of the same core (#188); it renders in the same worklet. */
+  readonly sequencer: SequencerBackend = ((core) => ({
+    async loadSample(path: string) {
+      const bytes = await core.bytesOf(path);
+      return bytes ? core.#sampleFrom(bytes) : WpCode.fileNotFound;
+    },
+    loadSampleBytes: (bytes: Uint8Array) => core.#sampleFrom(bytes),
+    async loadSamplePcm(channels: readonly Float32Array[], sampleRate: number) {
+      const n = channels.length;
+      const frames = channels[0]?.length ?? 0;
+      if (!frames || channels.some((c) => c.length !== frames)) return WpCode.invalidArgument;
+      const pcm = new Float32Array(frames * n);
+      channels.forEach((channel, c) => {
+        channel.forEach((v, i) => {
+          pcm[i * n + c] = v;
+        });
+      });
+      return core.#sampleFromPcm(pcm, n, sampleRate);
+    },
+    freeSample: async (sample: number) => (await core.#worklet.call('seqFree', [sample])) as number,
+    async schedule(fromBeat: number, events) {
+      const bytes = packSeqEvents(events);
+      return (await core.#worklet.call('seqSchedulePacked', [fromBeat, bytes], [bytes])) as number;
+    },
+    clearFrom: async (fromBeat: number) => (await core.#worklet.call('seqClearFrom', [fromBeat])) as number,
+    async start(beat = 1) {
+      core.wake();
+      const code = (await core.#worklet.call('seqStart', [beat])) as number;
+      if (code === WpCode.ok) core.#seqRunning = true;
+      return code;
+    },
+    stop() {
+      core.#seqRunning = false;
+      core.#worklet.send('seqStop');
+    },
+    get running() {
+      return core.#seqRunning;
+    },
+    get bpm() {
+      return core.#seqBpm;
+    },
+    set bpm(value: number) {
+      core.#seqBpm = Math.min(WpSeq.maxBpm, Math.max(WpSeq.minBpm, value));
+      core.#worklet.send('seqSetBpm', [value]);
+    },
+    setLoop: (a: number, b: number) => core.#worklet.send('seqSetLoop', [a, b]),
+    get loopPasses() {
+      return core.#seqLoopPasses;
+    },
+    setRamp: (r) => core.#worklet.send('seqSetRamp', [r.enabled, r.start, r.target, r.step, r.everyPasses]),
+    setTrackVolume: (track: number, volume: number) => core.#worklet.send('seqTrackVolume', [track, volume]),
+    setTrackMute: (track: number, muted: boolean) => core.#worklet.send('seqTrackMute', [track, muted]),
+    get positionBeats() {
+      return core.#seqPositionBeats;
+    },
   }))(this);
 }

@@ -4,7 +4,9 @@
 // Usage: node packages/audio-web/wasm/contract_test.mjs <wp_core_web.wasm> <contract json> <packages/audio-core/tests/audio>
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createCore, createDecoder, loadFile, WP_OK } from './wp_core_web.mjs';
+// #193: the sequencer steps go the way of WebAudioCore: the loader decodes the sample, the worklet gets its PCM
+// (seqLoadInterleaved) and the packed events (seqSchedulePacked).
+import { createCore, createDecoder, loadFile, packSeqEvents, WP_OK } from './wp_core_web.mjs';
 
 const [wasmPath, contractPath, audioDir] = process.argv.slice(2);
 const wasm = new WebAssembly.Module(readFileSync(wasmPath));
@@ -21,6 +23,10 @@ function observe(core, what) {
     case 'loopPasses': return core.loopPasses;
     case 'metroBpm': return core.metroBpm;
     case 'metroRunning': return core.metroRunning;
+    case 'seqRunning': return core.seqRunning;
+    case 'seqBpm': return core.seqBpm;
+    case 'seqLoopPasses': return core.seqLoopPasses;
+    case 'seqPositionBeats': return core.seqPositionBeats;
     default: throw new Error(`unknown observation ${what}`);
   }
 }
@@ -51,7 +57,7 @@ function failures(name, core, expect, kept) {
 // The core applies commands with the next audio block, as natively on its audio thread: a standing player gets up
 // to 4 blocks (128 frames each) to show them; a playing one is checked at once (as contract.rs).
 function check(name, core, expect, kept) {
-  const standing = expect.playing === false || !core.playing;
+  const standing = expect.playing === false || expect.seqRunning === false || (!core.playing && !core.seqRunning);
   for (let block = 0; ; block++) {
     const now = failures(name, core, expect, kept);
     if (!now.length) return;
@@ -69,6 +75,32 @@ function metro(core, m) {
   if (m.bpm !== undefined) core.metroSetBpm(m.bpm);
   if (m.start) core.metroStart();
   if (m.stop) core.metroStop();
+}
+
+// #193: one sequencer step; `samples` maps the names of the case to sample ids.
+function seq(name, core, step, samples) {
+  const id = (sample) => samples[sample] ?? 9999;
+  let code;
+  if (step.seqSample !== undefined) {
+    const d = decoder.decode(readFileSync(join(audioDir, step.seqSample)), SR);
+    const r = d.code === WP_OK ? core.seqLoadInterleaved(d.pcm, 2, SR) : d.code;
+    if (r <= 0) throw new Error(`${name}: sample ${step.seqSample}: ${r}`);
+    samples[step.as] = r;
+    return;
+  }
+  if (step.seqSchedule) {
+    const [from, events] = step.seqSchedule;
+    code = core.seqSchedulePacked(from, packSeqEvents(events.map((e) => ({ ...e, sample: id(e.sample) }))));
+  } else if (step.seqClearFrom !== undefined) code = core.seqClearFrom(step.seqClearFrom);
+  else if (step.seqStart !== undefined) code = core.seqStart(step.seqStart);
+  else if (step.seqFree !== undefined) code = core.seqFree(id(step.seqFree));
+  else if (step.seqStop) return core.seqStop();
+  else if (step.seqBpm !== undefined) return core.seqSetBpm(step.seqBpm);
+  else if (step.seqLoop) return core.seqSetLoop(...step.seqLoop);
+  else if (step.seqRamp) return core.seqSetRamp(true, ...step.seqRamp);
+  else throw new Error(`${name}: unknown step ${JSON.stringify(step)}`);
+  const want = step.code ?? WP_OK;
+  if (code !== want) errors.push(`${name}: ${JSON.stringify(step)} gave ${code}, expected ${want}`);
 }
 
 function trim(name, step) {
@@ -93,6 +125,7 @@ for (const c of cases) {
   core.setVolume(0);
   core.metroSetVolume(0);
   const kept = {};
+  const samples = {};
   for (const step of c.steps) {
     if (step.load !== undefined) {
       const r = await loadFile(core, readFileSync(join(audioDir, step.load)));
@@ -107,6 +140,7 @@ for (const c of cases) {
     else if (step.remember) kept[step.remember] = observe(core, step.remember);
     else if (step.trim) trim(c.name, step);
     else if (step.expect) check(c.name, core, step.expect, kept);
+    else if (Object.keys(step).some((k) => k.startsWith('seq'))) seq(c.name, core, step, samples);
     else throw new Error(`${c.name}: unknown step ${JSON.stringify(step)}`);
   }
 }

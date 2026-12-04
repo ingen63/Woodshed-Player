@@ -21,6 +21,14 @@ export const WpCode = {
   encoderUnavailable: -12,
   /** #141: the exported file cannot be written. */
   fileUnwritable: -13,
+  /** #188: sequencer: sample id unknown or removed. */
+  unknownSample: -14,
+  /** #188: sequencer: event in the past. */
+  inPast: -15,
+  /** #188: sequencer: started without events. */
+  emptyPlan: -16,
+  /** #188: sequencer: sample still planned. */
+  sampleInUse: -17,
 
   loadIdle: 0,
   loadRunning: 1,
@@ -107,3 +115,56 @@ export const WpRecArming = {
   /** Kept after the last sound unless another tail is given (the command line). */
   defaultTailSeconds: 2,
 } as const;
+
+/** #188, #193: limits of the sample sequencer (`WP_SEQ_*`). Beats count from 1. */
+export const WpSeq = {
+  tracks: 8,
+  maxSamples: 256,
+  maxEvents: 65536,
+  maxVoices: 128,
+  minBpm: 20,
+  maxBpm: 300,
+  /** Bytes of one `wp_seq_event`. */
+  eventBytes: 32,
+} as const;
+
+/** #193: one planned sample of the sequencer, as `wp_seq_event` (and SeqEvent of tauri-audio). */
+export interface SeqEvent {
+  /** Start in beats, from 1 (fractions allowed). */
+  readonly beat: number;
+  /** Sample id from loading. */
+  readonly sample: number;
+  /** 0–1, default 1. */
+  readonly volume?: number;
+  /** -1 left only, 0 unchanged (default), 1 right only. */
+  readonly pan?: number;
+  /** In beats, then damped; 0 (default) is the whole sample. */
+  readonly length?: number;
+  /** 0 … WpSeq.tracks − 1, default 0. */
+  readonly track?: number;
+}
+
+/** #193: tempo increase of the sequencer per loop pass (as SeqRamp of tauri-audio). */
+export interface SeqRamp {
+  readonly enabled: boolean;
+  readonly start: number;
+  readonly target: number;
+  readonly step: number;
+  readonly everyPasses: number;
+}
+
+/** #193: `events` as the bytes of `wp_seq_event[]` (little endian), as the worklet takes them. */
+export function packSeqEvents(events: readonly SeqEvent[]): ArrayBuffer {
+  const buffer = new ArrayBuffer(events.length * WpSeq.eventBytes);
+  const view = new DataView(buffer);
+  events.forEach((e, i) => {
+    const o = i * WpSeq.eventBytes;
+    view.setFloat64(o, e.beat, true);
+    view.setFloat64(o + 8, e.length ?? 0, true);
+    view.setFloat32(o + 16, e.volume ?? 1, true);
+    view.setFloat32(o + 20, e.pan ?? 0, true);
+    view.setInt32(o + 24, e.sample, true);
+    view.setInt32(o + 28, e.track ?? 0, true);
+  });
+  return buffer;
+}
