@@ -150,6 +150,17 @@ describe('TrackSelection', () => {
     expect(mode.mode).toBe(false);
   });
 
+  it('#184/AK1 after Escape the ⌘-click is the anchor, not the track clicked last before', () => {
+    const s = new TrackSelection();
+    s.toggle('b');
+    s.toggle('e');
+    s.clear();
+    s.toggle('b');
+    expect(s.anchor).toBe('b');
+    s.extend('c', order);
+    expect([...s.ids]).toEqual(['b', 'c']);
+  });
+
   it('ids is a copy', () => {
     const s = new TrackSelection();
     s.toggle('a');

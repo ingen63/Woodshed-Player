@@ -24,6 +24,16 @@ class SeededRandom implements RandomSource {
   }
 }
 
+/** #184: the clock of the demo library, strictly increasing by at least 1 ms per call. With the real clock, imports
+ *  in the same millisecond tie on `dateAdded` and the order of the list (newest first) changed with the load. */
+export function increasingClock(now: () => number = Date.now): () => Date {
+  let last = -Infinity;
+  return () => {
+    last = Math.max(now(), last + 1);
+    return new Date(last);
+  };
+}
+
 /** The fake core with a running clock: loads finish at once, playing moves the position on, a loop wraps. */
 export class DemoCore extends FakeCore {
   durationOf: (path: string) => number = () => 228;
@@ -98,7 +108,7 @@ export interface DemoApp {
 }
 
 /** Library, player and controller in memory, with timers of the browser. */
-export async function demoApp(o: { libraryOpen?: boolean } = {}): Promise<DemoApp> {
+export async function demoApp(o: { libraryOpen?: boolean; now?: () => number } = {}): Promise<DemoApp> {
   const store = new MemoryFileStore();
   const random = new SeededRandom(3);
   if (o.libraryOpen ?? true) {
@@ -111,6 +121,7 @@ export async function demoApp(o: { libraryOpen?: boolean } = {}): Promise<DemoAp
     readSource: async (s) => sources.get(s) ?? null,
     saveDelay: 0,
     random,
+    now: increasingClock(o.now),
   });
   const player = new PlayerService(core, {
     timerFactory: (interval, onTick) => {
