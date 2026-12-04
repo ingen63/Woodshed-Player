@@ -19,7 +19,7 @@ Woodshed Player ist ein Übe-Player für Musiker (Bibliothek, Tempo ohne Tonhöh
 - **`README.md` ist englisch**, `README.de.md` die gleichwertige deutsche Fassung mit denselben Abschnitten; Änderungen kommen im selben Commit in beide.
 - **Code ist englisch:** Bezeichner, Kommentare, Testnamen, Log- und Fehlermeldungen im Code. Neuer und geänderter Code wird englisch geschrieben. Bestehende deutsche Kommentare übersetzt Du nur in Zeilen, die Du ohnehin änderst; eine Übersetzung in grossem Stil braucht ein eigenes Issue. Test-Kennungen bleiben `#22/AK2`. Das Swift-Altprojekt bleibt, wie es ist.
 - **Die Oberfläche ist mehrsprachig.** Englisch ist Standard- und Rückfallsprache, Deutsch die zweite Sprache. Weitere Sprachen kommen nur über eine zusätzliche Übersetzungsdatei dazu, ohne Codeänderung.
-  - Texte für die Oberfläche (Beschriftungen, Menüs, Dialoge, Hilfe, Fehlermeldungen an die Nutzerin oder den Nutzer) schreibst Du nie fest in den Code. Sie stehen in ARB-Dateien unter `app/lib/l10n/` (`app_en.arb` als Vorlage, `app_de.arb`, bis M12 die Quelle); `node tools/arb-to-json.ts` schreibt daraus `packages/i18n/src/generated/`, die App liest sie über `@woodshed/i18n` (`translator(locale).t(key, …)`).
+  - Texte für die Oberfläche (Beschriftungen, Menüs, Dialoge, Hilfe, Fehlermeldungen an die Nutzerin oder den Nutzer) schreibst Du nie fest in den Code. Sie stehen in ARB-Dateien unter `packages/i18n/l10n/` (`app_en.arb` als Vorlage, `app_de.arb`; die Flutter-App liest sie über `app/l10n.yaml` von dort); `node tools/arb-to-json.ts` schreibt daraus `packages/i18n/src/generated/`, die App liest sie über `@woodshed/i18n` (`translator(locale).t(key, …)`).
   - Jeder neue Text kommt im selben Commit in **alle** ARB-Dateien. Platzhalter und Mehrzahl schreibst Du im ICU-Format, keine zusammengesetzten Sätze. Zahlen, Zeiten und Grössen formatierst Du nach Gebietsschema (z. B. `1,2 GB` bzw. `1.2 GB`); `mm:ss` bleibt sprachneutral.
   - Die App folgt der Systemsprache. Fehlt sie, gilt Englisch.
   - Tests zur Oberfläche prüfen auf Schlüssel oder setzen die Sprache fest, nie auf zufällig eingestellte Systemsprachen.
@@ -34,7 +34,7 @@ Jede Änderung hat ein Issue mit **Abnahmekriterien als Häkchen-Liste**; jedes 
 2. **Direkt auf `main`**, keine Feature-Branches, keine Pull Requests. Ein Branch nur für grosse oder riskante Arbeiten und nur mit Deiner Zustimmung.
 3. **Umsetzen**, klein und gezielt, nur was im Issue steht. Nebenbaustellen als neues Issue vorschlagen.
 4. **Testen**, jedes Abnahmekriterium prüfen und im Bericht nennen, was geprüft ist und was nicht.
-   Bei Änderungen an `packages/audio-core/src`, `packages/audio-core/web` oder der Dart-Logik (`app/lib`) läuft vor der Abnahme `make mutants-diff` (Basis `origin/main`, auf die geänderten Dateien beschränkt, siehe «Testumfang»). Jeder nicht erkannte Mutant wird durch einen Test erkannt oder mit Begründung in `tools/mutants-exclude.txt` ausgeschlossen; sonst wird das Issue nicht geschlossen.
+   Bei Änderungen an `packages/audio-core/src`, oder `packages/audio-core/web` läuft vor der Abnahme `make mutants-diff` (Basis `origin/main`, auf die geänderten Dateien beschränkt, siehe «Testumfang»). Jeder nicht erkannte Mutant wird durch einen Test erkannt oder mit Begründung in `tools/mutants-exclude.txt` ausgeschlossen; sonst wird das Issue nicht geschlossen.
    Danach nicht mehr alles neu mutieren: Nach neuen Tests läuft `make mutants-diff` mit `--rerun` (nur die bisher nicht erkannten und neuen Mutanten), nach einem neuen Ausschluss mit `--exclusions-only` (kein Mutant läuft, nur die Ausschlüsse werden neu angewandt).
 5. **Commit** im Imperativ oder als Substantiv, ohne Punkt, mit Issue am Ende: `Ziehbare Loop-Marker (#22)`. Kein `Fixes #22`.
    Nach dem Commit, der die Anforderung vollständig umsetzt: `gh issue edit <Nr> --add-label implemented` und Kommentar «Umgesetzt in <Commit>. Abnahme ausstehend.». Teilschritte bekommen das Label nicht. Wird das Issue wieder geöffnet, kommt das Label weg, bis die Nacharbeit committet ist.
@@ -57,10 +57,10 @@ pnpm --filter @woodshed/app run build                                           
 tools/build_tauri.sh macos|windows|linux|web && tools/package.sh <plattform> <tag> <ordner>   # Pakete (#178)
 make mutants-diff          # Mutationstests der seit origin/main geänderten Zeilen (Kern mit Mull), vor jeder Abnahme
 make test-wasm             # Kern als WASM (Emscripten) unter Node.js, verglichen mit dem nativen Kern
-make test-web              # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten)
 make test-ts lint-ts format-check-ts test-rust   # TypeScript und Rust einzeln (auch in test/lint/format-check)
 make mutants-ts            # Mutationstests der TypeScript-Logik (Stryker)
 make test-e2e              # Playwright gegen den Browser-Build der Svelte-App (#175)
+make test-sync-cross       # Abgleich Flutter-App 1.0 ↔ neue App (braucht Flutter, nicht in make test)
 xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'platform=macOS' -quiet test        # Swift-Altprojekt
 xcodebuild -project WoodshedPlayer.xcodeproj -scheme WoodshedPlayer -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
 tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitTimePitch
@@ -73,9 +73,8 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
     | Geändert | Zusätzlich |
     |---|---|
     | `packages/audio-core/` | `make sanitize`, `make test-wasm`; bei Dekodieren, C-API oder Web-API auch `make fuzz` (60 s je Ziel) |
-    | `packages/audio-core/src`, `packages/audio-core/web`, `app/lib` ausser `app/lib/ui` | `make mutants-diff MUTANTS_ARGS="--file '<regex der geänderten Dateien>'"` (Zwischenspeicher bleibt an, kein `--fresh`); Wiederholung mit `--rerun` bzw. `--exclusions-only` im selben `MUTANTS_ARGS` |
-    | `app/lib/ui`, `app/integration_test` | `make test-ui`; bei Bezug zu iPhone/iPad (Web-App) auch `make test-web` |
-    | `app/web`, `*_web.dart`, `packages/audio-core/web`, `packages/audio-web/wasm` | `make test-web`; bei `packages/audio-web/wasm` auch `make test-wasm` |
+    | `packages/audio-core/src`, `packages/audio-core/web` | `make mutants-diff MUTANTS_ARGS="--file '<regex der geänderten Dateien>'"` (Zwischenspeicher bleibt an, kein `--fresh`); Wiederholung mit `--rerun` bzw. `--exclusions-only` im selben `MUTANTS_ARGS` |
+    | `packages/audio-core/web`, `packages/audio-web/wasm` | `make test-wasm` und `make test-e2e` |
     | `packages/*` ausser `audio-core`, `apps/woodshed` (TypeScript-Logik) | `make mutants-ts` |
     | nur `docs/`, `README.md`, `README.de.md`, `.github/` | nur `make format-check` und `make lint` (actionlint) |
 
@@ -99,14 +98,12 @@ tools/hoervergleich.sh <datei.mp3>   # 0,5x/0,25x: neuer Kern gegen AVAudioUnitT
 
 ## Geschichte
 
-Woodshed Player begann als SwiftUI-App (`WoodshedPlayer/`, oben «Altprojekt»). Version 1.0 war eine Flutter-App (`app/`, Plan `docs/UMBAUPLAN-FLUTTER.md`) mit dem C++-Kern über das FFI-Plugin `app/packages/wp_core/` (`dart:ffi`). Bis zum Umschalten (M12) wird sie weiter gebaut und getestet (`make test`, `test-quality.yml` mit den Jobs `windows` und `linux`) und bekommt nur Fehlerbehebungen; danach wird sie eingefroren (Tag `flutter-final`). Bis dahin gilt für sie:
+Woodshed Player begann als SwiftUI-App (`WoodshedPlayer/`, oben «Altprojekt»). Version 1.0 war eine Flutter-App (`app/`, Plan `docs/UMBAUPLAN-FLUTTER.md`) mit dem C++-Kern über das FFI-Plugin `app/packages/wp_core/` (`dart:ffi`). Seit #189 bauen, analysieren und testen weder `make test`, `make lint`, `make format-check`, der `pre-push`-Hook noch `test-quality.yml` sie; diese laufen ohne `flutter` und `dart` im PATH. Sie bleibt im Repo, bekommt nur noch Fehlerbehebungen und wird mit M12 eingefroren (Tag `flutter-final`). Flutter brauchen nur noch `make test-sync-cross` (Abgleich zwischen ihr und der neuen App, nicht in `make test`, Job `ts`), der Flutter-Teil von `make network-free` (bis #182) und `pages.yml` für die Web-App älterer Tags. Für Arbeiten an ihr gilt:
 
-- Dart-Pakete in `app/pubspec.yaml`, Version dort und in `app/lib/app/app_info.dart` gleich `apps/woodshed/package.json`. Werkzeuge `dart format` und `flutter analyze` (in `make format-check` und `make lint`). Die ARB-Dateien erzeugt Flutter `gen-l10n` zu `AppLocalizations`.
-- Bauen und Testen:
+- Dart-Pakete in `app/pubspec.yaml`, Version dort und in `app/lib/app/app_info.dart` gleich `apps/woodshed/package.json`. Die ARB-Dateien unter `packages/i18n/l10n/` erzeugt Flutter `gen-l10n` zu `AppLocalizations`.
+- Von Hand bauen und testen:
   ```
   cd app && flutter analyze --no-pub && flutter test --reporter failures-only
   cd app && flutter build macos --debug
-  cd app && flutter build web --release --no-wasm-dry-run
   ```
-  `make mutants-diff` mutiert auch die Dart-Logik; `make test-ui` prüft die Oberfläche mit echtem Kern; `make test-sync-cross` den Abgleich zwischen ihr und der neuen App.
 - Unter Linux nutzt sie GTK und libsecret als Systembibliotheken (`app/linux/SYSTEM-LIBRARIES.txt`).
