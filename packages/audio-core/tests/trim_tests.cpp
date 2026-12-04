@@ -910,6 +910,30 @@ void mp3WithVbriHeader() {
   CHECK(std::fabs((frames(decode(r.bytes)) - 66150) / static_cast<double>(kRate)) <= kMaxDeviation);
 }
 
+// #190: an ADTS frame with "ftyp" in bytes 4-7 is ADTS, also when it starts the trimmed file.
+void adtsFrameWithFtyp() { // #190/AK1
+  // 7-byte header without CRC, 44.1 kHz, frame length 16, one block of 1024 samples
+  const Bytes frame = {0xFF, 0xF1, 0x50, 0x80, 0x02, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  Bytes odd = frame;
+  odd[4] = 'f'; // length bits from "ftyp": 0x66 << 3 | 0x74 >> 5 = 819 bytes
+  odd[5] = 't';
+  odd[6] = 'y';
+  odd[7] = 'p';
+  odd.resize(819, 0);
+  CHECK(wp::trim::detect(odd.data(), odd.size()) == Format::Adts);
+  Bytes in;
+  for (int i = 0; i < 50; ++i)
+    in.insert(in.end(), frame.begin(), frame.end());
+  in.insert(in.end(), odd.begin(), odd.end());
+  for (int i = 0; i < 150; ++i)
+    in.insert(in.end(), frame.begin(), frame.end());
+  CHECK(wp::trim::detect(in.data(), in.size()) == Format::Adts);
+  const wp::trim::Result r = wp::trim::trim(in.data(), in.size(), 50 * 1024.0 / kRate, 4.0);
+  CHECK(r.code == WP_OK);
+  CHECK(std::equal(odd.begin(), odd.end(), r.bytes.begin()));
+  CHECK(wp::trim::detect(r.bytes.data(), r.bytes.size()) == Format::Adts);
+}
+
 void run(const char *name, void (*test)()) {
   const int before = failures;
   test();
@@ -945,6 +969,7 @@ int main() {
   run("#116 regression (found bug 43): FLAC shorter than its header", flacShorterThanItsHeader);
   run("#138/AK2 ID3v2 cut off, two ID3v2 tags", id3v2CutOffAndTwice);
   run("#138/AK2 MP3 with VBRI header", mp3WithVbriHeader);
+  run("#190/AK1 ADTS frame with ftyp stays ADTS after the cut", adtsFrameWithFtyp);
   std::printf("%s\n", failures == 0 ? "all trim tests passed" : "trim tests FAILED");
   return failures == 0 ? 0 : 1;
 }

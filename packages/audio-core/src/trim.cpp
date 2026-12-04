@@ -684,12 +684,14 @@ Format detect(const uint8_t *data, size_t size) {
     return Format::Flac;
   if (tagAt(data, size, p, "RIFF") && tagAt(data, size, p + 8, "WAVE"))
     return Format::Wav;
-  if (tagAt(data, size, p + 4, "ftyp"))
-    return Format::Mp4;
+  // #190: ADTS before MP4. An ADTS frame may carry "ftyp" in bytes 4-7 and start the trimmed
+  // file; an MP4 box starting with an ADTS sync word would be larger than 4 GB.
   AdtsFrame a{};
   int rateIndex = 0;
   if (adtsHeader(data, size, p, a, rateIndex))
     return Format::Adts;
+  if (tagAt(data, size, p + 4, "ftyp"))
+    return Format::Mp4;
   Mp3Frame f;
   if (mp3Header(data, size, p, f))
     return Format::Mp3;

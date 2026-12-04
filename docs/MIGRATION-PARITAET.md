@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1045** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 606
+- Kriterien: **1046** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 607
 - Status «Issue offen»: 23
-- Status «bleibt (Kern)»: 97
+- Status «bleibt (Kern)»: 98
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1090,6 +1090,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #188/AK10 | Tests nur mit synthetischen Klängen (Sinus, Klicks), erzeugt im Test oder mit Herkunft in… | `packages/audio-core/tests/bench_tests.cpp`, `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #188/AK11 | Fehlerfälle: unbekannte Sample-ID, Ereignis in der Vergangenheit, leerer Plan, Sample nac… | `packages/audio-core/tests/fuzz/fuzz_seq.cpp`, `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #188/AK12 | Bestehende Funktionen (Titel, Metronom, Aufnahme) verhalten sich unverändert; Sequenzer u… | `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #190/AK1 | Für die Eingabe oben gibt trim entweder ein Ergebnis im selben Format wie die Quelle zurü… | `packages/audio-core/tests/trim_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 
