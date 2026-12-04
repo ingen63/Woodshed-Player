@@ -2,6 +2,22 @@
 
 Release notes of Woodshed Player, newest version first. This file translates [`CHANGELOG.md`](CHANGELOG.md) (German), which is authoritative. Every entry starts with `## Version X.Y.Z` and has the sections «New, changed, fixed» and «Tests and development» (at least one, in this order); every bullet names its issues. `python3 tools/changelog.py check` checks both files (#139).
 
+## Version 1.1.2
+
+### New, changed, fixed
+
+- **Fixed: colours and fonts in the desktop packages (#195):** The packaged app on macOS, Windows and Linux showed the interface without the theme colours and without the Inter font, because the content security policy (CSP) dropped the inserted styles. This affected the packages of version 1.1.0; the web app was not affected.
+- **Fixed: sync at start and on returning to the foreground (#192, #194):** The chosen sync starts with the app again and syncs exactly once when the app or page becomes visible again or the window gets the focus back.
+- **Fixed: trimming an ADTS file (#190):** A trimmed AAC in ADTS format keeps its format, even if the first frame happens to look like an MP4 marker.
+- **Fixed: shift-click in the library (#184):** The range selection always takes the last clicked track as its anchor.
+- **Sample sequencer in the audio core (#188, #193):** The core plays scheduled samples on the beat with loop, tempo change and volume per track, natively and in the browser (WebAssembly in the AudioWorklet) with a readable underrun counter. It is not yet wired into the interface (#191).
+
+### Tests and development
+
+- The frozen Flutter app no longer runs in `make test`, the pre-push hook and CI; the checks of the tools moved to TypeScript, the ARB files live in `packages/i18n/l10n/` (#189).
+- Test of the content security policy as Tauri ships it in the package (#195); browser test of the sequencer with the WASM core in CI (#193); regression case for the fuzzer (#190).
+- Guards against weakened tests and for the test agent from the dev-agents plugin, docs updated (#181, #186, #187).
+
 ## Version 1.1.0
 
 Woodshed Player is now a Tauri app with a Svelte and TypeScript interface on the same audio core in C++. Library, settings and sync stay; operation and features are those of version 1.0 (parity list `docs/MIGRATION-PARITAET.md`). iPhone and iPad use the web app.
