@@ -76,6 +76,10 @@ describe('#175 texts of the views', () => {
     expect(libraryMessageText(en, { kind: 'trackNotOnDevice', title: 'T' })).toBe(
       en.t('trackNotOnDevice', { title: 'T' }),
     );
+    // #192/AK3
+    expect(libraryMessageText(en, { kind: 'trackNeedsSignIn', title: 'T' })).toBe(
+      en.t('trackNeedsSignIn', { title: 'T' }),
+    );
     expect(libraryMessageText(en, { kind: 'cloudTooNew', version: 9 })).toBe(en.t('cloudStateTooNew'));
     const trim = {
       format: 'trimFailedFormat',

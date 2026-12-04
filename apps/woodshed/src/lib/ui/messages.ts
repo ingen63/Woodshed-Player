@@ -70,6 +70,8 @@ export function libraryMessageText(l: Translator, m: LibraryMessage): string {
       return l.t('importFailed', { files: m.files.join('\n') });
     case 'trackNotOnDevice':
       return l.t('trackNotOnDevice', { title: m.title });
+    case 'trackNeedsSignIn':
+      return l.t('trackNeedsSignIn', { title: m.title });
     case 'cloudTooNew':
       return l.t('cloudStateTooNew');
     case 'trimFailed': {

@@ -167,6 +167,7 @@
   "fileOnOneDevice": "Datei nur auf einem Gerät",
   "cloudStateTooNew": "Die Bibliothek in der Cloud wurde mit einer neueren Version von Woodshed Player gespeichert. Bitte aktualisiere die App. Bis dahin wird nichts abgeglichen.",
   "trackNotOnDevice": "Die Audiodatei von «{title}» liegt nur auf einem anderen Gerät und nicht in der Cloud.",
+  "trackNeedsSignIn": "Die Audiodatei von «{title}» liegt in der Cloud. Melde Dich beim Abgleich an, um sie zu laden.",
   "aboutApp": "Über Woodshed Player",
   "menuServices": "Dienste",
   "menuHide": "Woodshed Player ausblenden",

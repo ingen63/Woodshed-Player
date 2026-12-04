@@ -422,6 +422,15 @@
       }
     }
   },
+  "trackNeedsSignIn": "The audio file of «{title}» is in the cloud. Sign in to the sync to load it.",
+  "@trackNeedsSignIn": {
+    "description": "#192/AK3: playing a track whose file is only in the cloud while the sync is chosen but nobody is signed in.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "aboutApp": "About Woodshed Player",
   "@aboutApp": {
     "description": "Library header button and macOS app menu item (#50): opens the About dialog."

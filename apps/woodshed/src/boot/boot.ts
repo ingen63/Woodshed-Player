@@ -24,7 +24,8 @@ import {
 import { Library } from '@woodshed/storage';
 import { CloudAccount, takeStartAnswer } from '@woodshed/sync';
 import { mp3Available, TauriAudioCore, tauriIpc as audioIpc, tauriMp3Encode } from '@woodshed/tauri-audio';
-import { AppController } from '../lib/app/app-controller.ts';
+import type { AppController } from '../lib/app/app-controller.ts';
+import { startApp } from '../lib/app/app-start.ts';
 import { CommandHandler } from '../lib/app/command-line.ts';
 import { CommandServer } from '../lib/app/command-server.ts';
 import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
@@ -63,22 +64,6 @@ export function inTauri(): boolean {
   return '__TAURI_INTERNALS__' in globalThis;
 }
 
-async function controllerOf(
-  files: Platform,
-  library: Library,
-  metronome: MetronomeController,
-  player: PlayerService,
-  trimmer: AppController['trimmer'],
-  cloud: CloudAccount,
-  exporter: AppController['exporter'] = null,
-): Promise<AppController> {
-  await library.load();
-  // #141/AK3: in the background, once per device
-  void library.fillYears();
-  await metronome.restore();
-  return new AppController({ library, player, metronome, files, trimmer, exporter, sync: cloud.sync, cloud });
-}
-
 /** In the browser: the WASM core, the library in the OPFS, import through the file picker. */
 export async function bootBrowser(): Promise<Booted> {
   // #54: the answer of Google after a sign-in comes back in the fragment; taken before anything reads the address
@@ -115,7 +100,16 @@ export async function bootBrowser(): Promise<Booted> {
       });
     },
   });
-  const controller = await controllerOf(files, library, metronome, player, (b, s, e) => core.trim(b, s, e), cloud);
+  // #192: the chosen sync opens at the start, in the background
+  const controller = await startApp({
+    library,
+    player,
+    metronome,
+    files,
+    trimmer: (b, s, e) => core.trim(b, s, e),
+    sync: cloud.sync,
+    cloud,
+  });
   // #39/AK2: lock screen and headphone buttons; #109: the screen stays on while a track plays (both live as long as
   // the page, null where the browser lacks the API)
   const session = WebMediaSession.create();
@@ -286,15 +280,17 @@ export async function bootTauri(): Promise<Booted> {
           folder: new TauriExportFolder(ipc, true),
         })
       : null;
-  const controller = await controllerOf(
-    files,
+  // #192: the chosen sync opens at the start, in the background
+  const controller = await startApp({
     library,
-    metronome,
     player,
-    (b, s, e) => core.trim(b, s, e),
-    cloud,
+    metronome,
+    files,
+    trimmer: (b, s, e) => core.trim(b, s, e),
     exporter,
-  );
+    sync: cloud.sync,
+    cloud,
+  });
   // #162 (#179): the smoke test of the recording reads the core's artificial input; set before the recorder asks for
   // its sources (a runner has no microphone)
   if (smoke?.mode === 'record') await audio.invoke('rec_set_input', { input: RecInput.silence }).catch(() => undefined);

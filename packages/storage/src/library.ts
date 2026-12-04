@@ -61,6 +61,8 @@ export type LibraryMessage =
   | { readonly kind: 'saveFailed'; readonly detail: string }
   /** The audio file of this track (title) is on another device only and not in the cloud (#37/AK5). */
   | { readonly kind: 'trackNotOnDevice'; readonly title: string }
+  /** #192/AK3: the audio file of this track (title) is in the cloud, but the chosen sync has nobody signed in. */
+  | { readonly kind: 'trackNeedsSignIn'; readonly title: string }
   /** `state.json` in the cloud was written by a newer app (`version`); nothing is synced (#10/AK7). */
   | { readonly kind: 'cloudTooNew'; readonly version: number }
   /** These files (names) could not be imported. */

@@ -393,7 +393,9 @@ export class AppController extends ChangeNotifier {
       this.notifyListeners();
       if (!ok) {
         this.library.inUse = this.player.trackId;
-        this.#show({ kind: 'trackNotOnDevice', title: t.title });
+        // #192/AK3: with the sync chosen but nobody signed in, the cloud was not asked at all
+        const signedOut = this.cloud.choice !== 'none' && (!this.cloud.signedIn || this.cloud.needsSignIn);
+        this.#show({ kind: signedOut ? 'trackNeedsSignIn' : 'trackNotOnDevice', title: t.title });
         return false;
       }
     }

@@ -168,6 +168,7 @@ export const messageKeys = [
   'fileOnOneDevice',
   'cloudStateTooNew',
   'trackNotOnDevice',
+  'trackNeedsSignIn',
   'aboutApp',
   'menuServices',
   'menuHide',
@@ -596,6 +597,7 @@ export interface MessageArgs {
   fileOnOneDevice: undefined;
   cloudStateTooNew: undefined;
   trackNotOnDevice: { title: string };
+  trackNeedsSignIn: { title: string };
   aboutApp: undefined;
   menuServices: undefined;
   menuHide: undefined;

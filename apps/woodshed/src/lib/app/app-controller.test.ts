@@ -197,6 +197,33 @@ describe('#37/AK5 a track whose file is on another device only', () => {
     expect(a.controller.message?.kind).toBe('trackNotOnDevice');
     expect(a.player.hasTrack).toBe(false);
   });
+
+  const cloudOnly = async (cloud: CloudAccount): Promise<TestApp> => {
+    const other = await loadedApp();
+    await other.library.importFiles([src('a.mp3')]);
+    const a = await loadedApp({ store: new MemoryFileStore(), cloud });
+    await a.library.mergeRemote(other.library.state);
+    return a;
+  };
+
+  it('#192/AK3: with the sync chosen but nobody signed in, the message asks to sign in', async () => {
+    const a = await cloudOnly({ ...noCloud, choice: 'google', signedIn: false });
+    const t = a.library.tracks[0] as Track;
+    expect(await a.controller.select(t)).toBe(false);
+    expect(a.controller.message).toEqual({ kind: 'trackNeedsSignIn', title: t.title });
+  });
+
+  it('#192/AK3: a sign-in Google refused to renew asks to sign in too', async () => {
+    const a = await cloudOnly({ ...noCloud, choice: 'google', signedIn: true, needsSignIn: true });
+    expect(await a.controller.select(a.library.tracks[0] as Track)).toBe(false);
+    expect(a.controller.message?.kind).toBe('trackNeedsSignIn');
+  });
+
+  it('#192/AK3: signed in, a file missing in the cloud is on another device only', async () => {
+    const a = await cloudOnly({ ...noCloud, choice: 'google', signedIn: true });
+    expect(await a.controller.select(a.library.tracks[0] as Track)).toBe(false);
+    expect(a.controller.message?.kind).toBe('trackNotOnDevice');
+  });
 });
 
 describe('#17 dispose', () => {
