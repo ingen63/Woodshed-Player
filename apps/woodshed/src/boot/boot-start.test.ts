@@ -16,6 +16,10 @@ describe('#192/AK4 the start of the app opens the sync', () => {
     expect(b).toContain('await startApp(');
   });
 
+  it.each(['bootBrowser', 'bootTauri'])('#194/AK4: %s reports the return to the foreground to the sync', (name) => {
+    expect(body(name)).toContain('followForeground(browserPage(), () => controller.resumed());');
+  });
+
   it('no controller is created past startApp', () => {
     expect(boot).not.toContain('new AppController(');
   });

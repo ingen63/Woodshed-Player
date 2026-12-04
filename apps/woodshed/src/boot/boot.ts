@@ -26,6 +26,7 @@ import { CloudAccount, takeStartAnswer } from '@woodshed/sync';
 import { mp3Available, TauriAudioCore, tauriIpc as audioIpc, tauriMp3Encode } from '@woodshed/tauri-audio';
 import type { AppController } from '../lib/app/app-controller.ts';
 import { startApp } from '../lib/app/app-start.ts';
+import { followForeground, type PageEvents } from '../lib/app/foreground.ts';
 import { CommandHandler } from '../lib/app/command-line.ts';
 import { CommandServer } from '../lib/app/command-server.ts';
 import { createDesktopRecording } from '../lib/app/desktop-recording.ts';
@@ -62,6 +63,17 @@ export interface Booted {
 /** The app runs inside Tauri (the IPC of Tauri is there). */
 export function inTauri(): boolean {
   return '__TAURI_INTERNALS__' in globalThis;
+}
+
+/** #194: the page of the browser or of the WebView of Tauri, for the return to the foreground. */
+function browserPage(): PageEvents {
+  return {
+    get visibilityState() {
+      return document.visibilityState;
+    },
+    onDocument: (type, handler) => document.addEventListener(type, handler),
+    onWindow: (type, handler) => window.addEventListener(type, handler),
+  };
 }
 
 /** In the browser: the WASM core, the library in the OPFS, import through the file picker. */
@@ -110,6 +122,8 @@ export async function bootBrowser(): Promise<Booted> {
     sync: cloud.sync,
     cloud,
   });
+  // #194: back in the foreground, the app syncs
+  followForeground(browserPage(), () => controller.resumed());
   // #39/AK2: lock screen and headphone buttons; #109: the screen stays on while a track plays (both live as long as
   // the page, null where the browser lacks the API)
   const session = WebMediaSession.create();
@@ -291,6 +305,8 @@ export async function bootTauri(): Promise<Booted> {
     sync: cloud.sync,
     cloud,
   });
+  // #194: back in the foreground, the app syncs
+  followForeground(browserPage(), () => controller.resumed());
   // #162 (#179): the smoke test of the recording reads the core's artificial input; set before the recorder asks for
   // its sources (a runner has no microphone)
   if (smoke?.mode === 'record') await audio.invoke('rec_set_input', { input: RecInput.silence }).catch(() => undefined);
