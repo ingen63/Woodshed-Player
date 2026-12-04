@@ -1,6 +1,6 @@
 // Helpers of the tool tests (#189): temporary directories, staged git repositories, running programs.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync, chmodSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,4 +53,46 @@ export function initRepo(root: string): void {
   git(root, ['config', 'user.email', 'test@example.invalid']);
   git(root, ['config', 'user.name', 'Test']);
   git(root, ['config', 'commit.gpgsign', 'false']);
+}
+
+/** Whether [variable] makes its resource required (#125): unset or empty → false, `1` → true; any other value fails. */
+export function isRequired(variable: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env[variable] ?? '';
+  if (value === '') return false;
+  if (value === '1') return true;
+  throw new Error(`${variable}=${value} is not allowed: use 1 (required) or leave it empty (skip)`);
+}
+
+/** Call at the start of a test body: `if (!needs(t, ...)) return;`. Whether the test can run; without the resource
+ *  it is skipped with [reason], or fails if [variable] is 1 (#125). */
+export function needs(
+  t: { skip(message?: string): void },
+  variable: string,
+  available: boolean,
+  reason: string,
+): boolean {
+  const required = isRequired(variable);
+  if (available) return true;
+  if (required) throw new Error(`${reason}, but ${variable}=1 requires it`);
+  t.skip(`${reason} (set ${variable}=1 to require it)`);
+  return false;
+}
+
+/** Whether [program] is on the path. */
+export function hasProgram(program: string): boolean {
+  return spawnSync('which', [program]).status === 0;
+}
+
+/** The job [name] of [workflow] up to the next job; throws if it is missing. */
+export function job(workflow: string, name: string): string {
+  const start = workflow.indexOf(`\n  ${name}:\n`);
+  if (start === -1) throw new Error(`job ${name} missing`);
+  const rest = workflow.substring(start + 1);
+  const next = /\n {2}[a-z-]+:\n/.exec(rest.substring(1));
+  return next === null ? rest : rest.substring(0, next.index + 1);
+}
+
+/** Reads a file of the repository. */
+export function readRepo(path: string): string {
+  return readFileSync(join(repoRoot, path), 'utf8');
 }

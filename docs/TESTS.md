@@ -2,8 +2,8 @@
 
 Gilt für die App (`apps/woodshed/`, TypeScript, Svelte 5 und Rust in `src-tauri/`), ihre Pakete (`packages/`) und den
 C++-Audio-Kern (`packages/audio-core/`). Das Swift-Altprojekt (`WoodshedPlayer/`, `WoodshedPlayerTests/`) bleibt, wie es
-ist, und wird hier nur als Plattform erwähnt. Die Tests der Vorgängerversion laufen bis zum Umschalten (M12) weiter; sie,
-ihre Werkzeuge und ihre Testmatrix stehen im Abschnitt «Geschichte». Vorbild ist das Testkonzept von VivaPlan.
+ist, und wird hier nur als Plattform erwähnt. Die Vorgängerversion (Flutter-App, `app/`) wird seit #189 nicht mehr
+gebaut, analysiert oder getestet; ihre Tests, Werkzeuge und Testmatrix stehen im Abschnitt «Geschichte». Vorbild ist das Testkonzept von VivaPlan.
 
 ## Grundsatz
 
@@ -51,9 +51,9 @@ Bericht je neuem Test die geschützte Regel und die Änderung, die ihn fehlschla
 | 3 Invarianten und Zufallstests | `*-property.test.ts` (Bibliothek, Dateien der Bibliothek, Abgleich, Player) mit `packages/test-kit/src/testing/property.ts` | Eigenschaften über viele zufällige Fälle mit festem, ausgegebenem Startwert | vorhanden (#173, #177) |
 | 4 Robustheit und Fuzzing | `player_tests.cpp` (Ladefehler, abgeschnittene Dateien), `packages/audio-core/tests/fuzz/` (`make fuzz`, Funde in `regressions/`); alle Kerntests unter ASan/UBSan und TSan (`make sanitize`, `make sanitize-thread`) | verfälschte Dateien, libFuzzer auf Decoder und C-API, Sanitizer | vorhanden (#57, #10) |
 | 5 Golden-Dateien | `packages/test-kit/fixtures/` (`library.json` jeder Version, OPFS-Stände), `packages/audio-core/tests/golden/metronome_positions.txt` | jede Version liest alle alten Stände; Klickpositionen des Metronoms (#9) | vorhanden (#9, #173) |
-| 6 Oberfläche | Playwright gegen den Browser-Build (`apps/woodshed/e2e/`, `make test-e2e`: Rauchtest, Tastenkürzel, Pseudo-Sprache, Isolation, Parität), Rauchtest der gebauten Desktop-App `tools/smoke_app.sh target/release/woodshed`, Web-Tests im Chrome (`make test-web`) | Layout je Grösse, Bedienung, Texte, Tastenkürzel, OPFS und WASM-Anbindung im Browser | vorhanden (#175, #176) |
+| 6 Oberfläche | Playwright gegen den Browser-Build (`apps/woodshed/e2e/`, `make test-e2e`: Rauchtest, Tastenkürzel, Pseudo-Sprache, Isolation, Parität), Rauchtest der gebauten Desktop-App `tools/smoke_app.sh target/release/woodshed`; die WASM-Hülle unter Node.js (`wp_core_web_test.mjs` in `make test-wasm`) | Layout je Grösse, Bedienung, Texte, Tastenkürzel, OPFS und WASM-Anbindung im Browser | vorhanden (#175, #176) |
 | Abgleich zwischen den Versionen | `make test-sync-cross` | dieselbe Cloud abwechselnd mit beiden Versionen, ohne Konflikt und Verlust | vorhanden (#177) |
-| Werkzeuge | `tools/test_*.py`, `tools/eslint/rules.test.js`, `app/tool/*_test.dart` (u. a. `release_test.dart` für `tools/build_tauri.sh` und `tools/package.sh`) | Hook nach dem Commit, Abdeckung, `pre-push`, Mutationswerkzeug, Architekturregeln, Pakete | vorhanden (#7, #8, #11, #169, #178) |
+| Werkzeuge | `tools/test_*.py`, `tools/eslint/rules.test.js`, `tools/qa/*.test.ts` (Node.js-Testläufer ohne Paket, #189; u. a. `release.test.ts` für `tools/build_tauri.sh` und `tools/package.sh`, `workflow.test.ts` für `test-quality.yml`, `site.test.ts` für die Website) | Hook nach dem Commit, Abdeckung, `pre-push`, Mutationswerkzeug, Übersichtsseite, Workflows, Website, Architekturregeln, Pakete | vorhanden (#7, #8, #11, #169, #178, #189) |
 
 ## Testmatrix
 
@@ -64,7 +64,7 @@ im Abschnitt «Geschichte».
 ## Ausführen
 
 ```sh
-make test           # Kern (ctest), App (Vitest, cargo test), die Tests der Werkzeuge; dazu die Vorgängerversion (siehe «Geschichte»)
+make test           # Kern (ctest), App (Vitest, cargo test), die Tests der Werkzeuge (tools/qa, Python); ohne Flutter (#189)
 make test-wasm      # Kern unter Node.js (Emscripten), Referenzfälle gegen die Samples des nativen Laufs
 make test-core-debug  # Kerntests im Debug-Build (packages/audio-core/build-debug), gleiche Toleranzen wie Release
 make sanitize       # Kerntests mit AddressSanitizer und UBSan (packages/audio-core/build-asan)
@@ -72,7 +72,7 @@ make sanitize-thread  # Kerntests mit ThreadSanitizer (packages/audio-core/build
 make fuzz           # libFuzzer mit ASan/UBSan auf Decoder und C-API, FUZZ_SECONDS je Ziel (Vorgabe 60)
 make fuzz-wasm      # Regressionen, Startkorpus und gewachsener Korpus von make fuzz gegen den WASM-Kern (#67)
 make fuzz-wasm-findings # die Funde von make fuzz (packages/audio-core/build-fuzz/artifacts/) einzeln gegen den WASM-Kern (#88)
-make coverage       # alle Tests mit Abdeckung, Prüfung je Teil gegen tools/coverage-min
+make coverage       # alle Tests, der Kern mit Abdeckung, Prüfung gegen tools/coverage-min
 make coverage-diff  # Abdeckung der seit BASE geänderten Zeilen (Vorgabe origin/main), ein Hinweis
 make format         # Prettier, cargo fmt und clang-format (packages/audio-core/, ohne third_party)
 make format-check   # schlägt fehl, wenn eine Datei nicht formatiert ist
@@ -84,10 +84,8 @@ make test-rust      # cargo test des Cargo-Workspace (Tauri-Plugin und App, #169
 make test-keychain  # macOS: Schlüsselbund mit Testdienst, wie ihn die Vorgängerversion schreibt und liest (#172/AK3)
 make mutants-ts     # Mutationstests der TypeScript-Logik mit Stryker, local/mutants/ts/ (#169)
 make test-e2e       # Playwright gegen den Browser-Build der Svelte-App (#175)
-make test-sync-cross # Kreuztest des Abgleichs: Vorgängerversion und App über einen In-Memory-Speicher (#177/AK2)
-make test-web       # Web-Tests in Chrome: OPFS und WASM-Kern (braucht Emscripten), danach test-web-start
-make test-web-start # gebaute Web-App startet in Chrome ohne gescheiterte Anfrage und Konsolenfehler, auch mit CJK- und Emoji-Titeln (#72, #82)
-make bench          # Leistungs- und Lasttests von Kern und Bibliothek (nächtlich, nicht in make test, #59)
+make test-sync-cross # Kreuztest des Abgleichs: Vorgängerversion und App über einen In-Memory-Speicher (#177/AK2); braucht Flutter, nicht in make test (#189/AK5)
+make bench          # Leistungs- und Lasttests des Kerns (nächtlich, nicht in make test, #59)
 make mutants        # Mutationstests des Kerns mit Mull (#11), local/mutants/full/
 make mutants-diff   # Mutationstests der seit BASE geänderten Zeilen (Vorgabe origin/main), local/mutants/diff/
 make report         # Übersichtsseite Testqualität aus den vorhandenen Ergebnissen (#12), local/test-quality/report/
@@ -95,8 +93,8 @@ make report         # Übersichtsseite Testqualität aus den vorhandenen Ergebni
 
 Für die App (#169): Node.js 26 (`.nvmrc`), pnpm 12.25.1 (`packageManager` in `package.json`,
 `brew install pnpm`) und Rust 1.99.1 (`rust-toolchain.toml`, rustup installiert sie selbst). In CI laufen die
-TypeScript- und Rust-Ziele im eigenen Job `ts`; im Job `checks` sind `LINT_TS` und `FORMAT_CHECK_TS`
-leer, `make lint` und `make format-check` lassen sie dort aus. Der nächtliche Job `tauri` baut die App für macOS, Windows und
+TypeScript- und Rust-Ziele im eigenen Job `ts`; im Job `checks` sind `LINT_TS`, `FORMAT_CHECK_TS` und `TEST_TS`
+leer, `make lint`, `make format-check` und `make coverage-run` lassen sie dort aus. Der nächtliche Job `tauri` baut die App für macOS, Windows und
 Linux, prüft, dass sie startet und 15 s läuft, und führt ihre Rauchtests aus (siehe «Oberfläche der App»); unter Windows
 und Linux packt er sie danach wie das Release (`tools/build_tauri.sh`, `tools/package.sh`), wenn die Version der App die
 des letzten Tags ist.
@@ -130,18 +128,18 @@ CI-Job, der die Ressource hat, setzt eine Variable den Test auf Pflicht; fehlt d
 
 | Variable | Ressource | Tests | Job (`test-quality.yml`) |
 |---|---|---|---|
-| `WP_MACOS_CORE_REQUIRED` | macOS mit gebautem Kern `packages/audio-core/build/libwp_core.dylib` | `app/test/wp_trim_ffi_test.dart`, `app/test/wp_waveform_ffi_test.dart` | `macos` (nächtlich): baut `wp_core` und führt beide Tests aus |
-| `WP_AUDIO_DEVICE_REQUIRED` | ein Audiogerät, auch das Null-Gerät (`WP_AUDIO_BACKEND=null`) | `app/test/wp_waveform_ffi_test.dart`; im Kern `capi_tests.cpp` (`pathEndingInDot`, `loadAndTransport`) | `macos` für die FFI-Tests (Null-Gerät). Die Linux-Runner haben kein Gerät: `capi_tests` überspringt dort die Ladefälle, `capi_null_backend_tests` prüft sie auf dem Null-Gerät |
-| `WP_PYTHON_REQUIRED` | `python3` für den Bau der Website und die Release Notes | `app/test/about_test.dart` (#50), `app/test/web_hosting_test.dart` (#41), `app/tool/release_test.dart` (#139) | `checks` |
-| `WP_ACTIONLINT_REQUIRED` | `actionlint` (`ACTIONLINT` oder im `PATH`) | `app/test/test_quality_workflow_test.dart` (#64/AK4) | `checks` |
-| `WP_LAME_REQUIRED` | der MP3-Encoder LAME aus `tools/build-lame.sh` (`local/lame/`) oder `WP_LAME_PATH` (#141) | `packages/audio-core/tests/mp3_export_tests.cpp`, `app/test/mp3_ffi_test.dart` | `checks` (Linux, Kern) und `macos` (FFI): bauen LAME vorher mit `tools/build-lame.sh` |
-| `WP_WINDOWS_REQUIRED` | Windows: echte Dateien mit Laufwerk, Backslash, UNC-Pfad (`\\localhost\C$\…`) und Umlauten (#60/AK4) | `app/test/windows_paths_test.dart` | `windows` (nächtlich) |
+| `WP_MACOS_CORE_REQUIRED` | macOS mit gebautem Kern `packages/audio-core/build/libwp_core.dylib` | nur noch die FFI-Tests der Vorgängerversion (`app/test/wp_trim_ffi_test.dart`, `wp_waveform_ffi_test.dart`), seit #189 in keinem Job | – |
+| `WP_AUDIO_DEVICE_REQUIRED` | ein Audiogerät, auch das Null-Gerät (`WP_AUDIO_BACKEND=null`) | im Kern `capi_tests.cpp` (`pathEndingInDot`, `loadAndTransport`) | keiner: Die Linux-Runner haben kein Gerät, `capi_tests` überspringt dort die Ladefälle, `capi_null_backend_tests` prüft sie auf dem Null-Gerät (bis #189 setzte der Job `macos` die Variable für die FFI-Tests der Vorgängerversion) |
+| `WP_PYTHON_REQUIRED` | `python3` für den Bau der Website und die Release Notes | `tools/qa/site.test.ts` (#50, #41), `tools/qa/release.test.ts` (#139) | `checks` |
+| `WP_ACTIONLINT_REQUIRED` | `actionlint` (`ACTIONLINT` oder im `PATH`) | `tools/qa/workflow.test.ts` (#64/AK4) | `checks` |
+| `WP_LAME_REQUIRED` | der MP3-Encoder LAME aus `tools/build-lame.sh` (`local/lame/`) oder `WP_LAME_PATH` (#141) | `packages/audio-core/tests/mp3_export_tests.cpp` | `checks` (Linux, Kern): baut LAME vorher mit `tools/build-lame.sh` |
+| `WP_WINDOWS_REQUIRED` | Windows: echte Dateien mit Laufwerk, Backslash, UNC-Pfad (`\\localhost\C$\…`) und Umlauten (#60/AK4) | nur noch `app/test/windows_paths_test.dart` der Vorgängerversion, seit #189 in keinem Job | – |
 | `WP_OPTIMIZED_BUILD_REQUIRED` | optimierter Build ohne Sanitizer für die Zeitgrenzen (`packages/audio-core/tests/test_timing.hpp`) | `packages/audio-core/tests/bench_tests.cpp`, ebenso gemeldet von `engine_tests.cpp` und `waveform_tests.cpp` | `bench` (`make bench`, Release) |
 
-Die Hilfsfunktionen: `app/test/required_resource.dart` (`needs`, am Anfang des Testkörpers) und
-`packages/audio-core/tests/test_required.hpp` (`wptest::needs`). Geprüft werden sie in `app/test/required_resource_test.dart` und
-`capi_tests.cpp` (`requiredVariable`): Pflicht ohne Ressource ergibt einen Fehler, ein ungültiger Wert wird abgewiesen.
-`test_quality_workflow_test.dart` prüft, dass die Jobs die Variablen auf `1` setzen.
+Die Hilfsfunktionen: `tools/qa/test-support.ts` (`needs`, am Anfang des Testkörpers) und
+`packages/audio-core/tests/test_required.hpp` (`wptest::needs`). Geprüft werden sie in `capi_tests.cpp`
+(`requiredVariable`): Pflicht ohne Ressource ergibt einen Fehler, ein ungültiger Wert wird abgewiesen.
+`tools/qa/workflow.test.ts` prüft, dass die Jobs die Variablen auf `1` setzen.
 
 Ohne Variable bleiben Ausnahmen, die keine fehlende Ressource sind; sie nennen nur ihren Grund in der Ausgabe: die
 Fälle ohne eigenen `operator new` unter ThreadSanitizer (#101, `player_tests.cpp`, `realtime_tests.cpp`,
@@ -150,8 +148,9 @@ Fälle ohne eigenen `operator new` unter ThreadSanitizer (#101, `player_tests.cp
 ## Formatierung und Warnungen (#7)
 
 - **TypeScript, Svelte und Rust:** Prettier und `cargo fmt` (`make format-check-ts`), ESLint mit den Architekturregeln,
-  `tsc` bzw. `svelte-check` je Paket und Clippy mit `-D warnings` (`make lint-ts`, `make lint-rust`). Die Dart-Dateien der
-  Vorgängerversion: siehe «Geschichte».
+  `tsc` bzw. `svelte-check` je Paket und Clippy mit `-D warnings` (`make lint-ts`, `make lint-rust`). Die Werkzeuge in
+  `tools/qa/` prüfen Prettier und ESLint mit. Die Dart-Dateien der Vorgängerversion werden seit #189 nicht mehr
+  formatiert oder analysiert.
 - **C/C++/Objective-C++:** `clang-format`, Stil LLVM mit 100 Spalten (`packages/audio-core/.clang-format`), für `packages/audio-core/src`,
   `packages/audio-core/include`, `packages/audio-core/tests`, `packages/audio-core/tools` und `packages/audio-core/web`. `packages/audio-core/third_party/` wird nie formatiert.
 - **C++-Warnungen:** `-Wall -Wextra -Werror` für die eigenen Ziele (`wp_strict_warnings` in `packages/audio-core/CMakeLists.txt`,
@@ -165,7 +164,7 @@ Fälle ohne eigenen `operator new` unter ThreadSanitizer (#101, `player_tests.cp
   Jeder Fund lässt `make lint` scheitern. Der Job `checks` in `test-quality.yml` führt dieselbe Prüfung aus.
   Version: lokal Homebrew `actionlint` (Stand 1.7.12), im Workflow fest `ACTIONLINT_VERSION` 1.7.12 mit Prüfsumme
   `ACTIONLINT_SHA256` des Linux-Archivs; beim Aktualisieren beide Werte und diese Zeile nachführen. Gegenprobe:
-  `test_quality_workflow_test.dart` lässt actionlint auf einen absichtlich fehlerhaften Workflow los und erwartet
+  `tools/qa/workflow.test.ts` lässt actionlint auf einen absichtlich fehlerhaften Workflow los und erwartet
   einen Fund (übersprungen mit Grund, wenn actionlint fehlt; im Job `checks` Pflicht, #125).
 
 ## Abdeckung (#8)
@@ -173,25 +172,23 @@ Fälle ohne eigenen `operator new` unter ThreadSanitizer (#101, `player_tests.cp
 Abdeckung zeigt, was ausgeführt wird, nicht was geprüft wird. Die Untergrenze ist deshalb eine Untergrenze, kein Ziel;
 ein Test zählt nur, wenn er konkrete Werte prüft (siehe Grundsatz).
 
-**Teile.** Gemessen wird die Zeilenabdeckung getrennt je Teil; die Regeln stehen in `app/tool/coverage.dart`
-(`classify`):
+**Teile.** Gemessen wird die Zeilenabdeckung des C++-Kerns; die Regeln stehen in `tools/qa/coverage.ts`
+(`classify`, #189 aus `app/tool/coverage.dart` portiert):
 
 | Teil | Dateien | Messung | Untergrenze |
 |---|---|---|---|
 | C++-Kern | `packages/audio-core/src/`, `packages/audio-core/include/` | `llvm-cov` über alle `ctest`-Programme und die geteilte Bibliothek `libwp_core` (Build `packages/audio-core/build-cov`, Release mit `-DWP_COVERAGE=ON`) | ja |
-| Dart-Logik (Vorgängerversion) | `app/lib/` ohne die drei folgenden Gruppen | Dart-Testläufer mit `--coverage` | ja |
-| Dart-Oberfläche | `app/lib/ui/`, `app/lib/main.dart` und jede Datei, die ein Widget oder einen `State` deklariert (z. B. `metronome_panel.dart`) | Dart-Testläufer mit `--coverage` | nein, nur ausgewiesen |
-| Dart nur fürs Web | `*_web.dart` und Dateien mit `package:web` oder `dart:js_interop` | nicht messbar, nur aufgelistet | nein |
-| Erzeugt | `app/lib/l10n/app_localizations*.dart` (`gen-l10n`) | nicht gezählt, aufgelistet | nein |
+| übrige | andere Dateien in der lcov-Datei | nur ausgewiesen | nein |
 
-Die Untergrenze (80 %) steht nur in `tools/coverage-min`. `app/tool/coverage_check.dart` liest sie dort; der
-pre-push-Hook und der Job `checks` des Workflows `test-quality.yml` (#13) rufen dieses Werkzeug auf. Jeder Teil mit Untergrenze
-muss sie für sich erreichen. Eine Datei der Dart-Logik, die kein Test lädt, lässt die Prüfung ebenfalls scheitern
-(die Messung kennt nur geladene Dateien); ausgenommen sind Dateien ohne ausführbaren Code (nur
-Konstanten, z. B. `app_info.dart`).
+Die TypeScript-Logik prüft Stryker (#11, `make mutants-ts`); die Dart-Teile der Vorgängerversion (Logik, Oberfläche)
+werden seit #189 nicht mehr gemessen.
 
-**Ablauf.** `make coverage-run` führt alle Tests mit Abdeckung aus (`app/coverage/lcov.info`,
-`packages/audio-core/build-cov/lcov.info`, dazu die Tests der Werkzeuge), `make coverage` prüft danach je Teil. `make coverage-diff`
+Die Untergrenze (80 %) steht nur in `tools/coverage-min`. `node tools/qa/coverage-check.ts` liest sie dort; der
+pre-push-Hook und der Job `checks` des Workflows `test-quality.yml` (#13) rufen dieses Werkzeug auf. Der Kern muss sie
+erreichen.
+
+**Ablauf.** `make coverage-run` führt alle Tests aus, den Kern mit Abdeckung (`packages/audio-core/build-cov/lcov.info`),
+dazu TypeScript, Rust und die Tests der Werkzeuge; `make coverage` prüft danach. `make coverage-diff`
 (Basis `BASE=<Commit>`, Vorgabe `origin/main`) zeigt, welcher Anteil der seit der Basis geänderten ausführbaren Zeilen
 (Commits und Arbeitsbaum) von Tests ausgeführt wird, mit den nicht abgedeckten Zeilen; ein Hinweis, keine Sperre.
 
@@ -203,12 +200,12 @@ bzw. Teil und Anteil). Einrichten einmal je Klon:
 git config core.hooksPath tools/git-hooks
 ```
 
-Nur im Notfall umgehen: `git push --no-verify`. Die Tests von Hook und Werkzeugen (`app/tool/coverage_test.dart`,
-`app/tool/pre_push_hook_test.dart`, in `make test`) arbeiten mit gestellten Abdeckungsdateien, Diffs und Schwellen,
+Nur im Notfall umgehen: `git push --no-verify`. Weder Hook noch Prüfung brauchen Flutter oder Dart (#189). Die Tests von
+Hook und Werkzeugen (`tools/qa/coverage.test.ts`, `tools/qa/pre-push.test.ts`, in `make test`) arbeiten mit gestellten Abdeckungsdateien, Diffs und Schwellen,
 erreicht und verfehlt, in kleinen Git-Repositorys mit einem gestellten `make`; ein Fall pusht echt in ein leeres
 Repository mit `core.hooksPath`.
 
-**Stand** 20.11.2026 nach #68 (`make coverage`): C++-Kern **87,4 %** (1266 von 1449 Zeilen), Dart-Logik **91,2 %**
+**Stand** 20.11.2026 nach #68 (`make coverage`, damals mit der Vorgängerversion): C++-Kern **87,4 %** (1266 von 1449 Zeilen), Dart-Logik **91,2 %**
 (1891 von 2074), Dart-Oberfläche 95,0 % (2100 von 2210). Im Kern: `recorder_core.cpp` 100 % (neu, aus
 `recorder_mac.mm` herausgelöst: Ringpuffer, Schreib-Thread, WAV-Datei, Pegel, Übernahme der Tap-Daten;
 `recorder_tests.cpp`), `recorder_mac.mm` 25,1 % (43 von 171, nur noch Core Audio), `engine.cpp` 99,6 %,
@@ -224,22 +221,12 @@ WAV ohne Frames, Wellenform ohne Audio und Play ohne Titel.
 **Ausnahmen und Grenzen der Messung** (nichts davon wird aus einem Teil mit Untergrenze herausgerechnet, ausser wo
 genannt):
 
-- **Code nur fürs Web** (`file_platform_web.dart`, `file_store_web.dart`, `platform_web.dart`,
-  `audio_core_web.dart`, `audio_session_web.dart`): Diese Dateien importieren `package:web` bzw. `dart:js_interop` und lassen sich in der
-  Dart-VM nicht laden; der Lauf im Browser liefert keine Abdeckung. Sie werden bei jeder
-  Prüfung aufgelistet. Geprüft werden sie im Browser (`app/test/web/`, `make test-web`, Job `web`,
-  #13), von Hand mit `app/tool/web_*_check.sh`, und über `web_binding_test.dart`.
-- **Erzeugte Übersetzungen** (`app_localizations*.dart`): von `gen-l10n` aus den ARB-Dateien erzeugt, nicht von
-  Hand geschrieben. Ihre Vollständigkeit prüft `l10n_test.dart`.
 - **Aufnahme `recorder_mac.mm`** zählt zum Kern, obwohl sie grösstenteils nur mit echtem Systemton und der
   Berechtigung des Nutzers läuft (Core Audio Process Tap, #51); getestet sind Ruhezustand und Argumentprüfung. Seit
   #68 enthält sie nur noch die Ansteuerung von Core Audio; der Rest steht in `recorder_core.cpp` mit eigenen Tests.
   Sie drückt den Kern um rund 9 Prozentpunkte (ohne sie 95,7 %; vor #68 13 Prozentpunkte).
 - **Fehlerpfade ohne Auslöser** im Kern (Speichermangel, Audiogerät lässt sich nicht anlegen, Gerätemeldungen von
   miniaudio in `player.cpp`) bleiben nicht abgedeckt; sie zählen mit.
-- **Native Anbindung** (`platform_native.dart`, `audio_core_ffi.dart`, Teile von `file_platform.dart`) zählt zur
-  Dart-Logik, wird aber nur im Rauchtest mit echtem Kern ausgeführt (`app_smoke_test.dart`, von Hand), also mit 0 %
-  bzw. 36 % gezählt.
 - **`recorder_stub.cpp`** (Aufnahme auf anderen Plattformen, im Browser und im Offline-Kern) wird seit #9 auch auf
   dem Mac gebaut und von `reference_tests.cpp` gemessen. `miniaudio_impl.c` bindet
   nur `third_party/miniaudio` ein und hat keine eigenen Zeilen.
@@ -360,7 +347,7 @@ aufgerufen wird. Derselbe Test verlangt, dass die Referenzfälle keine Audiodate
 `packages/audio-core/tools/make_test_audio.sh`.
 
 **Ohne FMA.** Kern, Tests, Werkzeuge und Web bauen mit `-ffp-contract=off` (`packages/audio-core/CMakeLists.txt`), das FFI-Plugin der
-Vorgängerversion ebenso (`app/packages/wp_core/*/wp_core.podspec`, geprüft in `app/test/core_build_flags_test.dart`). Apple-Clang fasst
+Vorgängerversion ebenso (`app/packages/wp_core/*/wp_core.podspec`; seit #189 prüft `tools/qa/repo.test.ts` nur noch CMake). Apple-Clang fasst
 auf arm64 sonst `a · b + c` zu einer FMA-Anweisung zusammen, WebAssembly kennt keine; der Time-Stretch verstärkte den
 Rundungsunterschied bis 2e-2 (siehe «Gefundene Fehler»).
 
@@ -369,6 +356,11 @@ braucht Systemton (#51). Der optionale Vergleich mit AVAudioUnitTimePitch bleibt
 (`tools/hoervergleich.sh`).
 
 ## Zufallstests, Robustheit, Fuzzing und Golden-Dateien (#10)
+
+Seit #189 laufen die Zufalls-, Robustheits- und Golden-Tests der Vorgängerversion (`app/test/property/`,
+`app/test/golden/`) nicht mehr; ihre Gegenstücke in TypeScript sind die `*-property.test.ts` (Schicht 3) und
+`packages/test-kit/fixtures/` (Schicht 5), Fuzzing und Sanitizer des Kerns bleiben. Die folgenden Absätze zu den
+Dart-Tests beschreiben, wie sie bis dahin liefen.
 
 **Zufallstests (AK1, AK2, AK6).** `app/test/property/property.dart` führt eine Eigenschaft über viele Fälle aus,
 ohne zusätzliches Paket (`dart:math` `Random`). Die Fallzahl kommt aus `WP_PROPERTY_CASES` (Vorgabe 100, bei jedem
@@ -379,8 +371,8 @@ Lauf **zuerst**, vor den Zufallsfällen. Der Startwert allein dokumentiert den F
 Zufallsgenerator, prüft er etwas anderes. Deshalb bekommt jeder Fund im selben Commit einen benannten
 Regressionstest mit der verkleinerten Eingabe lesbar im Code und einen Eintrag in «Gefundene Fehler» (#127, Regel
 dort). `library_property_test.dart` prüft, dass jeder Schlüssel von `regressions.json` eine Eigenschaft nennt, die es
-in `app/test/property/` gibt; die Namen liest der Test aus den Aufrufen von `property(…)`. Nächtlich läuft `make property PROPERTY_CASES=3000` mit neuem Startwert
-(Job `property`). Langsame Eigenschaften (Abgleich) nehmen einen Bruchteil der Fallzahl.
+in `app/test/property/` gibt; die Namen liest der Test aus den Aufrufen von `property(…)`. Nächtlich lief `make property PROPERTY_CASES=3000` mit neuem Startwert
+(Job `property`, bis #189). Langsame Eigenschaften (Abgleich) nehmen einen Bruchteil der Fallzahl.
 
 | Eigenschaft | Datei | Invariante |
 |---|---|---|
@@ -564,7 +556,7 @@ die aktuelle Version `library_v2.json` inhaltlich unverändert wieder schreibt; 
 neue Golden-Datei.
 
 **Grenzen.** Der nächtliche Fuzz- und Zufallslauf lässt sich erst nach dem Push beobachten; lokal belegt sind
-`make fuzz` (60 s je Ziel), `make fuzz-wasm` und `make property` mit bis zu 2000 Fällen. libFuzzer selbst läuft
+`make fuzz` (60 s je Ziel), `make fuzz-wasm` und (bis #189) `make property` mit bis zu 2000 Fällen. libFuzzer selbst läuft
 nicht unter WebAssembly; dort werden nur die nativ gefundenen Eingaben nachgespielt (#67). Eine beschädigte Gerätedatei bleibt in der Cloud liegen, bis ihr Gerät
 sie neu schreibt (#53).
 
@@ -588,13 +580,18 @@ Ziehen aus Explorer oder Dateimanager bleibt ungeprüft). Die Abläufe stehen in
 
 | Job | Läuft | Inhalt |
 |---|---|---|
-| `checks` | Linux, jeder Push mit Code-Änderung (`packages/audio-core/`, `app/`, `tools/`, `Makefile`, Workflows), von Hand | `make format-check`, `make lint` (mit actionlint, #64), `make coverage-run`, Prüfung gegen `tools/coverage-min`, `coverage-diff`, Zusammenfassung |
-| `web` | Linux, jeder Push mit Web-Änderung (`app/web/`, `*_web.dart`, Kern, Web-Build), von Hand | WASM-Kern, `make test-web` in Chrome, am Ende `make test-web-start`: einziger Web-Build des Jobs (Release, #83) und Start ohne gescheiterte Anfrage (#72) |
+| `checks` | Linux, jeder Push mit Code-Änderung (`packages/audio-core/`, `app/`, `tools/`, `Makefile`, Workflows), von Hand | `make format-check`, `make lint` (mit actionlint, #64), `make coverage-run` (Kern mit Abdeckung, Werkzeugtests), Prüfung gegen `tools/coverage-min`, `coverage-diff`, Übersichtsseite, Zusammenfassung; ohne Flutter (#189) |
+| `ts` | Linux, jeder Push mit Änderung an TypeScript oder Rust, von Hand | Format, Lint, Vitest, `cargo test`, Playwright (`make test-e2e`) und der Kreuztest des Abgleichs mit der Vorgängerversion (`make test-sync-cross`, installiert dafür Flutter, #189/AK5) |
 | `sanitize` | Linux, Push mit Änderung am Kern, von Hand | ASan/UBSan (#57) |
 | `contract` | Linux, Push mit Änderung am Kern, von Hand | Vertrag nativ ↔ WASM (#77, #9/AK7): zuerst `make reference-native` (native Referenzfälle schreiben ihre Samples), danach `make test-wasm-compare` (WASM-Kern unter Node.js vergleicht, Toleranz 1e-6, gestreckte Tempo-Fälle 5e-2, jede Funktion der C-API) |
-| `network-free` | Linux, jeder Push, von Hand | Netzwerkfreiheit (#58) |
-| `macos` | macOS, nächtlich nach neuem Commit, von Hand mit `nightly=true` | macOS-Build, Oberflächentests, Rauchtest der gebauten App (ohne iOS seit #117) |
-| `sanitize-thread`, `fuzz`, `property` | Linux, nächtlich nach neuem Commit, von Hand mit `nightly=true` | TSan (#57), Fuzzing und Zufallstests (#10) |
+| `network-free` | Linux, jeder Push, von Hand | Netzwerkfreiheit (#58); installiert Flutter für den Teil der Vorgängerversion, bis #182 |
+| `sanitize-thread`, `fuzz`, `bench`, `mutants-diff` | Linux, nächtlich nach neuem Commit, von Hand mit `nightly=true` | TSan (#57), Fuzzing (#10), Leistungs- und Lasttests (#59), Mutationstests (#11) |
+| `core-windows` | Windows, nächtlich nach neuem Commit, von Hand mit `nightly=true` oder `desktop=true` | der Kern mit MSVC und seine Tests (#60/AK2) |
+| `tauri` | macOS, Windows, Linux, nächtlich nach neuem Commit, von Hand mit `nightly=true` oder `desktop=true` | Bau und Start der App, Rauchtests, Pakete (#169, #179) |
+
+Seit #189 gibt es die Jobs der Vorgängerversion nicht mehr: `macos` (Build, Oberflächentests, Rauchtest), `windows` und
+`linux` (Builds, Dart-Tests, Rauchtests; den Kern mit MSVC prüft jetzt `core-windows`), `web` (Web-Tests in Chrome,
+Web-Build) und `property` (Zufallstests in Dart). Die Minuten unten sind die Messung davor.
 
 - **Nächtlich** (02:17 UTC) entscheidet `nightly-gate`: Läufe nur, wenn `main` seit dem letzten erfolgreichen
   nächtlichen Lauf einen neuen Commit hat. **Von Hand** (`workflow_dispatch`) laufen die Push-Jobs; mit `nightly=true`
@@ -607,15 +604,15 @@ Ziehen aus Explorer oder Dateimanager bleibt ungeprüft). Die Abläufe stehen in
   Token des Laufs und der Berechtigung `issues: read`), schreibt ihre Kurzfassung in die Zusammenfassung und lädt
   Seite und JUnit-Dateien als Artefakt `test-quality-report` hoch. Mutationsläufe sind eigene Jobs; im Job `checks`
   zeigt die Seite für sie «keine Daten».
-- **Werkzeuge:** Node und pnpm aus `.nvmrc` und `packageManager`, Rust aus `rust-toolchain.toml`, das SDK der Vorgängerversion in fester Version (siehe «Geschichte»),
+- **Werkzeuge:** Node und pnpm aus `.nvmrc` und `packageManager`, Rust aus `rust-toolchain.toml`, das SDK der Vorgängerversion in fester Version nur noch in `ts` und `network-free` (siehe «Geschichte»),
   `clang-format` und `clang-tidy` in Hauptversion 23 wie Homebrew `llvm` (über `pipx`), der Kern mit clang-18 und
-  passendem `llvm-cov-18`, `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract`, `fuzz` und `web` sowie in `pages.yml`
+  passendem `llvm-cov-18`, `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract` und `fuzz` sowie in `pages.yml`
 Emscripten 7.0.0 über `emsdk` (`EMSDK_VERSION`, je Workflow an einer Stelle, nie `latest`, wie Homebrew `emscripten`
 lokal; nach einem Update alle drei nachführen, #77, #79). Die emsdk-Installation liegt im Zwischenspeicher von
 `actions/cache` (Schlüssel `emsdk-<Runner-OS>-<EMSDK_VERSION>`); bei einem Treffer entfällt die Installation, eine neue
 Version gibt einen neuen Schlüssel und wird beim nächsten Lauf neu installiert (#89). Mutationstests der geänderten Zeilen laufen nächtlich im Job `mutants-diff` (#11).
 - **Lokal geprüft** werden die Workflows mit `actionlint` und ShellCheck (`make lint`, #64) und über
-  `test_quality_workflow_test.dart`. Ob alle Jobs auf den Runnern laufen, zeigen erst die Läufe nach dem Push.
+  `tools/qa/workflow.test.ts`. Ob alle Jobs auf den Runnern laufen, zeigen erst die Läufe nach dem Push.
 
 **Verbrauch an Minuten** (#13/AK10, Schätzung vom 20.11.2026, #74: nachgeführt am 25.11.2026 mit den 16 Läufen von
 `test-quality.yml` seit 21.11.2026, das sind rund 4 Tage und nicht eine volle Woche). Annahmen für den Monat: ungefähr
@@ -667,8 +664,9 @@ nicht bei jedem Push und nicht in `make test`:
 
 - Kern: `packages/audio-core/tests/bench_tests.cpp` wird immer gebaut (Formatierung, `-Werror`, clang-tidy), als ctest-Fall aber nur
   mit `-DWP_BENCH=ON` angemeldet (Label `bench`, `ctest -L bench`, Release-Build in `packages/audio-core/build-bench`).
-- Dart: `app/bench/library_bench_test.dart` (Tag `bench`, `app/dart_test.yaml`) liegt ausserhalb von `test/`;
-  der Testlauf ohne Pfad erreicht es nicht.
+- Bibliothek (Flutter-App, Geschichte): `app/bench/library_bench_test.dart` lief bis #189 in `make bench` und im Job
+  `bench`; seit #189 baut und testet weder `make` noch die CI die Flutter-App. Die Zeilen der Bibliothek unten sind
+  die letzten Messwerte dieser Fassung.
 - `make bench` schreibt die Messwerte (Zeilen `BENCH …`) nach `packages/audio-core/build-bench/bench.txt`; der Workflow stellt sie
   mit Rechner und Datum in die Zusammenfassung des Laufs. Eine überschrittene Grenze lässt den Lauf scheitern.
 
@@ -679,7 +677,7 @@ nicht bei jedem Push und nicht in `make test`:
 | `bench_reserve_fallback` (#75/AK1) | 6 min Stereo (WAV, im Test erzeugt); der zählende Allokator lässt die erste Anforderung ab 110 MiB einmal scheitern, also die Reservierung der Länge aus dem Dateikopf (121 MiB): Laden gelingt trotzdem mit allen Frames | – |
 | `bench_memory_limit` (#59/AK4) | Selbsttest der Speichergrenze: 128 MiB über der Grenze werfen `bad_alloc`, Laden meldet «kein Speicher», unter Linux scheitert auch `malloc` | – |
 | `bench_sequencer` (#188/AK8) | Sample-Sequenzer mit 300 BPM, drei Spuren (Gitarre mit Ab- und Aufschlägen je Achtel, gedämpft; Bass und Click je Schlag) und 32 Takten im Loop, 5 min in Blöcken zu 128 Frames (Block des AudioWorklets); dieselbe Last als WASM unter Node.js in `wp_core_web_test.mjs` (`sequencerUnderLoad`, in `make test-wasm`) | Mittelwert und 99. Perzentil je ≤ 50 % des Echtzeitbudgets, höchstens 0,01 % der Blöcke länger als ihre eigene Dauer (Unterlauf) |
-| `library_bench_test.dart` (#59/AK3) | 10'000 erfundene Titel in 500 Ordnern (je mit Einstellungen und Loop) in einem temporären Ordner mit leeren Titeldateien: Laden, Sortieren (alle drei Reihenfolgen, Ordner, ein Ordner), Speichern nach einer Änderung, Zusammenführen mit dem Stand eines zweiten Geräts (ein Fünftel bearbeitet, 500 gelöscht, 1000 neu, 50 Ordner umbenannt; `SharedState.merge` und `Library.mergeRemote` mit Schreiben) | Laden, Sortieren, Speichern je ≤ 1 s; Zusammenführen ≤ 2 s |
+| `library_bench_test.dart` (#59/AK3, bis #189) | 10'000 erfundene Titel in 500 Ordnern (je mit Einstellungen und Loop) in einem temporären Ordner mit leeren Titeldateien: Laden, Sortieren (alle drei Reihenfolgen, Ordner, ein Ordner), Speichern nach einer Änderung, Zusammenführen mit dem Stand eines zweiten Geräts (ein Fünftel bearbeitet, 500 gelöscht, 1000 neu, 50 Ordner umbenannt; `SharedState.merge` und `Library.mergeRemote` mit Schreiben) | Laden, Sortieren, Speichern je ≤ 1 s; Zusammenführen ≤ 2 s |
 
 **Speichergrenze je Testprozess** (#59/AK4):
 
@@ -693,12 +691,12 @@ nicht bei jedem Push und nicht in `make test`:
 - Kern, nach jedem Fall: Heap-Spitze ≤ Grenze, Spitze des Arbeitsspeichers (`getrusage`, `ru_maxrss`) ≤ Grenze +
   512 MiB. Der Zuschlag deckt Code, Stacks und vom Allokator behaltenen Speicher; auf macOS schwankte `ru_maxrss` beim
   gleichen Fall zwischen 1910 und 2771 MiB (Speicherkompression), die Heap-Spitze gar nicht.
-- Dart: Eine harte Grenze wie im Kern gibt es für die Test-VM nicht: `ulimit -v` greift auf macOS nicht, und die VM
+- Dart (bis #189): Eine harte Grenze wie im Kern gibt es für die Test-VM nicht: `ulimit -v` greift auf macOS nicht, und die VM
   reserviert Adressraum weit über ihrem tatsächlichen Bedarf, eine Adressraumgrenze träfe also nicht den Speicher.
   Der Test prüft deshalb nach jedem Schritt `ProcessInfo.maxRss` (macOS und Linux gleich) gegen 1 GiB und bricht beim
   ersten Überschreiten ab.
 
-**Messwerte** (Release-Build bzw. Test-VM im JIT-Modus; die App läuft AOT und ist schneller):
+**Messwerte** (Release-Build bzw. bis #189 Dart-Test-VM im JIT-Modus; die App lief AOT und war schneller):
 
 | Messung | 20.11.2026, MacBook Pro M1 Pro, 16 GB, macOS 26.7 | Grenze |
 |---|---|---|
@@ -731,14 +729,13 @@ wird `<=`, aus `+` wird `-`, ein Aufruf fällt weg), lässt die Tests laufen und
 zeigt nur, was ausgeführt wird. Vorbild ist VivaPlan (cargo-mutants, #38/#40/#43/#116 dort).
 
 **Ausführen.** `make mutants` mutiert alles, `make mutants-diff` nur die seit `BASE` (Vorgabe `origin/main`) geänderten
-Zeilen (Commits seit der Basis und Arbeitsbaum, wie `coverage-diff`). Beides ruft `app/tool/mutants_run.dart` auf
-(`MUTANTS_JOBS`, Vorgabe 4; `MUTANTS_ARGS`, z. B. `--part core`, `--part dart`, `--file engine` oder `--fresh`). Zwei Schalter verwenden den vorigen Lauf desselben Ordners (`results.json`) wieder:
+Zeilen (Commits seit der Basis und Arbeitsbaum, wie `coverage-diff`). Beides ruft `tools/qa/mutants-run.ts` auf
+(`MUTANTS_JOBS`, Vorgabe 4; `MUTANTS_ARGS`, z. B. `--part core`, `--file engine` oder `--fresh`; `--part dart` gibt es
+seit #189 nicht mehr). Zwei Schalter verwenden den vorigen Lauf desselben Ordners (`results.json`) wieder:
 
-- `--rerun` nach neuen Tests: Dart-Mutanten, die der vorige Lauf erkannt hat (getötet, Zeitüberschreitung, nicht
-  übersetzbar) oder ausgeschlossen hat, behalten ihr Ergebnis; nur die nicht erkannten und neue laufen. Ein Mutant
-  wird an Datei, Spalte, Mutator, Ersatz und Quellzeile erkannt, nicht an der Zeilennummer: Eine verschobene Zeile
-  behält ihr Ergebnis, eine geänderte gilt als neuer Mutant. Ein ausgeschlossener Mutant bekommt die aktuellen
-  Ausschlüsse neu. Für den Kern braucht es nichts: Mulls Zwischenspeicher behält erkannte Mutanten ohnehin.
+- `--rerun` nach neuen Tests: Mulls Zwischenspeicher behält erkannte Mutanten ohnehin; nur die nicht erkannten und
+  neue laufen erneut. Bis #189 behielten mit `--rerun` auch die Dart-Mutanten der Flutter-App ihr Ergebnis (erkannt an
+  Datei, Spalte, Mutator, Ersatz und Quellzeile).
 - `--exclusions-only` nach einer Änderung an `tools/mutants-exclude.txt`: kein Mutant läuft; die Ausschlüsse werden
   auf den vorigen Lauf neu angewandt und die Ergebnisse neu geschrieben.
 
@@ -757,7 +754,7 @@ VivaPlan als erkannt (Endlosschleife).
 | Teil | Werkzeug | Lizenz | Begründung |
 |---|---|---|---|
 | C++-Kern (`packages/audio-core/src`, `packages/audio-core/web`) | [Mull](https://github.com/mull-project/mull) 0.39.1: Compiler-Plugin `mull-ir-frontend-<LLVM>` und `mull-runner` | Apache-2.0 | nur als Werkzeug genutzt, nichts davon geht in die App; Apache-2.0 ist MIT-verträglich. Mutiert auf LLVM-IR-Ebene und schaltet die Mutanten zur Laufzeit um: ein Bau für alle Mutanten statt einem je Mutant. |
-| Dart-Logik (`app/lib`) | eigenes Werkzeug `app/tool/mutants.dart` | MIT (Projekt) | keine neue Abhängigkeit (ein Paket ist nicht freigegeben, Vorschlag im Issue); einfache Mutationen reichen für die Logik |
+| Dart-Logik (`app/lib`, bis #189) | eigenes Werkzeug `app/tool/mutants.dart` | MIT (Projekt) | keine neue Abhängigkeit (ein Paket ist nicht freigegeben, Vorschlag im Issue); einfache Mutationen reichen für die Logik |
 
 Installation von Mull (Entwicklerrechner, nicht Teil der App): das offizielle Paket der GitHub-Releases passend zur
 LLVM-Version von Homebrew (`clang --version` von `$(brew --prefix llvm)/bin`, Stand LLVM 23):
@@ -804,7 +801,7 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
 
 **Grenzen: Zeit, Speicher, Parallelität (AK3, AK4).**
 
-| | C++-Kern | Dart-Logik |
+| | C++-Kern | Dart-Logik (bis #189) |
 |---|---|---|
 | Zeitlimit je Mutant | max(10 × Dauer des unveränderten Programms, 20 s) (`--minimum-timeout`); Aufwärm- und Basislauf 300 s | max(3 × Dauer des unveränderten Testlaufs der Datei, 60 s); dieser Basislauf läuft in allen `MUTANTS_JOBS` Kopien gleichzeitig, unter derselben Last wie die Mutanten, der langsamste zählt (#138) |
 | Speicher je Testprozess | 1024 MiB (`WP_TEST_MEMORY_LIMIT_MB`, `--memory-mib`): Wächter-Thread in jedem Testprogramm (`packages/audio-core/tests/mutants/memory_guard.cpp`) prüft alle 2 ms den physischen Speicher (macOS `phys_footprint`, Linux `/proc/self/statm`) und beendet das Programm mit Code 86 (zählt als erkannt). Eine Adressraumgrenze (`RLIMIT_AS`) gibt es im Mutationsbau nicht: ASan reserviert Terabytes Adressraum für seinen Schattenspeicher | 4096 MiB für den Dart-Testläufer mit allen Kindprozessen (Compiler, Test-VM), von aussen alle 250 ms über `ps` gemessen; darüber wird der ganze Prozessbaum beendet (zählt als erkannt, Vermerk «memory limit») |
@@ -814,8 +811,9 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
 macOS setzt `RLIMIT_AS` nicht durch (#59), deshalb messen beide Teile selbst. Ein Selbsttest beweist die Grenzen:
 `packages/audio-core/tests/mutants/selftest.cpp` hat zwei Schleifen, deren Mutant `i += 1` → `i -= 1` endlos läuft, einmal mit
 wachsendem Vektor, einmal ohne Speicher; `make mutants` verlangt «erkannt» (Speicherwächter) und «Zeitüberschreitung»
-(5 s), sonst bricht es ab. Für Dart prüfen `app/tool/mutants_test.dart` (`#11/AK4`) Endlosschleife und wachsenden
-Speicher in einem Kindprozess.
+(5 s), sonst bricht es ab. Die Auswertung und das Log des Werkzeugs prüft `tools/qa/mutants.test.ts`; bis #189
+prüfte `app/tool/mutants_test.dart` (`#11/AK4`) für Dart Endlosschleife und wachsenden Speicher in einem
+Kindprozess.
 
 **Einzeln beurteilen, kein Score-Ziel (AK2).** Jeder nicht erkannte Mutant wird mit einem Test getötet oder mit
 Begründung in `tools/mutants-exclude.txt` ausgeschlossen. Erlaubt sind vier Arten: **gleichwertig** (das Ergebnis bleibt
@@ -854,7 +852,7 @@ Ein Ausschluss ist an Datei, Mutator und Quelltextzeile gebunden, nicht an Platt
 also auf beiden. Erkennt nur eine Plattform einen Mutanten, steht der Eintrag trotzdem in `tools/mutants-exclude.txt`;
 auf der anderen ist er ohne Treffer (ein voller Lauf meldet das nur als Hinweis).
 
-**Messung und Stand.** Gemessen am 20.11.2026 auf einem MacBook Pro M1 Pro (10 Kerne, 16 GB), macOS 26.7, Stand 871b6dc
+**Messung und Stand.** Die Zeilen zur Dart-Logik beschreiben die Flutter-App bis #189. Gemessen am 20.11.2026 auf einem MacBook Pro M1 Pro (10 Kerne, 16 GB), macOS 26.7, Stand 871b6dc
 mit den Änderungen von #11, `make mutants` mit 4 parallelen Mutanten:
 
 | Teil | Mutanten | erkannt | Zeitüberschreitung | nicht übersetzbar | ausgeschlossen | nicht erkannt (offen) | Laufzeit |
@@ -921,14 +919,15 @@ Block in FLAC oder ein abgeschnittener id3-Chunk in WAV verwirft alle Metadaten 
 
 `make report` erzeugt `local/test-quality/report/index.html` aus den vorhandenen Ergebnissen. Die Seite ist statisch
 (kein Skript, keine Schrift oder Grafik von aussen), funktioniert ohne Netzwerk und wird nicht eingecheckt (`/local/`
-in `.gitignore`). Das Werkzeug ist in Dart ohne Paket geschrieben (`app/tool/report/report.dart`, Aufruf
-`report_run.dart`), die Texte der Seite stehen in `app/tool/report/texts_de.json`. Es braucht wenige Sekunden.
+in `.gitignore`). Das Werkzeug ist seit #189 in TypeScript ohne Paket geschrieben (`tools/qa/report.ts`, Aufruf
+`node tools/qa/report-run.ts`), die Texte der Seite stehen in `tools/qa/report-texts.de.json`. Es braucht wenige
+Sekunden. Bis #189 war es in Dart (`app/tool/report/`).
 
 | Eingabe | Herkunft |
 |---|---|
 | JUnit des Kerns | `make test-core` und `make coverage-core`: `ctest --output-junit local/test-quality/junit/core.xml` |
-| Ergebnisse der App und der Werkzeuge | `make test-app`, `make test-tools`, `make coverage-app`: JSON des Dart-Testläufers unter `local/test-quality/` (siehe «Geschichte»); `make report` wandelt sie in `junit/app.xml` und `junit/tools.xml` um |
-| Abdeckung je Teil | `app/coverage/lcov.info`, `packages/audio-core/build-cov/lcov.info` (`make coverage-run`), Untergrenze `tools/coverage-min`, Teile wie `coverage_check` (#8); dazu die Abdeckung der geänderten Zeilen gegenüber `--base` (Vorgabe `DIFF_BASE`, sonst `origin/main`) |
+| JUnit der App und der Werkzeuge | `make test-ts` (Vitest: `junit/ts.xml`) und `make test-tools` (`node --test`: `junit/tools.xml`) |
+| Abdeckung | `packages/audio-core/build-cov/lcov.info` (`make coverage-run`), Untergrenze `tools/coverage-min` wie `tools/qa/coverage.ts` (#8); dazu die Abdeckung der geänderten Zeilen gegenüber `--base` (Vorgabe `DIFF_BASE`, sonst `origin/main`) |
 | Mutationen | `local/mutants/full/results.json` (`make mutants`) für den Status, `local/mutants/diff/results.json` (`make mutants-diff`) als Zusatz (#11) |
 | Issues und Kommentare | `gh issue list --state all --json …`, nur beim Erzeugen der Seite (nicht die App) |
 
@@ -936,24 +935,25 @@ Es gibt **keine Gesamtnote**. Jede Schicht hat ihren eigenen Status nach einer R
 
 | Schicht | erfüllt | Hinweis | nicht erfüllt | keine Daten |
 |---|---|---|---|---|
-| 1 Hygiene | kein fehlgeschlagener, kein flaky Test, kein Dart-Test über seiner Laufzeitgrenze ohne Begründung | flaky Tests oder zu langsame Dart-Tests ohne `// slow:` (#128) | ein Test schlägt fehl (auch eine Testdatei, die nicht lädt) | keine JUnit-Datei |
-| 2 Angemessenheit | C++-Kern und Dart-Logik ≥ Untergrenze, kein nicht erkannter Mutant | Untergrenze erreicht, aber nicht erkannte Mutanten, kein voller Mutationslauf oder ein Teil ohne Daten | ein Teil unter der Untergrenze oder eine Logikdatei, die kein Test lädt | keine Abdeckung |
+| 1 Hygiene | kein fehlgeschlagener, kein flaky Test | flaky Tests | ein Test schlägt fehl (auch eine Testdatei, die nicht lädt) | keine JUnit-Datei |
+| 2 Angemessenheit | C++-Kern ≥ Untergrenze, kein nicht erkannter Mutant | Untergrenze erreicht, aber nicht erkannte Mutanten oder kein voller Mutationslauf | Kern unter der Untergrenze | keine Abdeckung |
 | 3 Anforderungsbezug | jedes Kriterium mit Test, geprüft oder abgehakt | Kriterien ohne Test, ohne Prüfung und ohne Haken | – | `gh` nicht erreichbar |
 | 4 Ergebnis | jeder Fehler mit `found:*` nennt den Test, der ihn hätte fangen müssen, und den Regressionstest | eine Antwort fehlt | – | `gh` nicht erreichbar oder noch kein Fehler mit `found:*` |
 
 Fehlende oder unlesbare Daten erscheinen als «keine Daten», nie als Fehler; die übrige Seite bleibt vollständig.
 Flaky heisst: ein Test schlug fehl und bestand bei der Wiederholung im selben Lauf (JUnit `flakyFailure` oder
-`rerunFailure`; bei den Dart-Tests ein Test mit `retry:`, der erst einen Fehler meldet und dann besteht, oder derselbe
-Test zweimal mit Fehlschlag und danach Erfolg). `make test` und `ctest` wiederholen von sich aus nichts: Flaky Tests
-erscheinen nur, wenn ein Test eine Wiederholung erlaubt; sonst zählen sie als fehlgeschlagen. Die Dart-Oberfläche hat keine Untergrenze und
-wird nur gezeigt.
+`rerunFailure`). `make test` und `ctest` wiederholen von sich aus nichts: Flaky Tests erscheinen nur, wenn ein Test
+eine Wiederholung erlaubt; sonst zählen sie als fehlgeschlagen. Bis #189 zeigte die Seite auch die Dart-Logik und
+-Oberfläche der Flutter-App und ihre zu langsamen Tests (#128).
 
 **Zuordnung der Tests (Schicht 3):** Ein Test belegt ein Kriterium mit `#nn/AKn` im Testnamen oder in einem Kommentar
-(Dart, C++ unter `packages/audio-core/tests/`), führende Nullen zählen nicht (`#08/AK4` = `#8/AK4`). Steht ein Dart-Test in einer
-`group(...)`, deren Titel genau eine Issue-Nummer nennt, genügt `AKn` im eigenen Namen; ohne `AKn` erbt er das
-Kriterium der Gruppe (`group('#22/AK2 …')`). Nennt der Titel mehrere Nummern, zählt `AKn` im Testnamen nicht.
-`AKn` ist das n-te Kriterium der Häkchen-Liste des Issues. Gelesen werden `app/test/`, `app/integration_test/`,
-`app/bench/`, `app/tool/*_test.dart`, `app/packages/*/test/` und `packages/audio-core/tests/`.
+(TypeScript, Rust, C++ unter `packages/audio-core/tests/`), führende Nullen zählen nicht (`#08/AK4` = `#8/AK4`). Steht
+ein Test in einem `describe(...)` (bzw. `group(...)`), dessen Titel genau eine Issue-Nummer nennt, genügt `AKn` im
+eigenen Namen; ohne `AKn` erbt er das Kriterium der Gruppe (`describe('#22/AK2 …')`). Nennt der Titel mehrere Nummern,
+zählt `AKn` im Testnamen nicht. `AKn` ist das n-te Kriterium der Häkchen-Liste des Issues. Gelesen werden
+`packages/audio-core/tests/`, die Testdateien `*.test.ts`/`*.spec.ts` (auch `.js`, `.mjs`) unter `packages/`, `apps/`
+und `tools/` sowie `tests/*.rs`; nicht `app/` (Flutter-App, seit #189 ohne Testlauf), `third_party` und
+`node_modules`.
 
 **Arten je Kriterium**, in dieser Rangfolge: *mit Test* (gekennzeichneter Test), *geprüft* (Prüfung nach `CLAUDE.md`),
 *nur manuell* (abgehakt ohne Test und ohne Prüfung, etwa bei einer Abnahme durch den Anwender), *ohne*. Als Prüfung
@@ -965,14 +965,14 @@ geplant» geschlossene Issues zählen nicht.
 
 **Verlauf:** Die Kennzahlen (Tests, fehlgeschlagene und flaky Tests, Abdeckung je Teil, nicht erkannte Mutanten,
 Anteile der Kriterien mit Test und geprüft, durchgerutschte Fehler) liegen je Version (`version` in
-`app/pubspec.yaml`) in `local/test-quality/history/<Version>.json`. Die Seite vergleicht mit der zuletzt erzeugten
+`apps/woodshed/package.json`) in `local/test-quality/history/<Version>.json`. Die Seite vergleicht mit der zuletzt erzeugten
 anderen Version und zeigt die Richtung (▲ besser, ▼ schlechter). Ein neuer Lauf derselben Version überschreibt ihren
 Stand.
 
 **Aufrufe:** `make report REPORT_ARGS="--out build/report --no-gh --summary"` (anderer Zielordner, ohne GitHub, mit
-Kurzfassung in Markdown auf der Standardausgabe). Die Tests des Werkzeugs (`app/tool/report/report_test.dart`, Namen
+Kurzfassung in Markdown auf der Standardausgabe). Die Tests des Werkzeugs (`tools/qa/report.test.ts`, Namen
 `#12/AKn`, in `make test-tools`) prüfen die Regeln, die Zuordnung, die Prüfkommentare (erfundene Issues in
-`app/tool/report/testdata/issues.json`), den Verlauf und einen Lauf in einem gestellten Repository mit und ohne Daten.
+`tools/qa/testdata/report/issues.json`), den Verlauf und einen Lauf in einem gestellten Repository mit und ohne Daten.
 
 ## Hook nach dem Commit
 
@@ -984,21 +984,25 @@ TypeScript-Teil: `make lint-ts` und `make test-ts`, Rust, `tauri.conf.json` oder
 `make test-rust`, #169) und meldet nur Fehler oder geänderte Logik ohne Tests, dann mit Auftrag an
 den `test-agent`. Die volle Ausgabe liegt unter `$TMPDIR/woodshed-hook/`.
 
-Die Tests des Hooks (`app/tool/after_commit_hook_test.dart`, `make test-hook`) legen je Fall ein kleines Git-Repository
+Die Tests des Hooks (`tools/qa/after-commit-hook.test.ts`, `make test-hook`; bis #189 `app/tool/after_commit_hook_test.dart`) legen je Fall ein kleines Git-Repository
 an und ersetzen die Build-Werkzeuge (`cmake`, `ctest`, `make`, `xcodebuild` und das SDK der Vorgängerversion) durch Skripte, die ihre Argumente aufschreiben und auf
 Wunsch fehlschlagen. Geprüft werden Dart-Änderung, C++-Änderung, Logik ohne Test, Fehlschlag, Swift-Änderung, reine
 Dokumente, Format der Nachricht, andere Befehle, `test(auto)`-Commits sowie Änderungen am Hook selbst, unter `app/tool/` und unter `tools/git-hooks/` (#69), dazu TypeScript, Rust und Tauri-Konfiguration (#169/AK7).
 
 ## Geschichte
 
-Die App war bis 1.0 eine Flutter-App (`app/`). Bis zum Umschalten (M12) laufen ihre Tests weiter in `make test`
-(`flutter test`), `make lint` (`flutter analyze`), `make format-check` (`dart format`) und in `test-quality.yml`;
-`make test-ui` prüft ihre Oberfläche mit echtem Kern auf macOS (ohne Audiogerät `WP_AUDIO_BACKEND=null`),
-`make smoke-app` baut sie und führt ihren Rauchtest aus, `make pseudo-l10n` erzeugt die Pseudo-Sprache ihrer
-Oberflächentests, `make property` führt ihre Zufallstests aus (`PROPERTY_CASES`, `PROPERTY_SEED`), `make network-free`
-prüft ihren Netzwerkcode, `dart app/tool/slow_tests.dart` listet ihre Tests über der Laufzeitgrenze. Die Ergebnisse
-schreibt `flutter test --file-reporter json:local/test-quality/flutter/app.json` bzw. `tools.json`. In CI hat
-`FLUTTER_VERSION` dieselbe Version wie `pages.yml` (`dart format` hängt davon ab).
+Die App war bis 1.0 eine Flutter-App (`app/`). Seit #189 bauen, analysieren und testen weder `make test`, `make lint`,
+`make format-check` noch der `pre-push`-Hook oder `test-quality.yml` sie; `make test`, `lint` und `format-check`
+laufen ohne `flutter` und `dart` im PATH. Ihre Werkzeugprüfungen sind nach `tools/qa/` (TypeScript, `node --test`)
+portiert oder mit Begründung im Issue gestrichen. Flutter brauchen nur noch:
+
+- `make test-sync-cross` (Abgleich 1.0 ↔ 1.1, nicht in `make test`; im Job `ts` von `test-quality.yml`),
+- `make network-free` mit seinem Flutter-Teil (`app/test/network_free_test.dart`, Job `network-free`) bis #182,
+- `pages.yml` für die Web-App älterer Tags der Flutter-App.
+
+In CI hat `FLUTTER_VERSION` dieselbe Version wie `pages.yml`. Bis #189 liefen ausserdem `make test-ui` (Oberfläche mit
+echtem Kern), `make smoke-app`, `make pseudo-l10n`, `make property` (`PROPERTY_CASES`, `PROPERTY_SEED`) und
+`dart app/tool/slow_tests.dart`; die Tabellen und Abschnitte unten beschreiben diesen Stand.
 
 ### Schichten der Flutter-App
 

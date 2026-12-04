@@ -1,10 +1,12 @@
-# Test and hygiene targets for the Flutter app (app/) and the C++ audio core (packages/audio-core/), #7.
-# Strategy and test matrix: docs/TESTS.md. Developer tools: Flutter, CMake, Homebrew llvm
+# Test and hygiene targets for the app (apps/woodshed/, packages/) and the C++ audio core (packages/audio-core/), #7.
+# Strategy and test matrix: docs/TESTS.md. Developer tools: Node.js and pnpm, Rust, CMake, Homebrew llvm
 # (clang-format, clang-tidy), actionlint. packages/audio-core/third_party/ is never formatted, linted or read.
-.PHONY: help lame test test-core test-wasm reference-native test-wasm-compare test-app test-hook test-tools test-k0 format format-check lint lint-dart \
-        lint-core lint-workflows coverage coverage-run coverage-core coverage-app coverage-diff mutants \
-        mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build property \
-        test-ui test-web test-web-start smoke-app pseudo-l10n bench clean-tmp test-changelog package \
+# #189: the Flutter app (app/) is no longer built, analysed or tested here; only make test-sync-cross and the Flutter
+# part of make network-free (until #182) still need Flutter.
+.PHONY: help lame test test-core test-wasm reference-native test-wasm-compare test-hook test-tools test-k0 format format-check lint \
+        lint-core lint-workflows coverage coverage-run coverage-core coverage-diff mutants \
+        mutants-diff fuzz fuzz-wasm fuzz-wasm-build fuzz-wasm-findings report sanitize sanitize-thread test-core-debug network-free fuzz fuzz-build \
+        bench clean-tmp test-changelog package \
         ts-deps test-ts lint-ts lint-rust format-check-ts test-rust test-keychain mutants-ts test-e2e test-sync-cross
 
 SHELL := /bin/bash
@@ -20,22 +22,18 @@ ACTIONLINT   ?= actionlint
 LLVM_COV      ?= $(shell xcrun --find llvm-cov 2>/dev/null || command -v llvm-cov 2>/dev/null || echo $(LLVM_BIN)/llvm-cov)
 LLVM_PROFDATA ?= $(shell xcrun --find llvm-profdata 2>/dev/null || command -v llvm-profdata 2>/dev/null || echo $(LLVM_BIN)/llvm-profdata)
 BASE ?= origin/main
-# Test results for the overview page (#12): JUnit from ctest, the JSON reporter of flutter test
-# (converted to JUnit by make report). Not checked in (local/).
+# Test results for the overview page (#12): JUnit from ctest, Vitest and node --test. Not checked in (local/).
 QA_DIR   = $(CURDIR)/local/test-quality
 JUNIT    = --output-junit "$(QA_DIR)/junit/core.xml"
-FLUTTER_JSON = "--file-reporter=json:$(QA_DIR)/flutter/$(1).json"
-QA_DIRS  = mkdir -p "$(QA_DIR)/junit" "$(QA_DIR)/flutter"
+QA_DIRS  = mkdir -p "$(QA_DIR)/junit"
 
 # Our own sources from git, tracked and new (not ignored); none has a space in its path.
-# Generated l10n files are excluded.
 LS_FILES   = git ls-files --cached --others --exclude-standard
-DART_FILES = $(LS_FILES) -- 'app/*.dart' 'tools/k0/*.dart' | grep -v '^app/lib/l10n/app_localizations'
 CPP_FILES  = $(LS_FILES) -- packages/audio-core | grep -v '^packages/audio-core/third_party/' | grep -E '\.(c|cc|cpp|h|hpp|mm)$$'
 
 help:
-	@echo "make test           core (ctest), app (flutter test) and the hook tests"
-	@echo "make test-k0        K0 (#52): protocol of test page web/k0 and test program tools/k0"
+	@echo "make test           core (ctest), TypeScript (Vitest), Rust (cargo test) and the tool tests"
+	@echo "make test-k0        K0 (#52): protocol of the test page web/k0 (Node.js)"
 	@echo "make test-changelog CHANGELOG.md and CHANGELOG.en.md: same versions, sections and issues (#139)"
 	@echo "make package       release packages of TAG (default: latest tag) of the Tauri app into local/release (#139, #178)"
 	@echo "make clean-tmp      remove what aborted test runs left in the temp directory (unchanged for 60 min)"
@@ -47,20 +45,14 @@ help:
 	@echo "make fuzz           libFuzzer with ASan/UBSan, FUZZ_SECONDS per target (default 60)"
 	@echo "make fuzz-wasm      fuzz regressions and corpus (also make fuzz's new files) against the WASM core"
 	@echo "make fuzz-wasm-findings the findings of make fuzz against the WASM core, one result per input"
-	@echo "make property      Dart random tests, PROPERTY_CASES cases, PROPERTY_SEED (printed on failure)"
-	@echo "make format         dart format and clang-format"
+	@echo "make format         Prettier, cargo fmt and clang-format"
 	@echo "make format-check   fails if a file is not formatted"
-	@echo "make lint           flutter analyze (strict), C++ warnings as errors, clang-tidy, actionlint"
+	@echo "make lint           ESLint, svelte-check, Clippy, C++ warnings as errors, clang-tidy, actionlint"
 	@echo "make coverage       all tests with line coverage, checked per part against tools/coverage-min"
 	@echo "make coverage-diff  coverage of the lines changed since BASE (default origin/main), a hint"
 	@echo "make network-free   no network code outside the provider modules, blocked packages, core, CSP"
-	@echo "make test-ui        UI tests with the real core on macOS (integration_test)"
-	@echo "make test-web       web tests in Chrome: OPFS and the WASM core (needs Emscripten)"
-	@echo "make test-web-start the built web app starts without failed requests or console errors"
-	@echo "make smoke-app      builds the macOS app (release) and runs its smoke test"
-	@echo "make pseudo-l10n    regenerates the pseudo language of the UI tests after an ARB change"
-	@echo "make bench          performance and load tests of core and library (nightly, not in make test)"
-	@echo "make mutants        mutation tests of core (Mull) and Dart logic, results in local/mutants/full/"
+	@echo "make bench          performance and load tests of the core (nightly, not in make test)"
+	@echo "make mutants        mutation tests of the core (Mull), results in local/mutants/full/"
 	@echo "make mutants-diff   mutation tests of the lines changed since BASE (default origin/main)"
 	@echo "make test-ts        TypeScript tests (Vitest) of the migration to Tauri (#169)"
 	@echo "make lint-ts        ESLint with the architecture rules, type checks, R-A2/R-A3/R-A5 (#169)"
@@ -69,25 +61,26 @@ help:
 	@echo "make test-keychain  keychain of macOS with a test service (#172/AK3)"
 	@echo "make mutants-ts     mutation tests of the TypeScript logic (Stryker, #169)"
 	@echo "make test-e2e       Playwright against the browser build of the Svelte app (#175/AK4)"
-	@echo "make test-sync-cross cross test of the sync: Flutter app and new app on one in-memory cloud (#177/AK2)"
+	@echo "make test-sync-cross cross test of the sync: Flutter app and new app on one in-memory cloud (#177/AK2, needs Flutter)"
 	@echo "make report         overview page of the test quality: local/test-quality/report/index.html"
 
 # ---- Tests ----
 # #169: the TypeScript and Rust parts are part of test, lint and format-check; CI runs them in its own job «ts»
 # and leaves them out elsewhere (empty LINT_TS, FORMAT_CHECK_TS in the environment).
-TEST_TS         ?= test-ts test-rust test-sync-cross
+# #189/AK5: test-sync-cross needs Flutter and is not part of make test.
+TEST_TS         ?= test-ts test-rust
 LINT_TS         ?= lint-ts lint-rust
 FORMAT_CHECK_TS ?= format-check-ts
 
-test: clean-tmp test-changelog test-core test-app test-tools test-k0
+test: clean-tmp test-changelog test-core test-tools test-k0
 test: $(TEST_TS)
 
 # #139/AK6: the release notes in both languages (tools/changelog.py, Python standard library only)
 test-changelog:
 	python3 tools/changelog.py check
 
-# #139: the packages of the release workflow, from the apps built before (flutter build macos --release,
-# flutter build web --release with --dart-define=WP_GIT_TAG=$(TAG)); see docs/ENTWICKLUNG.md «Release».
+# #139, #178: the packages of the release workflow from the Tauri app (tools/build_tauri.sh); see
+# docs/ENTWICKLUNG.md «Release».
 TAG ?= $(shell git describe --tags --abbrev=0 --match 'v*' 2>/dev/null)
 package:
 	WP_GIT_TAG=$(TAG) tools/build_tauri.sh macos >/dev/null
@@ -130,20 +123,16 @@ test-wasm-compare:
 	$(PIPEFAIL) cmake --build packages/audio-core/build-wasm -j 8 2>&1 | tail -20
 	ctest --test-dir packages/audio-core/build-wasm --output-on-failure
 
-test-app:
-	@$(QA_DIRS)
-	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,app)
-
 # Tests of the tools in staged git repositories with fake tools: the hook after a commit (#7/AK7),
-# coverage check and diff, pre-push hook (#8/AK6)
-TOOL_TESTS = tool/network_free_test.dart tool/mutants_test.dart tool/report/report_test.dart \
-             tool/web_start_check_test.dart tool/slow_tests_test.dart tool/release_test.dart
-# #189: the tool tests in TypeScript (Node.js test runner, no package): tools/qa/*.test.ts
+# coverage check and diff, pre-push hook (#8/AK6), mutation tests, overview page, release, and the checks of the
+# repository's files and workflows. #189: in TypeScript (Node.js test runner, no package): tools/qa/*.test.ts,
+# with dots on the terminal and JUnit for the overview page (#12).
 TOOL_TESTS_TS = 'tools/qa/**/*.test.ts'
+TOOL_TESTS_REPORTERS = --test-reporter=dot --test-reporter-destination=stdout \
+                       --test-reporter=junit --test-reporter-destination="$(QA_DIR)/junit/tools.xml"
 test-tools:
 	@$(QA_DIRS)
-	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
-	node --test --test-reporter=dot $(TOOL_TESTS_TS)
+	node --test $(TOOL_TESTS_REPORTERS) $(TOOL_TESTS_TS)
 	@$(MAKE) -s dev-agents-config
 	python3 -m unittest -q tools/test_migration_parity.py
 	python3 -m unittest -q tools/test_architecture_check.py
@@ -162,9 +151,11 @@ ts-deps:
 
 # Vitest over all projects of the workspace (vitest.config.ts).
 test-ts: ts-deps
-	pnpm exec vitest run --silent
+	@$(QA_DIRS)
+	pnpm exec vitest run --silent --reporter=default --reporter=junit --outputFile.junit="$(QA_DIR)/junit/ts.xml"
 
 # #177/AK2: the Flutter app and the new app take turns on the same in-memory cloud and end with the same library.
+# Needs Flutter, so not part of make test (#189/AK5); CI runs it in the job «ts».
 test-sync-cross: ts-deps
 	tools/sync_cross_test.sh
 
@@ -204,32 +195,24 @@ test-e2e: ts-deps
 mutants-ts: ts-deps
 	pnpm exec stryker run
 
-# #52/K0: feasibility test of the direct connection; test page web/k0 (Node.js) and native test program
-# tools/k0 speak the same protocol (tools/k0/test/vectors.json).
+# #52/K0: feasibility test of the direct connection; the test page web/k0 (Node.js) against the protocol vectors
+# (tools/k0/test/vectors.json). The Flutter test program tools/k0 is no longer tested (#189).
 test-k0:
 	$(PIPEFAIL) node tools/k0/test/web_k0_test.mjs | { grep -v '^ok ' || true; }
-	cd tools/k0 && flutter test --reporter failures-only
 
 # ---- Formatting (#7/AK2) ----
 format: ts-deps
-	$(DART_FILES) | xargs dart format -o write
 	$(CPP_FILES) | xargs "$(CLANG_FORMAT)" -i
 	pnpm exec prettier --write --log-level warn .
 	cargo fmt --all
 
 format-check: $(FORMAT_CHECK_TS)
 format-check:
-	$(DART_FILES) | xargs dart format -o none --set-exit-if-changed
 	$(CPP_FILES) | xargs "$(CLANG_FORMAT)" --dry-run --Werror
 
 # ---- Warnings are errors (#7/AK3) ----
-lint: lint-dart lint-core lint-workflows
+lint: lint-core lint-workflows
 lint: $(LINT_TS)
-
-lint-dart:
-	cd app && flutter analyze --no-pub
-	cd app/packages/wp_core && flutter analyze --no-pub
-	cd tools/k0 && flutter analyze
 
 # The build uses -Wall -Wextra -Werror for our own targets (packages/audio-core/CMakeLists.txt) and writes
 # compile_commands.json for clang-tidy (packages/audio-core/.clang-tidy).
@@ -249,8 +232,11 @@ lint-workflows:
 coverage: coverage-run
 	node tools/qa/coverage-check.ts
 
-# All tests with coverage data: app/coverage/lcov.info and packages/audio-core/build-cov/lcov.info.
-coverage-run: coverage-core coverage-app
+# Every test: the core with coverage data (packages/audio-core/build-cov/lcov.info), TypeScript and Rust ($(TEST_TS))
+# and the tool tests; the pre-push hook runs this (#8). #189: the Dart tests and coverage of the Flutter app are gone.
+coverage-run: coverage-core $(TEST_TS)
+	@$(QA_DIRS)
+	node --test $(TOOL_TESTS_REPORTERS) $(TOOL_TESTS_TS)
 
 # Instrumented core build in packages/audio-core/build-cov (Release, like the normal tests). Every test program
 # and the shared library (C API) count; only our own sources end up in the report.
@@ -265,12 +251,6 @@ coverage-core:
 	objs=$$(find $(COV_DIR) -maxdepth 1 -type f \( -name '*_tests' -o -name 'libwp_core.*' \) | sort | sed 's/^/-object=/'); \
 	  "$(LLVM_COV)" export -format=lcov -instr-profile=$(COV_DIR)/wp.profdata $$objs \
 	  -ignore-filename-regex='/(third_party|tests)/' > $(COV_DIR)/lcov.info 2>$(COV_DIR)/llvm-cov.log
-
-coverage-app:
-	@$(QA_DIRS)
-	cd app && flutter test --coverage --reporter failures-only $(call FLUTTER_JSON,app)
-	cd app && flutter test --reporter failures-only $(call FLUTTER_JSON,tools) $(TOOL_TESTS)
-	node --test --test-reporter=dot $(TOOL_TESTS_TS)
 
 # #8/AK3: a hint, not a gate
 coverage-diff: coverage-run
@@ -388,68 +368,20 @@ fuzz-wasm-findings: fuzz-wasm-build
 	if [ ! -s "$(FUZZ_FINDINGS_REPORT)" ]; then \
 	  echo "no inputs in $(FUZZ_DIR)/artifacts/" | tee "$(FUZZ_FINDINGS_REPORT)"; fi
 
-# ---- Random tests (#10), docs/TESTS.md ----
-# The Dart random tests (app/test/property/) also run in make test with 100 cases and the fixed seed.
-# Here with more cases or another seed; a failure names the case seed to check in as a regression
-# (app/test/property/regressions.json).
-PROPERTY_CASES ?= 100
-PROPERTY_SEED  ?= 20261119
-property:
-	cd app && WP_PROPERTY_CASES=$(PROPERTY_CASES) WP_PROPERTY_SEED=$(PROPERTY_SEED) \
-	  flutter test --reporter failures-only test/property/
-
 # ---- Network freedom (#58), docs/TESTS.md ----
 # The check (app/tool/network_free.dart, needs the app's packages) with its own tests, and the #37 test
 # that the app without an account creates no HttpClient. Network code belongs in app/lib/sync/providers/.
+# #189/AK6: the one place besides make test-sync-cross that still needs Flutter, until #182.
 network-free:
 	cd app && flutter pub get >/dev/null
 	dart app/tool/network_free.dart
 	cd app && flutter test --reporter failures-only tool/network_free_test.dart test/sync_app_test.dart
 
-# ---- UI tests, web tests and the app smoke test (#13), docs/TESTS.md ----
-# UI tests with the real core: start, import, play/pause, loop, tempo, shortcuts, pseudo language.
-# Without an audio device: make test-ui WP_AUDIO_BACKEND=null (the core's null device).
-test-ui: clean-tmp
-	cd app && $(if $(WP_AUDIO_BACKEND),WP_AUDIO_BACKEND=$(WP_AUDIO_BACKEND) )flutter test integration_test -d macos
-
-# Web code in a real browser (#13/AK4): the WASM core next to the test page (test/web/wp_core/, not
-# checked in), Chrome with autoplay allowed (the AudioContext needs no click then).
-# #112: a run that hangs (e.g. Chrome never loads the test page) stops after WEB_TEST_LIMIT seconds with
-# a message instead of blocking the CI job until its timeout. perl, because macOS has no `timeout`.
-WEB_TEST_LIMIT ?= 300
-test-web:
-	app/tool/build_web_core.sh
-	mkdir -p app/test/web/wp_core && cp app/web/wp_core/* app/test/web/wp_core/
-	mkdir -p app/test/web/audio && cp packages/audio-core/tests/audio/clicks3.m4a app/test/web/audio/
-	cd app && CHROME_EXECUTABLE="$(CURDIR)/tools/chrome_autoplay.sh" \
-	  perl -e '$$SIG{ALRM} = sub { kill "KILL", -$$$$; }; setpgrp; alarm shift; system @ARGV; exit($$? >> 8 || ($$? ? 1 : 0))' \
-	  $(WEB_TEST_LIMIT) flutter test --platform chrome --reporter failures-only test/web/ \
-	  || { s=$$?; [ $$s -eq 137 ] && echo "test-web: Chrome tests did not finish within $(WEB_TEST_LIMIT) s (#112)" >&2; exit $$s; }
-	$(MAKE) --no-print-directory test-web-start
-
-# #72/AK3: the built web app starts in headless Chrome without failed requests, foreign hosts or
-# console errors (app/tool/web_start_check.dart). #82: a second start with CJK and emoji titles in the
-# library, whose fallback fonts are answered without a request. Needs the WASM core in app/web/wp_core/.
-# The only web build of the CI job web (#83), so it stays a release build.
-test-web-start:
-	cd app && $(PIPEFAIL) flutter build web --release --no-wasm-dry-run 2>&1 | tail -1
-	cd app && dart run tool/stamp_sw.dart build/web
-	cd app && dart tool/web_start_check.dart build/web
-
-# #13/AK5: smoke test of the built app (release): start, play a generated file, exit code 0.
-smoke-app:
-	cd app && $(PIPEFAIL) flutter build macos --release 2>&1 | tail -2
-	tools/smoke_app.sh
-
-# #13/AK7: the pseudo language follows the English texts (checked by test/pseudo_l10n_test.dart).
-pseudo-l10n:
-	cd app && flutter gen-l10n && dart run tool/pseudo_l10n.dart
-
 # ---- Performance and load tests (#59), docs/TESTS.md ----
 # Nightly in the workflow, not in make test: the core registers its cases only with -DWP_BENCH=ON
-# (label «bench»: time stretch per buffer, 60-minute file, memory limit, reservation fallback), the
-# Dart cases live in app/bench/ (tag «bench»), outside test/. Release build. The measured values (lines «BENCH …») go to
-# $(BENCH_LOG) as well; a limit exceeded fails.
+# (label «bench»: time stretch per buffer, 60-minute file, memory limit, reservation fallback). Release build. The
+# measured values (lines «BENCH …») go to $(BENCH_LOG) as well; a limit exceeded fails. #189: the Dart cases of the
+# Flutter app (app/bench/) no longer run.
 BENCH_LOG ?= packages/audio-core/build-bench/bench.txt
 bench:
 	cmake -S packages/audio-core -B packages/audio-core/build-bench -DCMAKE_BUILD_TYPE=Release -DWP_BENCH=ON >/dev/null
@@ -457,26 +389,22 @@ bench:
 	$(PIPEFAIL) ctest --test-dir packages/audio-core/build-bench -L bench -V 2>&1 \
 	  | grep -E 'BENCH|FAILED|memory limit|load under|tests passed|tests failed|\*\*\*' \
 	  | sed -E 's/^[0-9]+: //' | tee $(BENCH_LOG)
-	$(PIPEFAIL) cd app && flutter test --tags bench --reporter expanded bench/ 2>&1 \
-	  | grep -E 'BENCH|Expected|Actual|Reason|All tests passed|Some tests failed' \
-	  | tee -a ../$(BENCH_LOG)
 
 # ---- Mutation tests (#11), docs/TESTS.md ----
 # C++ core with Mull (packages/audio-core/build-mutants, Homebrew llvm; MULL_DIR, default ~/.local/opt/mull, or
-# MULL_RUNNER and MULL_PLUGIN), Dart logic of app/lib with an own mutator (app/tool/mutants.dart).
-# MUTANTS_JOBS mutants run at the same time (default 4); each core test process ends above 1024 MiB,
-# each Dart test run (flutter and its children) above 4096 MiB; time limit per mutant: core
-# max(10 x baseline, 20 s), Dart max(3 x baseline, 60 s). Results (summary.txt, missed.txt,
+# MULL_RUNNER and MULL_PLUGIN), driven by tools/qa/mutants-run.ts (Node.js, #189; the Dart logic of the frozen
+# Flutter app is no longer mutated). MUTANTS_JOBS mutants run at the same time (default 4); each core test process
+# ends above 1024 MiB; time limit per mutant max(10 x baseline, 20 s). Results (summary.txt, missed.txt,
 # results.json) in local/mutants/full/ and local/mutants/diff/, not checked in. Exit code 3 if a
 # mutant is not detected and not excluded with a reason (tools/mutants-exclude.txt).
-# MUTANTS_ARGS e.g. "--part core", "--file engine", "--fresh" (forget the Mull cache).
+# MUTANTS_ARGS e.g. "--file engine", "--fresh" (forget the Mull cache), "--rerun", "--exclusions-only".
 MUTANTS_JOBS ?= 4
 MUTANTS_ARGS ?=
 mutants: clean-tmp
-	dart app/tool/mutants_run.dart --jobs $(MUTANTS_JOBS) $(MUTANTS_ARGS)
+	node tools/qa/mutants-run.ts --jobs $(MUTANTS_JOBS) $(MUTANTS_ARGS)
 
 mutants-diff: clean-tmp
-	dart app/tool/mutants_run.dart --base $(BASE) --jobs $(MUTANTS_JOBS) $(MUTANTS_ARGS)
+	node tools/qa/mutants-run.ts --base $(BASE) --jobs $(MUTANTS_JOBS) $(MUTANTS_ARGS)
 
 # ---- Overview page of the test quality (#12), docs/TESTS.md ----
 # Reads what is there (JUnit of make test, coverage of make coverage-run, local/mutants/, issues via
@@ -484,7 +412,7 @@ mutants-diff: clean-tmp
 # shown as «keine Daten». REPORT_ARGS e.g. "--out build/report", "--no-gh", "--summary".
 REPORT_ARGS ?=
 report:
-	dart app/tool/report/report_run.dart $(REPORT_ARGS)
+	node tools/qa/report-run.ts $(REPORT_ARGS)
 
 # Plugin dev-agents (Marktplatz projekte): Konfiguration in .claude/dev-agents/ prüfen; fehlt das Plugin (CI), übersprungen
 DEV_AGENTS ?= $(HOME)/Documents/Papa/Projekte/Claude/marketplace/projekte/plugins/dev-agents

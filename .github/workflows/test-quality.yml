@@ -1,36 +1,33 @@
 # Test quality (#57, #10, #58, #13). Strategy, runs and estimates: docs/TESTS.md «GitHub-Workflow (#13)».
 # On every push to main (Linux runners only):
-# - checks: format, lint, tests and coverage (minimum from tools/coverage-min) of the core and the Dart
-#   code, with coverage, coverage-diff and the overview page in the run summary; when the push changes
+# - checks: format, lint, tests and coverage (minimum from tools/coverage-min) of the core and the tool
+#   tests, with coverage, coverage-diff and the overview page in the run summary; when the push changes
 #   code (packages/audio-core/, app/, tools/, Makefile, the workflows); actionlint on every workflow (#64); the overview page of #12 as an artifact.
-# - web: WASM core, web tests in Chrome (OPFS, WASM binding) and `flutter build web`; when the push
-#   changes web code (web files, *_web.dart, the core, the web build).
+# - ts: TypeScript and Rust of the app (format, lint, Vitest, cargo test, Playwright) and the cross test of the sync
+#   with the Flutter app (#177/AK2), the one job besides network-free that still installs Flutter (#189).
 # - sanitize: AddressSanitizer and UndefinedBehaviorSanitizer (make sanitize, #57); when packages/audio-core/ changes.
 # - contract: contract native <-> WASM (#77, #9/AK7): the native reference_tests write their samples,
 #   then the WASM core under Node.js compares (tolerance 1e-6, every C API function) and replays the
 #   fuzz regressions and start corpus (#67); when packages/audio-core/ changes.
-# - network-free: the network check (make network-free, #58); every push, whatever it changes.
+# - network-free: the network check (make network-free, #58); every push, whatever it changes. Its Flutter part
+#   stays until #182.
 # Nightly (02:17 UTC), only if main has a new commit since the last successful nightly run:
-# - macos: macOS build, UI tests (integration_test) on macOS and smoke test of the built app (#13).
-#   iPhone and iPad use the web app; there is no native iOS app (#117).
 # - sanitize-thread: ThreadSanitizer (#57). fuzz: libFuzzer on decoder and C API (#10), then every
 #   input of the night (regressions, start corpus, grown corpus) against the WASM core (#67).
-# - property: Dart random tests with many cases and a new seed (#10).
-# - bench: performance and load tests of core and library (make bench, #59), values in the run summary.
-# - mutants-diff: mutation tests (Mull for the core, own mutator for the Dart logic) of the lines changed
-#   since the last successful nightly run (#11); a not detected mutant fails the job.
-# - windows: core with MSVC and its tests, the Dart tests, `flutter build windows` and smoke tests of
-#   the built app and its command line (#60). linux: `flutter build linux` and the same smoke tests in
-#   xvfb (#60); core and Dart tests run on Linux in «checks». Both: smoke test of the recording with the
-#   core's artificial input (#162), smoke test of the Google sign-in with
-#   the token store of the system (#161).
+# - bench: performance and load tests of the core (make bench, #59), values in the run summary.
+# - mutants-diff: mutation tests (Mull) of the core lines changed since the last successful nightly run (#11); a
+#   not detected mutant fails the job.
+# - core-windows: the core with MSVC and its tests (#60/AK2, AK4).
+# - tauri: the Tauri app on macOS, Windows and Linux: build, start, smoke tests (recording with the core's
+#   artificial input #162, Google sign-in with the token store of the system #161, dropping files #163) and the
+#   packages like the release (#169, #179). iPhone and iPad use the web app; there is no native iOS app (#117).
+# #189: the jobs of the Flutter app (macos, windows, linux, web, property) are gone.
 # By hand (workflow_dispatch): the push jobs; with nightly=true also every nightly job, gate or not;
-# with desktop=true only the jobs windows and linux (#60).
+# with desktop=true only the jobs core-windows and tauri (#60).
 # Nightly runs have their own concurrency group: a push never cancels them (#13/AK8).
 # The checks for changed paths live in the job «changes».
 # #125: a job that provides a resource sets its WP_<RESOURCE>_REQUIRED to 1, so a test that needs it
-# fails instead of being skipped (checks: Python, actionlint; macos: core library, audio device on the
-# null device; bench: optimized build). docs/TESTS.md «Pflicht-Variablen (#125)».
+# fails instead of being skipped (checks: Python, actionlint, LAME; bench: optimized build). docs/TESTS.md «Pflicht-Variablen (#125)».
 name: Test quality
 
 on:
@@ -41,11 +38,11 @@ on:
   workflow_dispatch:
     inputs:
       nightly:
-        description: 'Also run every nightly job (macOS, Windows, Linux, UI tests, app smoke tests, TSan, fuzzing, random tests, mutation tests)'
+        description: 'Also run every nightly job (Tauri app on macOS, Windows, Linux, core with MSVC, TSan, fuzzing, bench, mutation tests)'
         type: boolean
         default: false
       desktop:
-        description: 'Only the Windows and Linux jobs (#60): builds, tests and smoke tests'
+        description: 'Only the desktop jobs (#60): the Tauri app on every system and the core with MSVC'
         type: boolean
         default: false
 
@@ -61,7 +58,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
-  FLUTTER_VERSION: 3.50.0  # same as pages.yml and the developers' machines (dart format depends on it)
+  FLUTTER_VERSION: 3.50.0  # only network-free (until #182) and the cross test of the sync in ts (#189), same as pages.yml
   LLVM_TOOLS_VERSION: '23.*'  # clang-format and clang-tidy as on the developers' machines (Homebrew llvm)
   ACTIONLINT_VERSION: 1.7.12  # as on the developers' machines (Homebrew actionlint), docs/TESTS.md
   ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  # linux_amd64 archive
@@ -74,7 +71,6 @@ jobs:
     outputs:
       core: ${{ steps.diff.outputs.core }}
       code: ${{ steps.diff.outputs.code }}
-      web: ${{ steps.diff.outputs.web }}
       ts: ${{ steps.diff.outputs.ts }}
     steps:
       - uses: actions/checkout@v7
@@ -88,7 +84,7 @@ jobs:
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
              || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             # new branch or unknown base: run everything
-            printf 'core=true\ncode=true\nweb=true\nts=true\n' >> "$GITHUB_OUTPUT"
+            printf 'core=true\ncode=true\nts=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
@@ -96,7 +92,6 @@ jobs:
           {
             echo "core=$(has '^(packages/audio-core/|Makefile$|packages/audio-web/wasm/|packages/test-kit/contract/|\.github/workflows/test-quality\.yml$)')"
             echo "code=$(has '^(packages/audio-core/|app/|tools/|Makefile$|\.github/workflows/|CHANGELOG(\.en)?\.md$)')"
-            echo "web=$(has '^(app/web/|app/lib/.*_web\.dart$|app/test/web/|app/tool/build_web_core\.sh$|app/pubspec\.(yaml|lock)$|packages/audio-core/(src|include|web)/|packages/audio-web/wasm/|tools/chrome_autoplay\.sh$|Makefile$|\.github/workflows/test-quality\.yml$)')"
             # #169: TypeScript and Rust of the migration to Tauri
             echo "ts=$(has '^(packages/|apps/woodshed/|package\.json$|pnpm-(lock|workspace)\.yaml$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\.toml$|tsconfig\.base\.json$|eslint\.config\.js$|vitest\.config\.ts$|stryker\.config\.json$|\.prettier|tools/(eslint/|architecture_check\.py$|licenses\.json$|sync_cross_test\.sh$)|app/lib/(sync|library)/|app/tool/sync_cross_test\.dart$|Makefile$|\.github/workflows/test-quality\.yml$)')"
           } >> "$GITHUB_OUTPUT"
@@ -118,12 +113,13 @@ jobs:
       CXX: clang++-18
       LLVM_COV: llvm-cov-18
       LLVM_PROFDATA: llvm-profdata-18
-      WP_PYTHON_REQUIRED: '1'  # #125: site build tests (about_test, web_hosting_test)
-      WP_ACTIONLINT_REQUIRED: '1'  # #125: installed below, test_quality_workflow_test #64/AK4
+      WP_PYTHON_REQUIRED: '1'  # #125: site build and release tests (tools/qa/site.test.ts, release.test.ts)
+      WP_ACTIONLINT_REQUIRED: '1'  # #125: installed below, tools/qa/workflow.test.ts #64/AK4
       WP_LAME_REQUIRED: '1'  # #125, #141: built below, packages/audio-core/tests/mp3_export_tests.cpp
-      # #169: TypeScript and Rust are checked in the job «ts»; make lint and make format-check leave them out here
+      # #169: TypeScript and Rust are checked in the job «ts»; make lint, format-check and coverage-run leave them out
       LINT_TS: ''
       FORMAT_CHECK_TS: ''
+      TEST_TS: ''
     steps:
       - uses: actions/checkout@v7
         with:
@@ -131,9 +127,6 @@ jobs:
       - uses: actions/setup-node@v7  # #189: the tool tests and coverage tools in tools/qa/ (TypeScript)
         with:
           node-version-file: .nvmrc
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
       - name: LLVM tools (clang-format, clang-tidy, llvm-cov)
         run: |
           # llvm-cov/llvm-profdata match the compiler (clang-18); run-clang-tidy-18 only drives the
@@ -161,10 +154,6 @@ jobs:
           echo "ACTIONLINT=$RUNNER_TEMP/actionlint/actionlint" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/actionlint/actionlint" --version | head -1
           shellcheck --version | sed -n 2p
-      - name: Packages
-        run: |
-          (cd app && flutter pub get >/dev/null)
-          (cd app/packages/wp_core && flutter pub get >/dev/null)
       - name: LAME for the MP3 export tests, from its source (#141/AK15)
         run: tools/build-lame.sh
       - name: make format-check (#7/AK2)
@@ -173,7 +162,7 @@ jobs:
         run: make test-changelog
       - name: make lint (#7/AK3, actionlint #64)
         run: make lint
-      - name: make coverage (tests of core and app with coverage, #8)
+      - name: make coverage (tests of the core with coverage and of the tools, #8)
         id: coverage
         run: |
           set -o pipefail
@@ -213,9 +202,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: |
-            app/coverage/lcov.info
-            packages/audio-core/build-cov/lcov.info
+          path: packages/audio-core/build-cov/lcov.info
           if-no-files-found: ignore
       - name: Run summary (#13/AK9)
         if: ${{ !cancelled() }}
@@ -240,40 +227,6 @@ jobs:
               echo "No overview page (make report failed)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-
-  web:
-    name: Web build and web tests in Chrome (#13/AK4)
-    needs: changes
-    if: >-
-      !cancelled() && ((github.event_name == 'workflow_dispatch' && !inputs.desktop)
-      || (github.event_name == 'push' && needs.changes.outputs.web == 'true'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: Emscripten from the cache (#89)
-        id: emsdk
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/emsdk
-          # a new EMSDK_VERSION gives a new key, so the next run installs it afresh
-          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
-      - name: Install Emscripten (fixed version, #79)
-        if: steps.emsdk.outputs.cache-hit != 'true'
-        run: |
-          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION" >/dev/null
-          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION" >/dev/null
-      # make test-web ends with make test-web-start, which builds the web app in release mode once
-      # and starts it in Chrome (#72); no build step of its own (#83)
-      - name: make test-web (WASM core, OPFS, binding in Chrome, release build and start)
-        run: |
-          . "$RUNNER_TEMP/emsdk/emsdk_env.sh" >/dev/null
-          cd app && flutter pub get >/dev/null && cd ..
-          make test-web
 
   sanitize:
     name: ASan and UBSan (core)
@@ -419,54 +372,6 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-  macos:
-    name: macOS build, UI tests, app smoke test (#13)
-    needs: nightly-gate
-    # nightly after the gate, and by hand with nightly=true (then the gate is skipped)
-    if: >-
-      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.nightly)
-      || (github.event_name == 'schedule' && needs.nightly-gate.outputs.run == 'true'))
-    runs-on: macos-latest
-    timeout-minutes: 75
-    env:
-      # GitHub's macOS runners have no audio device: the core plays to its silent null device at
-      # real-time pace (packages/audio-core/src/player.cpp). Locally the tests use
-      # the real device.
-      WP_AUDIO_BACKEND: 'null'
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: Packages
-        working-directory: app
-        run: flutter pub get >/dev/null
-      - name: LAME, the MP3 encoder the app carries (#141/AK15)
-        # universal library from its source with a fixed version and checksum; the app's build phase
-        # «Embed LAME» puts it into Contents/Frameworks
-        run: tools/build-lame.sh
-      - name: FFI tests against the core library (#125/AK4, #116/AK4, #28/AK6, #141)
-        # the push runs flutter test on Linux, where these tests are skipped; here they must run
-        env:
-          WP_MACOS_CORE_REQUIRED: '1'
-          WP_AUDIO_DEVICE_REQUIRED: '1'  # the null device above
-          WP_LAME_REQUIRED: '1'  # built above
-        run: |
-          cmake -S packages/audio-core -B packages/audio-core/build -DCMAKE_BUILD_TYPE=Release >/dev/null
-          cmake --build packages/audio-core/build -j 4 --target wp_core 2>&1 | tail -20
-          cd app && flutter test --reporter expanded test/wp_trim_ffi_test.dart test/wp_waveform_ffi_test.dart test/mp3_ffi_test.dart
-      - name: macOS build (debug)
-        working-directory: app
-        run: flutter build macos --debug
-      - name: UI tests (#13/AK1, AK2, AK7)
-        working-directory: app
-        run: flutter test integration_test -d macos --reporter expanded
-      - name: Smoke test of the built app (#13/AK5)
-        if: ${{ !cancelled() }}
-        run: |
-          (cd app && flutter build macos --release)
-          tools/smoke_app.sh
-
   sanitize-thread:
     name: TSan (core)
     needs: nightly-gate
@@ -551,23 +456,6 @@ jobs:
             packages/audio-core/build-wasm/fuzz_*_finding_*.log
           if-no-files-found: ignore
 
-  property:
-    name: Random tests (app, #10)
-    needs: nightly-gate
-    if: >-
-      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.nightly)
-      || (github.event_name == 'schedule' && needs.nightly-gate.outputs.run == 'true'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: Random tests with many cases and a new seed (#10/AK1, AK6)
-        # The seed is printed by every test; repeat a failure locally with the same WP_PROPERTY_SEED.
-        run: make property PROPERTY_CASES=3000 PROPERTY_SEED=${{ github.run_id }}
-
   bench:
     name: Performance and load tests (#59)
     needs: nightly-gate
@@ -582,12 +470,6 @@ jobs:
       WP_OPTIMIZED_BUILD_REQUIRED: '1'  # #125: make bench builds Release, the time limits must run
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: Packages
-        working-directory: app
-        run: flutter pub get >/dev/null
       - name: make bench (#59/AK1-AK4)
         run: make bench
       - name: Measured values with machine and date (#59/AK5)
@@ -623,12 +505,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-node@v7  # #189: tools/qa/mutants-run.ts
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: Packages
-        working-directory: app
-        run: flutter pub get >/dev/null
+          node-version-file: .nvmrc
       - name: Address space layout for the sanitizers (the mutation build uses ASan and UBSan)
         run: sudo sysctl -w vm.mmap_rnd_bits=28
       # without LAME the MP3 export tests skip the encoding and miss every mutant there (#141, #153)
@@ -688,8 +567,8 @@ jobs:
             local/mutants/diff/core/*.log
           if-no-files-found: ignore
 
-  windows:
-    name: Windows build, core and Dart tests, smoke tests (#60)
+  core-windows:
+    name: Core with MSVC and its tests (Windows, #60)
     needs: nightly-gate
     # nightly after the gate, by hand with nightly=true or desktop=true (then the gate is skipped)
     if: >-
@@ -697,7 +576,7 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && inputs.desktop)
       || (github.event_name == 'schedule' && needs.nightly-gate.outputs.run == 'true'))
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     env:
       # GitHub's Windows runners have no audio device: the core plays to its silent null device
       WP_AUDIO_BACKEND: 'null'
@@ -708,11 +587,6 @@ jobs:
       - name: Line endings as in the repository (LF), like on Linux and macOS
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # the Git tag of the About dialog (git describe)
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
       - name: Core with MSVC and its tests (#60/AK2, AK4)
         run: |
           cmake -S packages/audio-core -B packages/audio-core/build -A x64 >/dev/null
@@ -722,89 +596,6 @@ jobs:
             exit 1
           fi
           ctest --test-dir packages/audio-core/build -C Release --output-on-failure
-      - name: Tests of the Dart logic (#60/AK2, AK4)
-        # also after a failed earlier step, so one run shows every failure (the job stays red)
-        if: ${{ !cancelled() }}
-        working-directory: app
-        env:
-          WP_WINDOWS_REQUIRED: '1'  # #60/AK4: the Windows paths must run here
-        run: |
-          flutter pub get >/dev/null
-          # «repo»: checks of the repository's files and scripts, they run on Linux (dart_test.yaml)
-          flutter test --reporter failures-only --exclude-tags repo
-      - name: flutter build windows (#60/AK1, AK2)
-        if: ${{ !cancelled() }}
-        working-directory: app
-        run: flutter build windows --release
-      - name: Smoke test of the built app (#60/AK3)
-        if: ${{ !cancelled() }}
-        run: tools/smoke_app.sh app/build/windows/x64/runner/Release/WoodshedPlayer.exe
-      - name: Smoke test of the command line (#60, #140)
-        if: ${{ !cancelled() }}
-        run: tools/smoke_cli.sh app/build/windows/x64/runner/Release/WoodshedPlayer.com
-      - name: Smoke test of the Google sign-in with the Credential Manager (#161/AK1, AK2, AK5)
-        # simulated Google on 127.0.0.1, the token in the Credential Manager, removed on sign-out
-        if: ${{ !cancelled() }}
-        run: tools/smoke_app.sh app/build/windows/x64/runner/Release/WoodshedPlayer.exe google
-      - name: Smoke test of the recording with the artificial input (#162/AK2-AK4, AK6)
-        # no microphone on the runner: the core's artificial input; one recording, «Armed» with three
-        # play phases, a refused microphone, each take FLAC with 24 bit
-        if: ${{ !cancelled() }}
-        run: tools/smoke_app.sh app/build/windows/x64/runner/Release/WoodshedPlayer.exe record
-      - name: Smoke test of dropping files from Explorer (#163/AK1, AK2)
-        # a drop like Explorer's (CF_HDROP) through the window's drop target, onto a playlist: drive
-        # letter, UNC path and umlauts arrive unchanged, other files stay out
-        if: ${{ !cancelled() }}
-        run: tools/smoke_app.sh app/build/windows/x64/runner/Release/WoodshedPlayer.exe drop
-
-  linux:
-    name: Linux build, smoke tests in xvfb (#60)
-    needs: nightly-gate
-    # nightly after the gate, by hand with nightly=true or desktop=true (then the gate is skipped)
-    if: >-
-      !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.nightly)
-      || (github.event_name == 'workflow_dispatch' && inputs.desktop)
-      || (github.event_name == 'schedule' && needs.nightly-gate.outputs.run == 'true'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      # no audio device on the runner: the core plays to its silent null device
-      WP_AUDIO_BACKEND: 'null'
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # the Git tag of the About dialog (git describe)
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: GTK, Ninja and xvfb
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build libgtk-3-dev xvfb >/dev/null
-      - name: libsecret and a Secret Service for the sign-in (#161)
-        run: sudo apt-get install -y -qq libsecret-1-0 gnome-keyring dbus-x11 >/dev/null
-      - name: flutter build linux (#60/AK1, AK2)
-        working-directory: app
-        run: |
-          flutter pub get >/dev/null
-          flutter build linux --release
-      - name: Smoke test of the built app in xvfb (#60/AK3)
-        run: xvfb-run -a tools/smoke_app.sh app/build/linux/x64/release/bundle/woodshed-player
-      - name: Smoke test of the command line in xvfb (#60, #140)
-        run: xvfb-run -a tools/smoke_cli.sh app/build/linux/x64/release/bundle/woodshed-player
-      - name: Smoke test of the Google sign-in with libsecret in xvfb (#161/AK1, AK2, AK5)
-        # own D-Bus session with an unlocked GNOME Keyring as Secret Service; simulated Google on 127.0.0.1
-        run: |
-          dbus-run-session -- sh -c '
-            printf smoke | gnome-keyring-daemon --unlock --components=secrets >/dev/null
-            xvfb-run -a tools/smoke_app.sh app/build/linux/x64/release/bundle/woodshed-player google'
-      - name: Smoke test of the recording with the artificial input in xvfb (#162/AK2-AK4, AK6)
-        # the core and its recording tests (recorder_desktop_tests) run on Linux in «checks»
-        run: xvfb-run -a tools/smoke_app.sh app/build/linux/x64/release/bundle/woodshed-player record
-      - name: Smoke test of dropping files from the file manager in xvfb (#163/AK1)
-        # a text/uri-list like a file manager's through the GTK drop handling, onto a playlist:
-        # escapes in the URI (space, «#», «%», umlauts) decoded, other files stay out
-        run: xvfb-run -a tools/smoke_app.sh app/build/linux/x64/release/bundle/woodshed-player drop
 
   tauri:
     name: Tauri app on ${{ matrix.os }}, build and start (#169)

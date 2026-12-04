@@ -1,4 +1,5 @@
-# Mutants excluded with a reason (#11/AK2), read by app/tool/mutants_run.dart (make mutants).
+# Mutants excluded with a reason (#11/AK2), read by tools/qa/mutants-run.ts (make mutants; before #189
+# app/tool/mutants_run.dart). The entries under app/lib belong to the frozen Flutter app and are no longer used.
 #
 # Every not detected mutant is either killed by a test or excluded here; there is no target score.
 # An entry is «<file> | <mutator> | <source line>», optionally «| <column>» when the line holds the

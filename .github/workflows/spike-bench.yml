@@ -1,6 +1,6 @@
-# #168 (docs/UMBAUPLAN-TAURI.md, M1): measurement of the Tauri spike (apps/spike), the same page in
-# Chrome with the WASM core and the Flutter app in its measuring mode (WP_SMOKE=bench) on Windows and
-# Linux. By hand only; the values go into docs/MIGRATION-MESSUNG.md. The runners have no audio device:
+# #168 (docs/UMBAUPLAN-TAURI.md, M1): measurement of the Tauri spike (apps/spike) and the same page in
+# Chrome with the WASM core on Windows and Linux. The Flutter app is no longer built here (#189); its values
+# from the measurement of #168 stay in docs/MIGRATION-MESSUNG.md. By hand only; the values go into docs/MIGRATION-MESSUNG.md. The runners have no audio device:
 # the native core plays to its null device (WP_AUDIO_BACKEND=null, real-time pace), Chrome to its own.
 # Throwaway with the spike: on No-Go or at M2 this workflow goes with apps/spike.
 name: Spike measurement
@@ -22,7 +22,6 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: 3.50.0  # same as test-quality.yml
   EMSDK_VERSION: 7.0.0
   WP_AUDIO_BACKEND: 'null'
 
@@ -40,9 +39,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -69,27 +65,19 @@ jobs:
       - name: Core library next to the spike (Windows has no rpath)
         if: runner.os == 'Windows'
         run: cp "$(find apps/spike/src-tauri/target/release/build -name wp_core.dll | head -1)" apps/spike/src-tauri/target/release/
-      - name: Build the Flutter app
-        working-directory: app
-        run: |
-          flutter pub get >/dev/null
-          if [ "$RUNNER_OS" = Windows ]; then flutter build windows --release; else flutter build linux --release; fi
       - name: Measure
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
             spike=apps/spike/src-tauri/target/release/wp-spike.exe
-            flutter=app/build/windows/x64/runner/Release/WoodshedPlayer.exe
             run=""; py=python
           else
             spike=apps/spike/src-tauri/target/release/wp-spike
-            flutter=app/build/linux/x64/release/bundle/woodshed-player
             run="xvfb-run -a"; py=python3
           fi
           s="${{ inputs.seconds }}"
           {
             $run $py tools/spike_bench.py tauri "$spike" "$s" || echo '{"app": "tauri", "error": true}'
             $py tools/spike_bench.py web apps/spike "$s" || echo '{"app": "web", "error": true}'
-            $run $py tools/spike_bench.py flutter "$flutter" "$s" || echo '{"app": "flutter", "error": true}'
           } | tee bench.jsonl
           { echo '```'; cat bench.jsonl; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
