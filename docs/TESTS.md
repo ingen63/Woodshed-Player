@@ -565,7 +565,11 @@ sie neu schreibt (#53).
 **Oberfläche der App** (#175, `make test-e2e`): Playwright gegen den Browser-Build der App (`apps/woodshed/e2e/`):
 Rauchtest (Start, Import einer erzeugten Datei, Play/Pause, Loop, Tempo), Tastenkürzel, Pseudo-Sprache ohne
 abgeschnittene Texte in drei Breiten, Sprache des Dokuments, Isolation (COOP/COEP) und Parität der Ansichten. Die
-gebaute Desktop-App prüft `tools/smoke_app.sh target/release/woodshed [Modus]` (Ende mit Code 0 und «smoke: ok»):
+gebaute Desktop-App prüft `tools/smoke_app.sh target/release/woodshed [Modus]` (Ende mit Code 0 und «smoke: ok»).
+Jeder Modus prüft zuerst, dass die Variablen von `@woodshed/ui-kit` unter der ausgelieferten CSP gelten (#195,
+`style-smoke.ts`: Tauri ergänzt `style-src` sonst um Nonce und Hash des `<style>` in `index.html`, und der Browser
+verwirft das eingefügte `<style>` aus `main.ts`; darum `dangerousDisableAssetCspModification: ["style-src"]`, geprüft
+in `style_src_keeps_unsafe_inline`). Die Modi:
 `1` spielt eine erzeugte Testdatei offline ab; unter Windows und Linux zusätzlich (#179, wie bei der Vorgängerversion)
 `google` (#161: Anmeldung bei einem nachgebildeten Google ohne Netz, die Weiterleitung über den echten Empfänger auf
 `127.0.0.1`, Token in der Anmeldeinformationsverwaltung bzw. im Secret Service, beim Abmelden entfernt und widerrufen),

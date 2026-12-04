@@ -27,6 +27,7 @@
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src ipc: http://ipc.localhost https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com",
+      "dangerousDisableAssetCspModification": ["style-src"],
       "assetProtocol": {
         "enable": false
       }

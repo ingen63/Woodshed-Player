@@ -146,6 +146,36 @@ mod tests {
         assert!(context.config().app.security.csp.is_some());
     }
 
+    /// #195/AK2: the page inserts its styles (the variables of @woodshed/ui-kit in main.ts, Svelte's style
+    /// attributes), which `'unsafe-inline'` allows only while `style-src` has no nonce and no hash. Tauri adds both to
+    /// `style-src` of the delivered CSP when it may modify the directive and the HTML has a `<style>` (index.html has
+    /// one); the browser then drops every inserted style. So the configuration Tauri builds the package from must
+    /// leave `style-src` alone.
+    #[test]
+    fn style_src_keeps_unsafe_inline() {
+        let context = super::context();
+        let security = &context.config().app.security;
+        let csp = security.csp.as_ref().expect("CSP").to_string();
+        let style_src = csp
+            .split(';')
+            .map(str::trim)
+            .find(|d| d.starts_with("style-src "))
+            .expect("style-src");
+        assert!(style_src.split(' ').any(|s| s == "'unsafe-inline'"), "{style_src}");
+        assert!(
+            !style_src.contains("'nonce-") && !style_src.contains("'sha"),
+            "{style_src}"
+        );
+        let html_has_style = include_str!("../../index.html").contains("<style");
+        let tauri_adds_nonce = security
+            .dangerous_disable_asset_csp_modification
+            .can_modify("style-src");
+        assert!(
+            !(html_has_style && tauri_adds_nonce),
+            "Tauri would add a nonce or hash to style-src and drop the inserted styles"
+        );
+    }
+
     /// #139/AK4 (#178): the version of the app is the one of package.json, the same as the Flutter app's until the
     /// switch (M12); tools/changelog.py checks it against the tag.
     #[test]

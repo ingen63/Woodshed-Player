@@ -39,6 +39,7 @@ import type { Recordings } from '../lib/app/recordings.ts';
 import { smokeDrop } from '../lib/app/drop-smoke.ts';
 import { RecInput, smokeRecording } from '../lib/app/recording-smoke.ts';
 import { smokeRun } from '../lib/app/smoke.ts';
+import { smokeStyles } from '../lib/app/style-smoke.ts';
 import { createWebRecording } from '../lib/app/web-recording.ts';
 import { WakeLockLink } from '../lib/app/wake-lock-link.ts';
 import { MetronomeController, PlayerService } from '../lib/domain/index.ts';
@@ -215,6 +216,13 @@ async function smokeFlow(
     practiceRecording: Recordings['practiceRecording'];
   },
 ): Promise<string | null> {
+  // #195: in every mode, the variables of the theme apply under the CSP of the package
+  const root = getComputedStyle(document.documentElement);
+  const styles = smokeStyles({
+    variable: (name) => root.getPropertyValue(name),
+    bodyFont: getComputedStyle(document.body).fontFamily,
+  });
+  if (styles !== null) return styles;
   switch (run.mode) {
     case '1':
       return smokeRun(o.controller, run.wav ?? '');
