@@ -1,7 +1,7 @@
 # ADR 0002: Oberfläche in TypeScript mit Svelte 5, Hüllen Tauri 2 und Browser
 
 - **Status:** Angenommen (02.12.2026, `docs/UMBAUPLAN-TAURI.md`)
-- **Quelle:** `docs/UMBAUPLAN-TAURI.md` E1; `Djangolizer/Analyse-Gemeinsamer-Stack.md`
+- **Quelle:** `docs/UMBAUPLAN-TAURI.md` E1; `Backing Track Anything/local/Analyse-Gemeinsamer-Stack.md` (privat, nicht veröffentlicht)
 
 ## Kontext
 
