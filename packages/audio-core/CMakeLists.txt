@@ -444,9 +444,10 @@ include(tests/fuzz/fuzz.cmake)
 # mutants_selftest checks that an endless loop with and without growing
 # memory ends as killed or timeout (#11/AK4).
 if(WP_MULL_PLUGIN)
+  # #197: the same programs as coreTestPrograms in tools/qa/mutants.ts (checked by tools/qa/mutants.test.ts).
   set(WP_MUTANT_TESTS engine_tests metronome_tests sequencer_tests waveform_tests player_tests recorder_tests
-    sound_gate_tests stream_recorder_tests cli_tests capi_tests mp3_export_tests
-    device_tests realtime_tests reference_tests trim_tests fuzz_decoder_replay fuzz_capi_replay
+    sound_gate_tests stream_recorder_tests recorder_desktop_tests cli_tests capi_tests mp3_export_tests
+    device_tests realtime_tests reference_tests trim_tests trim_mp4_tests fuzz_decoder_replay fuzz_capi_replay
     fuzz_trim_replay fuzz_seq_replay)
   foreach(t IN LISTS WP_MUTANT_TESTS)
     target_sources(${t} PRIVATE tests/mutants/memory_guard.cpp tests/mutants/mutant_switch.cpp)

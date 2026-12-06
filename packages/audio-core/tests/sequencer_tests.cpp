@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -554,6 +555,240 @@ void monoOutputIsLeftAlone() {
   CHECK(std::all_of(mono.begin(), mono.end(), [](float v) { return v == 0.0f; }));
 }
 
+// ---- #197/AK3: cases the mutation run found untested ----
+
+void sampleRateChangeAfterConstruction() {
+  Sequencer s(kRate);
+  s.setSampleRate(24000); // 120 BPM (the default) at 24 kHz: 12000 frames per beat
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(2.0, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 15000);
+  CHECK(onsets(out) == std::vector<long long>{12000});
+}
+
+void idsOfASlotDoNotRepeat() {
+  // Freed and added again 300 times in the same slot: every id is new, an old one stays unknown.
+  Sequencer s(kRate);
+  std::set<int> seen;
+  int first = 0;
+  for (int k = 0; k < 300; ++k) {
+    const int id = s.addSample(impulse(1));
+    CHECK(id > 0);
+    CHECK(seen.insert(id).second);
+    if (k == 0)
+      first = id;
+    CHECK(s.freeSample(id) == wp::kSeqOk);
+    render(s, 1);
+  }
+  CHECK(s.freeSample(first) == wp::kSeqErrUnknownSample);
+}
+
+void largestBeatsAndZeroVolumeAreValid() {
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(s.clearFrom(Sequencer::kMaxBeat) == wp::kSeqOk);
+  CHECK(schedule(s, {ev(Sequencer::kMaxBeat, id)}) == wp::kSeqOk);
+  CHECK(schedule(s, {ev(2.0, id, 0, 0.0f)}) == wp::kSeqOk);
+  CHECK(schedule(s, {ev(2.0, id, 0, 1.0f, 0.0f, Sequencer::kMaxBeat)}) == wp::kSeqOk);
+  CHECK(s.start(Sequencer::kMaxBeat) == wp::kSeqOk);
+}
+
+void eventAtTheCurrentPositionIsNotInThePast() {
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  auto out = render(s, 24000, 24000); // exactly up to beat 2
+  CHECK(s.positionBeats() == 2.0);
+  CHECK(schedule(s, {ev(2.0, id)}, 2.0) == wp::kSeqOk);
+  render(s, 100, out);
+  CHECK(onsets(out) == (std::vector<long long>{0, 24000}));
+}
+
+void loopUpToTheLargestBeatAllowsEarlierEvents() {
+  // With the loop on, an event behind the position is not in the past: the loop comes back to it.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  render(s, 50000); // beat ~3
+  s.setLoop(1.0, Sequencer::kMaxBeat);
+  CHECK(schedule(s, {ev(2.0, id)}, 2.0) == wp::kSeqOk);
+}
+
+void eventOnTheNextBlockStaysSilentAfterStop() {
+  // The event falls on the first frame of the next block; a stop before that block keeps it silent.
+  Sequencer s(kRate);
+  const int id = s.addSample(constant(1000));
+  CHECK(schedule(s, {ev(1.0 + 512.0 / 24000.0, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  auto out = render(s, 512, 512);
+  s.stop();
+  render(s, 2048, out, 512);
+  CHECK(onsets(out).empty());
+}
+
+void eventRoundingOntoTheLoopEndPlaysAtTheJump() {
+  // Beat 3 − half a frame falls on frame 48000, the loop end: it plays there, in every pass.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(3.0 - 0.5 / 24000.0, id)}) == wp::kSeqOk);
+  s.setLoop(1.0, 3.0);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 100000);
+  CHECK(onsets(out) == (std::vector<long long>{48000, 96000}));
+}
+
+void freeingOneSampleKeepsTheOthers() {
+  Sequencer s(kRate);
+  const int a = s.addSample(impulse());
+  const int b = s.addSample(impulse());
+  CHECK(s.freeSample(a) == wp::kSeqOk);
+  render(s, 64);
+  CHECK(schedule(s, {ev(2.0, b)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 30000);
+  CHECK(onsets(out) == std::vector<long long>{24000});
+}
+
+void dampedVoicesAreFreed() {
+  // All voices play a long sample damped after 240 frames; once faded out, they are free again
+  // for the event on beat 2.
+  Sequencer s(kRate);
+  const int lng = s.addSample(constant(10LL * kRate, 0.001f));
+  const int id = s.addSample(impulse());
+  std::vector<SeqEvent> plan(Sequencer::kMaxVoices, ev(1.0, lng, 0, 1.0f, 0.0f, 0.01));
+  plan.push_back(ev(2.0, id));
+  CHECK(schedule(s, plan) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 30000);
+  CHECK(out[2 * 24000] == 1.0f);
+}
+
+void tempoChangeOnABeatBetweenTwoFrames() {
+  // 97 BPM at 44.1 kHz: beat 2 lies at frame 27278.35 and falls on frame 27279. A tempo change
+  // right there applies from beat 2, so beat 3 follows one second (60 BPM) later.
+  Sequencer s(44100);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(3.0, id)}) == wp::kSeqOk);
+  s.setBpm(97);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  auto out = render(s, 27279, 27279);
+  s.setBpm(60);
+  render(s, 60000, out);
+  CHECK(onsets(out) == std::vector<long long>{71379});
+}
+
+void replanKeepsTheEventsBeforeItsBeat() {
+  // Replanning from beat 3 keeps beat 2, which has not played yet, and replaces beat 4 with beat 5.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(2.0, id), ev(4.0, id)}) == wp::kSeqOk);
+  CHECK(schedule(s, {ev(5.0, id)}, 3.0) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 100000);
+  CHECK(onsets(out) == (std::vector<long long>{24000, 96000}));
+}
+
+void restartAppliesAPendingTempoAtOnce() {
+  // A tempo change while playing waits for the next beat; a restart on beat 1.5 applies it at once:
+  // beat 2 follows half a beat at 60 BPM later.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(2.0, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  render(s, 1000);
+  s.setBpm(60);
+  CHECK(s.start(1.5) == wp::kSeqOk);
+  const auto out = render(s, 30000);
+  CHECK(onsets(out) == std::vector<long long>{24000});
+}
+
+void stopAppliesAPendingTempo() {
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  render(s, 1000);
+  s.setBpm(60);
+  s.stop();
+  render(s, 64);
+  CHECK(s.bpm() == 60.0);
+}
+
+void eventOnTheLoopEndNeverPlays() {
+  // Loop 1–3: beat 3 is the loop start again, an event on beat 3 itself is never reached.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(2.0, id), ev(3.0, id)}) == wp::kSeqOk);
+  s.setLoop(1.0, 3.0);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 100000);
+  CHECK(onsets(out) == (std::vector<long long>{24000, 72000}));
+}
+
+void rampWithStartEqualToTargetReturnsToIt() {
+  // Start and target 100, the tempo set to 90 meanwhile: the next pass goes back to 100, not up
+  // by a step.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  s.setRamp(true, 100, 100, 5, 1);
+  s.setBpm(90);
+  s.setLoop(1.0, 2.0);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  render(s, 33000); // one pass at 90 BPM: 32000 frames
+  CHECK(s.loopPasses() == 1);
+  CHECK(s.bpm() == 100.0);
+}
+
+void loopEndOneFrameBehindThePosition() {
+  // The loop end (beat 2, frame 24000) lies one frame behind the position: the jump happens now,
+  // at frame 24001, and beat 1 plays there.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(1.0, id), ev(1.5, id)}) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  auto out = render(s, 24001, 24001);
+  s.setLoop(1.0, 2.0);
+  render(s, 13000, out);
+  CHECK(onsets(out) == (std::vector<long long>{0, 12000, 24001, 36001}));
+}
+
+void simultaneousEventsKeepTheirOrder() {
+  // One voice is left for two events on the same beat: the first of the list gets it.
+  Sequencer s(kRate);
+  const int busy = s.addSample(constant(kRate, 0.0f));
+  const int a = s.addSample(impulse());
+  std::vector<float> half = impulse();
+  half[0] = half[1] = 0.5f;
+  const int b = s.addSample(half);
+  std::vector<SeqEvent> plan(Sequencer::kMaxVoices - 1, ev(1.0, busy));
+  plan.push_back(ev(1.5, a));
+  plan.push_back(ev(1.5, b));
+  CHECK(schedule(s, plan) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 13000);
+  CHECK(out[2 * 12000] == 1.0f);
+}
+
+void rampAtTheLoopEndStepsFromTheNewStart() {
+  // The ramp is switched on while playing; its start tempo applies on the next beat, which is the
+  // loop end, and the pass there steps from it: 100 + 5.
+  Sequencer s(kRate);
+  const int id = s.addSample(impulse());
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  s.setBpm(60);
+  s.setLoop(1.0, 3.0);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  render(s, 90000); // beat 2.875
+  s.setRamp(true, 100, 120, 5, 1);
+  render(s, 10000);
+  CHECK(s.loopPasses() == 1);
+  CHECK(s.bpm() == 105.0);
+}
+
 } // namespace
 
 int main() {
@@ -584,6 +819,26 @@ int main() {
       {"#188/AK11 stopFadesOut", stopFadesOut},
       {"#188/AK11 voicesAreLimited", voicesAreLimited},
       {"#188/AK11 monoOutputIsLeftAlone", monoOutputIsLeftAlone},
+      {"#197/AK3 sampleRateChangeAfterConstruction", sampleRateChangeAfterConstruction},
+      {"#197/AK3 idsOfASlotDoNotRepeat", idsOfASlotDoNotRepeat},
+      {"#197/AK3 largestBeatsAndZeroVolumeAreValid", largestBeatsAndZeroVolumeAreValid},
+      {"#197/AK3 eventAtTheCurrentPositionIsNotInThePast", eventAtTheCurrentPositionIsNotInThePast},
+      {"#197/AK3 loopUpToTheLargestBeatAllowsEarlierEvents",
+       loopUpToTheLargestBeatAllowsEarlierEvents},
+      {"#197/AK3 eventOnTheNextBlockStaysSilentAfterStop", eventOnTheNextBlockStaysSilentAfterStop},
+      {"#197/AK3 eventRoundingOntoTheLoopEndPlaysAtTheJump",
+       eventRoundingOntoTheLoopEndPlaysAtTheJump},
+      {"#197/AK3 freeingOneSampleKeepsTheOthers", freeingOneSampleKeepsTheOthers},
+      {"#197/AK3 dampedVoicesAreFreed", dampedVoicesAreFreed},
+      {"#197/AK3 tempoChangeOnABeatBetweenTwoFrames", tempoChangeOnABeatBetweenTwoFrames},
+      {"#197/AK3 replanKeepsTheEventsBeforeItsBeat", replanKeepsTheEventsBeforeItsBeat},
+      {"#197/AK3 rampAtTheLoopEndStepsFromTheNewStart", rampAtTheLoopEndStepsFromTheNewStart},
+      {"#197/AK3 restartAppliesAPendingTempoAtOnce", restartAppliesAPendingTempoAtOnce},
+      {"#197/AK3 stopAppliesAPendingTempo", stopAppliesAPendingTempo},
+      {"#197/AK3 eventOnTheLoopEndNeverPlays", eventOnTheLoopEndNeverPlays},
+      {"#197/AK3 rampWithStartEqualToTargetReturnsToIt", rampWithStartEqualToTargetReturnsToIt},
+      {"#197/AK3 loopEndOneFrameBehindThePosition", loopEndOneFrameBehindThePosition},
+      {"#197/AK3 simultaneousEventsKeepTheirOrder", simultaneousEventsKeepTheirOrder},
   };
   for (auto &[name, fn] : tests) {
     const int before = failures;

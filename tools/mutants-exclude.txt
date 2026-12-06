@@ -880,3 +880,34 @@ packages/audio-core/src/recorder_desktop.cpp | cxx_remove_void_call | teardown(r
 # ---- app/lib/app/bench_smoke.dart ----
 # gleichwertig: Bei gap == longest setzt «>=» longest auf denselben Wert; das Ergebnis ist gleich.
 app/lib/app/bench_smoke.dart | dart_gt_to_ge | if (gap > longest) longest = gap;
+
+# ---- packages/audio-core/src/sequencer.cpp (#188, #197) ----
+# Mull-Grenze: Von Hand gemessen, die Tests erkennen beide Aufrufe (ohne setSampleRate im Konstruktor
+# scheitern 17 Prüfungen, ohne collectLocked in addSample 3 in sampleSlotsAreLimitedAndReused und
+# freedSampleFadesOut); Mull schaltet sie nicht immer wirksam (Konstruktor, lock_guard, docs/TESTS.md).
+# Dieselbe Zeile collectLocked(); steht auch in freeSample, schedule und start: dort gibt sie nur
+# früher frei (Speicherfreigabe), slotOf() liefert für einen ausscheidenden Slot schon vorher -1.
+packages/audio-core/src/sequencer.cpp | cxx_remove_void_call | setSampleRate(sampleRate);
+packages/audio-core/src/sequencer.cpp | cxx_remove_void_call | collectLocked();
+# Grenzfall: Die Ids bleiben eindeutig, positiv und zeigen auf denselben Slot ((id − 1) % kMaxSamples);
+# erst in der letzten Generation (über 8 Millionen Mal derselbe Slot neu belegt) liefe die
+# Rechnung über INT_MAX.
+packages/audio-core/src/sequencer.cpp | cxx_sub_to_add | generation_ = generation_ % (std::numeric_limits<int>::max() / kMaxSamples - 1) + 1;
+packages/audio-core/src/sequencer.cpp | cxx_sub_to_add | const int id = (generation_ - 1) * kMaxSamples + slot + 1;
+# gleichwertig: reserve() legt nur die Kapazität fest; assign() und insert() danach ergeben denselben
+# Plan.
+packages/audio-core/src/sequencer.cpp | cxx_remove_void_call | plan->events.reserve(kept + static_cast<size_t>(count));
+# Speicherfreigabe: Gibt nur den ersetzten Plan frei (ein Leck, Lecks zählen im Mutationslauf nicht);
+# der neue Plan gilt schon.
+packages/audio-core/src/sequencer.cpp | cxx_remove_void_call | retire(nullptr, plan_);
+# gleichwertig: schedule() nimmt nur Ereignisse an, deren Sample slotOf() kennt, also mit Id > 0;
+# e.sample == 0 kommt hier nicht vor.
+packages/audio-core/src/sequencer.cpp | cxx_le_to_lt | if (e.sample <= 0 || dying_[static_cast<size_t>(slot)])
+# gleichwertig: dyingCount_ steuert nur, ob und wie lange nach sterbenden Slots gesucht wird. Ist er 0
+# (>= statt >) oder wächst er (++ statt --), werden auch Slots ohne Markierung durchgesehen und
+# übersprungen; freigegeben werden dieselben.
+packages/audio-core/src/sequencer.cpp | cxx_gt_to_ge | for (size_t slot = 0; slot != dying_.size() && dyingCount_ > 0; ++slot) {
+packages/audio-core/src/sequencer.cpp | cxx_pre_dec_to_pre_inc | --dyingCount_;
+packages/audio-core/src/sequencer.cpp | cxx_gt_to_ge | if (dyingCount_ > 0)
+# gleichwertig: Bei g == target ergeben beide Zweige target.
+packages/audio-core/src/sequencer.cpp | cxx_lt_to_le | g < target ? std::min(g + fadeStep_, target) : std::max(g - fadeStep_, target);

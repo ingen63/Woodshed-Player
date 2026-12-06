@@ -442,7 +442,9 @@ void Sequencer::crossBoundary(Boundary kind, double beat) {
 }
 
 void Sequencer::retireDyingSlots() {
-  for (size_t slot = 0; slot < dying_.size() && dyingCount_ > 0; ++slot) {
+  // «!=» rather than «<»: the slot index never passes the end, and the mutant «<=» (one read
+  // behind the end, not observable in a test) does not arise (#197).
+  for (size_t slot = 0; slot != dying_.size() && dyingCount_ > 0; ++slot) {
     if (!dying_[slot])
       continue;
     bool used = false;

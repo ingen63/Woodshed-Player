@@ -467,6 +467,9 @@ Players, 7 % im Rendern. `fuzz_capi` macht deshalb pro Eingabe nur, was die Befe
 - «Lang rendern» (bis 64 Blöcke) hört auf, sobald weiteres Rendern nichts mehr ändert: nach einem Block, wenn weder
   Titel noch Metronom laufen, nach einem Loop-Durchgang und am Ende des Titels. Der Schlussblock entfällt, wenn das
   Programm mit Rendern endet.
+- Höchstens 262 144 gerenderte Frames pro Eingabe (#197); darüber rendert jeder Renderbefehl nur noch einen Frame,
+  die Prüfungen nach jedem Befehl laufen weiter. Eine Eingabe aus dem Nachtlauf renderte 1,57 Millionen Frames und
+  brauchte unter ASan 14 s, über dem Zeitlimit von 10 s.
 
 Messung auf demselben Mac (Apple M1 Pro, `make fuzz`-Build mit ASan und UBSan), je 60 s nur vom eingecheckten Korpus
 aus, mit leerem Arbeitskorpus und festem Seed (1, 2, 11, 12, 13):
@@ -777,10 +780,10 @@ Plugin). Im Workflow: die Debian-Pakete für Ubuntu 24.04 und LLVM 18 (`clang-18
 - Mulls Prüfung, ob ein Mutant im Quelltext existiert (Junk-Erkennung), liest die mit `-grecord-command-line`
   gespeicherte Befehlszeile und trennt sie an Leerzeichen; der Projektpfad hat eines. Das Werkzeug baut deshalb über
   einen Link ohne Leerzeichen im temporären Ordner.
-- **Testauswahl (AK3):** Jedes Testprogramm des Kerns läuft einzeln unter `mull-runner` (`engine_tests`,
-  `metronome_tests`, `waveform_tests`, `player_tests`, `recorder_tests`, `sound_gate_tests` (#140), `capi_tests --null-backend`, `device_tests`,
-  `realtime_tests`, `reference_tests`, `fuzz_decoder_replay`, `fuzz_capi_replay`; nicht die Leistungstests aus #59) und führt jeden
-  Mutanten aus, der in ihm steckt. Ein Mutant ist erkannt, wenn ein Programm ihn erkennt. Mulls Abdeckungsfilter
+- **Testauswahl (AK3):** Jedes Testprogramm des Kerns läuft einzeln unter `mull-runner` (`coreTestPrograms` in
+  `tools/qa/mutants.ts`, nicht die Leistungstests aus #59) und führt jeden Mutanten aus, der in ihm steckt. Die Liste
+  stimmt mit `WP_MUTANT_TESTS` in `packages/audio-core/CMakeLists.txt` überein; `tools/qa/mutants.test.ts` prüft das
+  (#197, vorher fehlten `sequencer_tests` und `fuzz_seq_replay`). Ein Mutant ist erkannt, wenn ein Programm ihn erkennt. Mulls Abdeckungsfilter
   (nur ausgeführte Zeilen mutieren) ist bewusst aus: Er übersprang Funktionen, die die Tests ausführen
   (`Engine::apply` in `engine_tests`, die ganze geteilte Bibliothek in `capi_tests`). Mulls Zwischenspeicher
   (`local/mutants/core-cache-<Prüfsumme>.db`) behält erkannte Mutanten auch nach einer Änderung des Testprogramms;

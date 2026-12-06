@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1050** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 609
+- Kriterien: **1051** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 610
 - Status «Issue offen»: 24
-- Status «bleibt (Kern)»: 98
+- Status «bleibt (Kern)»: 99
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1095,6 +1095,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #193/AK2 | Test im Browser mit Sinus-Samples: geplante Ereignisse erklingen schlaggenau, Loop und Te… |  |  | `apps/woodshed/e2e/sequencer.spec.ts` | neu geprüft |
 | #193/AK3 | Unterlaufzähler im Worklet ist über die API lesbar. | `packages/audio-web/wasm/wp_core_web_test.mjs` | audio-web (M3) | `packages/audio-web/src/sequencer.test.ts` | neu geprüft |
 | #193/AK4 | Handarbeit: Tempo 300 über 5 Minuten auf Safari/iPad ohne Unterläufe und ohne hörbare Aus… |  |  |  | Issue offen |
+| #197/AK3 | `make mutants-diff`, beschränkt auf `sequencer.cpp` und `wp_core_web.cpp` (Basis a45f37f), endet o… | `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 

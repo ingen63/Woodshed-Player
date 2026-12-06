@@ -9,7 +9,9 @@ import { tmpdir } from 'node:os';
 import { describe, it } from 'node:test';
 import {
   applyExclusions,
+  cmakeMutantTests,
   coreCacheName,
+  coreTestPrograms,
   exitCodeFor,
   mergeMutants,
   mutant,
@@ -125,6 +127,30 @@ describe('#11/AK2: exclusions need a reason', () => {
 
   it('#189: the exclusion file of the repository reads without an error', () => {
     assert.ok(parseExclusions(readRepo('tools/mutants-exclude.txt')).length > 0);
+  });
+});
+
+describe('#197/AK1, AK2: test programs of the mutation run', () => {
+  const runner = coreTestPrograms('/core').map(([name]) => name);
+
+  it('the runner runs the sequencer tests and their fuzz replay', () => {
+    assert.ok(runner.includes('sequencer_tests'));
+    assert.ok(runner.includes('fuzz_seq_replay'));
+  });
+
+  it('the runner and WP_MUTANT_TESTS in CMakeLists.txt name the same programs', () => {
+    const cmake = cmakeMutantTests(readRepo('packages/audio-core/CMakeLists.txt'));
+    assert.deepEqual([...runner].sort(), [...cmake].sort());
+    assert.equal(new Set(runner).size, runner.length);
+  });
+
+  it('reads the list over several lines; a missing list is empty', () => {
+    assert.deepEqual(cmakeMutantTests('if(X)\n  set(WP_MUTANT_TESTS a_tests b_tests\n    c_replay)\nendif()'), [
+      'a_tests',
+      'b_tests',
+      'c_replay',
+    ]);
+    assert.deepEqual(cmakeMutantTests('set(OTHER a)'), []);
   });
 });
 

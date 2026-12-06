@@ -40,6 +40,13 @@ constexpr int kMaxPcmSeconds = 2;
 // their arguments but load nothing, so every input stays a valid program.
 constexpr int kMaxLoads = 4;
 
+// Rendered frames per input (#197): rendering with time stretch costs about 10 µs per frame under
+// ASan, and 200 commands of up to 64 blocks could render millions of frames, beyond the time
+// limit of 10 s. The budget is enough for every checked-in input (at most about 100 000 frames)
+// and for a 2 s title at 96 kHz; beyond it a render command renders a single frame (0 and below
+// stay), so the checks after each command still run.
+constexpr long long kMaxRenderFrames = 1 << 18;
+
 enum Op : uint8_t {
   kLoadEncoded, // u16 length, then that many bytes of an audio file (MP3, WAV, FLAC or garbage)
   kLoadPcm,     // channels, frames, source rate: a generated ramp
@@ -155,6 +162,7 @@ struct State {
   long long passes = 0;
   bool renderedLast = false; // the last command rendered, nothing changed since
   int loads = 0;
+  long long renderedFrames = 0; // #197: counted against kMaxRenderFrames
   // #85: the current track (NULL if none) and what the player has begun to take over: the C API
   // must answer each wp_web_pcm_* call exactly as this model expects.
   wp_web_track *track = nullptr;
@@ -184,10 +192,13 @@ void checkInvariants(State &s) {
 }
 
 void render(State &s, int frames) {
+  if (s.renderedFrames >= kMaxRenderFrames && frames > 1)
+    frames = 1;
   const bool settled = s.async && WP_FUZZ_CALL(wp_load_state, s.p) != WP_LOAD_RUNNING;
   const float *out = WP_FUZZ_CALL(wp_web_render, s.p, frames);
   WP_FUZZ_CHECK(out != nullptr);
   const int n = frames < 1 ? 1 : (frames > WP_WEB_MAX_BLOCK ? WP_WEB_MAX_BLOCK : frames);
+  s.renderedFrames += n;
   for (int i = 0; i < n * 2; ++i)
     WP_FUZZ_CHECK(std::isfinite(out[i]));
   if (settled)
@@ -198,7 +209,7 @@ void render(State &s, int frames) {
 // playing the output stays silent, so one block is checked; a loop pass or the end of the title
 // ends the command too, the next command can render on.
 void renderLong(State &s, int blocks) {
-  for (int i = 0; i < blocks; ++i) {
+  for (int i = 0; i < blocks && s.renderedFrames < kMaxRenderFrames; ++i) {
     const long long passes = WP_FUZZ_CALL(wp_loop_passes, s.p);
     render(s, 512);
     if (!WP_FUZZ_CALL(wp_is_playing, s.p) && !WP_FUZZ_CALL(wp_metro_is_running, s.p))

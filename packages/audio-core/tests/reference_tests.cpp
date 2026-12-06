@@ -1540,6 +1540,34 @@ void sequencerErrors() {
   CHECK(wp_seq_position_beats(nullptr) == 1.0);
 }
 
+void sequencerTrackMuteThroughTheWebApi() {
+  // #197/AK3: muting a track through the browser entry point silences it, unmuting brings it back;
+  // volume 0 silences it too.
+  Offline o;
+  const SeqSamples s = loadSeqSamples(o.p);
+  CHECK(s.click > 0);
+  wp_seq_track_mute(o.p, 2, 1);
+  render(o.p, 1000); // the track gain glides to 0
+  const auto click = [&](double beat) { return seqEvent(beat, s.click, 2, 1.0f, 0.0f, 0.0); };
+  const std::vector<wp_seq_event> first = {click(1.0)};
+  CHECK(wp_seq_schedule(o.p, 1.0, first.data(), 1) == WP_OK);
+  CHECK(wp_seq_start(o.p, 1.0) == WP_OK);
+  const auto muted = render(o.p, kRate / 4); // up to beat 1.5 at 120 BPM
+  CHECK(std::all_of(muted.begin(), muted.end(), [](float v) { return v == 0.0f; }));
+  wp_seq_track_mute(o.p, 2, 0);
+  const std::vector<wp_seq_event> second = {click(2.0)};
+  CHECK(wp_seq_schedule(o.p, 2.0, second.data(), 1) == WP_OK);
+  const auto open = render(o.p, kRate / 2);
+  CHECK(std::any_of(open.begin(), open.end(), [](float v) { return v != 0.0f; }));
+  // Volume 0 silences the track as well.
+  wp_seq_track_volume(o.p, 2, 0.0f);
+  render(o.p, 1000);
+  const std::vector<wp_seq_event> third = {click(3.0)};
+  CHECK(wp_seq_schedule(o.p, 3.0, third.data(), 1) == WP_OK);
+  const auto silent = render(o.p, kRate / 2);
+  CHECK(std::all_of(silent.begin(), silent.end(), [](float v) { return v == 0.0f; }));
+}
+
 void sequencerWithTitleAndMetronome() {
   // #188/AK12: title, metronome and sequencer play together; the sequencer only adds, so the output
   // equals title and metronome alone plus the sequencer alone, sample for sample.
@@ -1612,6 +1640,7 @@ int main(int argc, char **argv) {
   run("#188/AK9 #188/AK4 #188/AK5 sequencer plan native = WASM", sequencerPlanNativeEqualsWasm);
   run("#188/AK1 #188/AK11 sequencer errors", sequencerErrors);
   run("#188/AK12 sequencer with title and metronome", sequencerWithTitleAndMetronome);
+  run("#197/AK3 sequencer track mute through the web API", sequencerTrackMuteThroughTheWebApi);
 
   if (mode == Mode::Dump) {
     const bool ok = writeDump(contractPath);

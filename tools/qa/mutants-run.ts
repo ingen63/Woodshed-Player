@@ -42,6 +42,7 @@ import { changedLines } from './coverage.ts';
 import {
   applyExclusions,
   coreCacheName,
+  coreTestPrograms,
   counts,
   exitCodeFor,
   FormatError,
@@ -62,38 +63,6 @@ import {
 
 /** Time limit of Mull: max(10 × baseline, minimum). */
 const coreMinimumTimeoutMs = 20000;
-
-/** Test programs of the core and their arguments (ctest in packages/audio-core/CMakeLists.txt, without the
- *  benchmarks). capi_tests and device_tests use miniaudio's null device, so parallel mutants open no audio device. */
-function coreTestPrograms(core: string): [string, string[]][] {
-  return [
-    ['engine_tests', []],
-    ['metronome_tests', []],
-    ['waveform_tests', []],
-    ['player_tests', []],
-    ['recorder_tests', []],
-    // #140: armed recording (sound and silence)
-    ['sound_gate_tests', []],
-    // #157: recording in the browser
-    ['stream_recorder_tests', []],
-    // #162: recording of Windows and Linux with the artificial input
-    ['recorder_desktop_tests', []],
-    // #140: command line
-    ['cli_tests', []],
-    // #141: MP3 export (LAME from local/lame)
-    ['mp3_export_tests', []],
-    ['capi_tests', ['--null-backend']],
-    ['device_tests', []],
-    ['realtime_tests', []],
-    ['reference_tests', ['--dump', `${core}/build-mutants/reference_native.bin`]],
-    ['fuzz_decoder_replay', [`${core}/tests/fuzz/regressions/decoder`, `${core}/tests/fuzz/corpus/decoder`]],
-    ['fuzz_capi_replay', [`${core}/tests/fuzz/regressions/capi`, `${core}/tests/fuzz/corpus/capi`]],
-    // #116: trimming; #120: MP4
-    ['trim_tests', []],
-    ['trim_mp4_tests', []],
-    ['fuzz_trim_replay', [`${core}/tests/fuzz/regressions/trim`, `${core}/tests/fuzz/corpus/trim`]],
-  ];
-}
 
 function usage(message: string): never {
   console.error(`mutants: ${message}`);
