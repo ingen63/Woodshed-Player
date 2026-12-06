@@ -663,6 +663,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String trackNeedsSignIn(String title) {
+    return 'Die Audiodatei von «$title» liegt in der Cloud. Melde Dich beim Abgleich an, um sie zu laden.';
+  }
+
+  @override
   String get aboutApp => 'Über Woodshed Player';
 
   @override

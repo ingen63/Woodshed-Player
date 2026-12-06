@@ -656,6 +656,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trackNeedsSignIn(String title) {
+    return 'The audio file of «$title» is in the cloud. Sign in to the sync to load it.';
+  }
+
+  @override
   String get aboutApp => 'About Woodshed Player';
 
   @override

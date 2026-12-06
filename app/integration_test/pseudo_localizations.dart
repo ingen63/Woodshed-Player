@@ -372,6 +372,9 @@ class PseudoLocalizations extends AppLocalizationsEn {
   String trackNotOnDevice(String title) =>
       pseudo(super.trackNotOnDevice(title));
   @override
+  String trackNeedsSignIn(String title) =>
+      pseudo(super.trackNeedsSignIn(title));
+  @override
   String get aboutApp => pseudo(super.aboutApp);
   @override
   String get menuServices => pseudo(super.menuServices);

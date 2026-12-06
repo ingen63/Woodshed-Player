@@ -1106,6 +1106,12 @@ abstract class AppLocalizations {
   /// **'The audio file of «{title}» is only on another device and not in the cloud.'**
   String trackNotOnDevice(String title);
 
+  /// #192/AK3: playing a track whose file is only in the cloud while the sync is chosen but nobody is signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio file of «{title}» is in the cloud. Sign in to the sync to load it.'**
+  String trackNeedsSignIn(String title);
+
   /// Library header button and macOS app menu item (#50): opens the About dialog.
   ///
   /// In en, this message translates to:
