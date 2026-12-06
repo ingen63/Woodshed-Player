@@ -8,7 +8,15 @@ export class FormatError extends Error {
 
 /** `String.trim` of Dart: as the one of JavaScript, and NEL (U+0085) is whitespace as well. */
 export function dartTrim(s: string): string {
-  return s.replace(/^[\s\u0085]+|[\s\u0085]+$/g, '');
+  // A loop instead of a regular expression, so the time stays linear (#200/AK2).
+  const blank = (i: number): boolean => s.charCodeAt(i) === 0x85 || s.charAt(i).trim() === '';
+  let start = 0;
+  let end = s.length;
+  // Stryker disable next-line EqualityOperator: one step past the edge only swaps the bounds, and slice gives '' as well
+  while (start < end && blank(start)) start++;
+  // Stryker disable next-line EqualityOperator: one step past the edge only swaps the bounds, and slice gives '' as well
+  while (end > start && blank(end - 1)) end--;
+  return s.slice(start, end);
 }
 
 /** `int.parse` of Dart without radix: whitespace around, a sign, decimal digits or `0x` with hex digits; throws

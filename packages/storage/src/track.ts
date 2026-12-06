@@ -21,8 +21,19 @@ export interface RandomSource {
   nextInt(max: number): number;
 }
 
-const secureRandom: RandomSource = {
-  nextInt: (max) => (crypto.getRandomValues(new Uint32Array(1))[0] as number) % max,
+/**
+ * Random numbers of the platform (Web Crypto, in Node as in the browser), evenly distributed for every bound
+ * (#200/AK1): values below `2^32 mod max` are drawn again, so the remaining range is a multiple of `max`.
+ */
+export const secureRandom: RandomSource = {
+  nextInt: (max) => {
+    const skip = 0x1_0000_0000 % max;
+    const word = new Uint32Array(1);
+    for (;;) {
+      const x = crypto.getRandomValues(word)[0] as number;
+      if (x >= skip) return x % max;
+    }
+  },
 };
 
 /** New UUID (version 4) in capitals, as `UUID().uuidString`. */

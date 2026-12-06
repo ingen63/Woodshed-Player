@@ -10,7 +10,15 @@ function log(msg) {
   $('log').scrollTop = 1e9;
 }
 function dl(el, rows) {
-  el.innerHTML = rows.map(([k, v, cls]) => `<dt>${k}</dt><dd class="${cls || ''}">${v}</dd>`).join('');
+  // Text only, never HTML: the title name is a file name of the user (#200/AK3).
+  el.replaceChildren(...rows.flatMap(([k, v, cls]) => {
+    const dt = document.createElement('dt');
+    dt.textContent = String(k);
+    const dd = document.createElement('dd');
+    dd.className = cls || '';
+    dd.textContent = String(v);
+    return [dt, dd];
+  }));
 }
 const yes = (b) => (b ? ['ja', 'ok'] : ['nein', 'bad']);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

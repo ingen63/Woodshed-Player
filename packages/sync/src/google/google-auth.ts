@@ -4,7 +4,7 @@
 // 127.0.0.1 (google-auth-desktop.ts). Browser: redirect with `response_type=token` (Google wants the client secret for
 // the code exchange of a web client), token in IndexedDB, renewed by a redirect with `prompt=none`
 // (google-auth-web.ts). The platform parts (token store, sign-in window, receiver, page) are injected ports.
-import { ChangeNotifier, parseDartInt, type RandomSource } from '@woodshed/storage';
+import { ChangeNotifier, parseDartInt, secureRandom, type RandomSource } from '@woodshed/storage';
 
 export const googleScope = 'https://www.googleapis.com/auth/drive.file';
 export const googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -94,10 +94,7 @@ export abstract class GoogleAuth extends ChangeNotifier {
   abstract signOut(): Promise<void>;
 }
 
-/** Random numbers of the platform (Web Crypto, in Node as in the browser). */
-export const secureRandom: RandomSource = {
-  nextInt: (max) => (crypto.getRandomValues(new Uint32Array(1))[0] as number) % max,
-};
+export { secureRandom };
 
 const unreserved = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
 

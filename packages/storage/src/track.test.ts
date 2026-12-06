@@ -1,11 +1,11 @@
 // Ported from app/test/track_rules_test.dart, the model groups of app/test/year_test.dart (#141/AK1),
 // app/test/subfolders_model_test.dart (#146/AK7) and app/test/trim_test.dart (#116/AK6, #136/AK2) — same cases, same
 // expected values.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { utcMicros } from './dart.ts';
 import { PlaybackSettings } from './playback-settings.ts';
 import type { Json } from './stamps.ts';
-import { LoopRange, Track, TrackFolder } from './track.ts';
+import { LoopRange, Track, TrackFolder, secureRandom } from './track.ts';
 
 const HASH = '0000000000000000000000000000000000000000000000000000000000000001';
 const map = (o: Record<string, Json>) => new Map(Object.entries(o));
@@ -242,5 +242,37 @@ describe('#136/AK2 loops stay within 0 … duration', () => {
     const n = t.trimmed({ id: 'b', fileName: 'b.mp3', start: 2, duration: 6, hasArtwork: false });
     expect(n.loops.size).toBe(0);
     expect(n.loopId).toBeNull();
+  });
+});
+
+describe('#200/AK1 secure random numbers without bias', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const words = (...values: number[]): void => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(a: T): T => {
+      (a as unknown as Uint32Array)[0] = values.shift() as number;
+      return a;
+    });
+  };
+
+  it('draws again below 2^32 mod max, so every value is equally likely', () => {
+    words(0, 3, 4); // 2^32 mod 66 = 4: 0 and 3 are skipped, 4 gives 4 mod 66
+    expect(secureRandom.nextInt(66)).toBe(4);
+    words(4294967295);
+    expect(secureRandom.nextInt(66)).toBe(3);
+  });
+
+  it('takes every word for a power of two', () => {
+    words(0, 1);
+    expect(secureRandom.nextInt(256)).toBe(0);
+  });
+
+  it('stays below the bound with the real source', () => {
+    for (const max of [1, 2, 3, 66, 256, 1000]) {
+      for (let i = 0; i < 200; i++) {
+        const v = secureRandom.nextInt(max);
+        expect(Number.isInteger(v) && v >= 0 && v < max).toBe(true);
+      }
+    }
   });
 });

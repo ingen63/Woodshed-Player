@@ -9,6 +9,16 @@ describe('#173 Dart core behaviour', () => {
     expect(dartTrim('')).toBe('');
   });
 
+  it('#200/AK2 trim stays linear and keeps inner whitespace', () => {
+    expect(dartTrim(' \t\u0085 ')).toBe('');
+    expect(dartTrim('a \u0085 b')).toBe('a \u0085 b');
+    expect(dartTrim('\u00a0\u2028x\u3000')).toBe('x');
+    const long = `${' '.repeat(100_000)}x${' '.repeat(100_000)}y`;
+    const t0 = performance.now();
+    expect(dartTrim(long)).toBe(long.trimStart());
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
+
   it('int.parse: whitespace, sign, hex; nothing else', () => {
     expect(parseDartInt(' 12')).toBe(12);
     expect(parseDartInt('12 ')).toBe(12);

@@ -13,6 +13,7 @@ import {
   type LibraryMessage,
   type PlaylistSortKey,
   type RandomSource,
+  secureRandom,
   type Track,
 } from '@woodshed/storage';
 import {
@@ -56,10 +57,6 @@ export const noSync: SyncPort = {
   localChanged: () => undefined,
   fetchAudio: () => Promise.resolve(false),
   dispose: () => undefined,
-};
-
-const secureRandom: RandomSource = {
-  nextInt: (max) => (crypto.getRandomValues(new Uint32Array(1))[0] as number) % max,
 };
 
 export interface AppControllerOptions {

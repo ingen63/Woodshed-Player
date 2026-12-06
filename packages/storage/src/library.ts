@@ -42,6 +42,7 @@ import {
   TrackSortOrder,
   type PlaylistSortKey,
   type RandomSource,
+  secureRandom,
 } from './track.ts';
 
 /** Duration of a file in seconds, < 0 = error (the audio core). null = known only when loading (browser, where the
@@ -146,10 +147,6 @@ const ignore = (p: Promise<unknown>): Promise<void> =>
   );
 const without = <T>(m: ReadonlyMap<string, T>, drop: (k: string, v: T) => boolean): Map<string, T> =>
   new Map([...m].filter(([k, v]) => !drop(k, v)));
-
-const secureRandom: RandomSource = {
-  nextInt: (max) => (crypto.getRandomValues(new Uint32Array(1))[0] as number) % max,
-};
 
 export class Library extends ChangeNotifier {
   readonly store: FileStore;

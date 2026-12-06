@@ -40,6 +40,7 @@ import {
   sameJson,
   type Json,
   type RandomSource,
+  secureRandom,
 } from '@woodshed/storage';
 import { CloudError, CloudOffline, type CloudProvider } from './cloud-provider.ts';
 import type { SyncService, SyncStatus } from './sync-service.ts';
@@ -158,10 +159,6 @@ export interface CloudSyncOptions {
   now?: () => Date;
   random?: RandomSource;
 }
-
-const secureRandom: RandomSource = {
-  nextInt: (max) => (crypto.getRandomValues(new Uint32Array(1))[0] as number) % max,
-};
 
 export class CloudSync extends ChangeNotifier implements SyncService {
   static readonly formatName = 'format.json';
