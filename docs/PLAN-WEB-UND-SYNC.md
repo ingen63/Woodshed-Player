@@ -109,15 +109,15 @@ Aufwand in Arbeitstagen, grob, mit KI-Unterstützung. Grösste Unsicherheit: W0 
 
 #### Ergebnis W0
 
-Stand: 19.11.2026. «offen» = Prüfung auf echtem Gerät steht aus. Punkte 1–3 auf den Geräten von Dir bestätigt.
+Stand: 07.12.2026. «offen» = Prüfung auf echtem Gerät steht aus. Punkte 1–3 auf den Geräten von Dir bestätigt, Punkte 4 und 5 auf dem iPhone (#32); Android steht für 4 und 5 aus.
 
 | # | Prüfpunkt | Desktop-Chrome / Node.js | iPhone (Safari, installiert) | Android (Chrome, installiert) | Go/No-Go |
 |---|---|---|---|---|---|
 | 1 | Weiter bei Sperrbildschirm und Hintergrund | – | ok, direkt und `<audio>` | ok, direkt und `<audio>` | **Go** |
 | 2 | Weiter bei Stummschalter | – | ok, direkt und `<audio>` | entfällt | **Go** |
 | 3 | 0,5x/0,25x ohne Knackser, Loop lückenlos, Metronom < 20 ms | Node.js: keine Sprünge bei 0,5x/0,25x, Loop 1x/0,5x lückenlos, Klickabweichung 0,000 ms, ~88x schneller als Echtzeit; Chrome: Last 4–7 % | ok (gehört) | ok (gehört) | **Go** |
-| 4 | 500 MB OPFS nach 7 Tagen | Chrome: Schreiben und Prüfen von 20 MB ok | offen (bis frühestens 7 Tage nach Schreiben) | offen | offen |
-| 5 | `SharedArrayBuffer` auf der Pages-Testseite | Chrome lokal: isoliert über Service Worker, SAB im Worklet ja | offen | offen | offen |
+| 4 | 500 MB OPFS nach 7 Tagen | Chrome: Schreiben und Prüfen von 20 MB ok | ok: nach 8,0 Tagen 500 MB vorhanden, 0 MB fehlerhaft, dauerhaft (persist) ja (07.12.2026) | offen | **Go** (iPhone) |
+| 5 | `SharedArrayBuffer` auf der Pages-Testseite | Chrome lokal: isoliert über Service Worker, SAB im Worklet ja | ok: isoliert, SAB und SAB im Worklet ja (iOS 18.7, 22.11.2026) | offen | **Go** (iPhone) |
 
 Zur Metronom-Abweichung: Der Klick wird sample-genau im selben Puffer wie der Titel gemischt, die Abweichung zum Raster ist daher unter einem Sample. Die Ausgabelatenz des Geräts (auf der Seite angezeigt) verschiebt Klick und Titel gleich.
 
