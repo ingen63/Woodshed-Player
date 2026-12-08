@@ -397,6 +397,9 @@ add_test(NAME device_tests COMMAND device_tests)
 # #8: the C API (src/player.cpp) through the shared library, as the Dart binding calls it
 add_executable(capi_tests tests/capi_tests.cpp)
 target_link_libraries(capi_tests PRIVATE wp_core)
+# #203: the tests of timing_pair.hpp (inline); mutated here like in player.cpp
+target_include_directories(capi_tests PRIVATE src)
+wp_mutate(capi_tests)
 target_compile_definitions(capi_tests PRIVATE WP_TEST_AUDIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/audio")
 wp_strict_warnings(capi_tests)
 add_test(NAME capi_tests COMMAND capi_tests)

@@ -17,6 +17,7 @@
 #include "clock.hpp"
 #include "miniaudio_impl.hpp"
 #include "player_core.hpp"
+#include "timing_pair.hpp"
 #include "wp_core.h"
 
 struct wp_player {
@@ -31,10 +32,8 @@ struct wp_player {
   std::chrono::steady_clock::time_point nullStart{};
   ma_uint64 nullFrames = 0;
   // #203: beat and clock time of the frame after the last rendered block (wp_seq_timing), written
-  // by the audio callback as a seqlock: odd while it writes.
-  std::atomic<uint32_t> timingSeq{0};
-  std::atomic<double> timingBeat{1.0};
-  std::atomic<double> timingTime{std::numeric_limits<double>::quiet_NaN()};
+  // by the audio callback.
+  wp::TimingPair timing;
 };
 
 namespace {
@@ -42,14 +41,9 @@ namespace {
 void dataCallback(ma_device *device, void *output, const void *, ma_uint32 frameCount) {
   auto *p = static_cast<wp_player *>(device->pUserData);
   // #203: the block is due now and lasts frameCount frames; the next frame after it is due then.
-  const double due = wp::clockSeconds() + static_cast<double>(frameCount) / device->sampleRate;
+  const double due = wp::dueAfter(wp::clockSeconds(), frameCount, device->sampleRate);
   p->core->render(static_cast<float *>(output), static_cast<int>(frameCount));
-  const uint32_t seq = p->timingSeq.load(std::memory_order_relaxed);
-  p->timingSeq.store(seq + 1, std::memory_order_relaxed);
-  std::atomic_thread_fence(std::memory_order_release);
-  p->timingBeat.store(p->core->sequencer().positionBeats(), std::memory_order_relaxed);
-  p->timingTime.store(due, std::memory_order_relaxed);
-  p->timingSeq.store(seq + 2, std::memory_order_release);
+  p->timing.write(p->core->sequencer().positionBeats(), due);
 }
 
 void notificationCallback(const ma_device_notification *n) {
@@ -399,18 +393,8 @@ double wp_seq_position_beats(wp_player *p) {
 void wp_seq_timing(wp_player *p, double *beat, double *time) {
   double b = 1.0;
   double t = std::numeric_limits<double>::quiet_NaN();
-  if (p) {
-    // #203: read until no block was written in between (the callback writes about every 10 ms).
-    for (;;) {
-      const uint32_t before = p->timingSeq.load(std::memory_order_acquire);
-      b = p->timingBeat.load(std::memory_order_relaxed);
-      t = p->timingTime.load(std::memory_order_relaxed);
-      std::atomic_thread_fence(std::memory_order_acquire);
-      if ((before & 1U) == 0 && p->timingSeq.load(std::memory_order_relaxed) == before)
-        break;
-      std::this_thread::yield();
-    }
-  }
+  if (p)
+    p->timing.read(b, t);
   if (beat)
     *beat = b;
   if (time)

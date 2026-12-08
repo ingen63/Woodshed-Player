@@ -136,6 +136,23 @@ packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | std::this_thr
 packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | FrameRing::~FrameRing() { uninit(); }
 packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | WavFile::~WavFile() { close(); }
 packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | Capture::~Capture() { close(); }
+# gleichwertig: rate_ und streamStart_ setzt nur open(), zusammen; ist rate_ 0, liefert der Bruch
+# -inf oder NaN, und streamStartTime() gibt für -inf wie für +inf NaN zurück (#203).
+packages/audio-core/src/recorder_core.cpp | cxx_gt_to_ge | if (rate_ > 0) {
+packages/audio-core/src/recorder_core.cpp | cxx_le_to_lt | return std::isinf(s) || rate_ <= 0 ? std::numeric_limits<double>::quiet_NaN() : s;
+# gleichwertig: Bei gleichem Wert schreibt «<=» denselben Beginn noch einmal (#203).
+packages/audio-core/src/recorder_core.cpp | cxx_lt_to_le | if (began < streamStart_.load(std::memory_order_relaxed))
+
+# ---- packages/audio-core/src/timing_pair.hpp ----
+# gleichwertig: Die Zäune ordnen nur die Speicherzugriffe zwischen dem schreibenden Audio-Thread und
+# einem Leser auf einem anderen Kern; innerhalb eines Threads, wie in jedem Test, sind Werte und
+# Version dieselben. Ohne sie könnte ein Leser auf schwach geordneter Hardware selten ein Paar aus
+# zwei Blöcken sehen; das erzwingt kein Test zuverlässig (#203).
+packages/audio-core/src/timing_pair.hpp | cxx_remove_void_call | std::atomic_thread_fence(std::memory_order_acquire);
+packages/audio-core/src/timing_pair.hpp | cxx_remove_void_call | std::atomic_thread_fence(std::memory_order_release);
+# gleichwertig: Ohne yield() wartet der Leser aktiv auf das Ende des Schreibens; er liest dasselbe
+# Paar, nur mit mehr Rechenzeit (#203).
+packages/audio-core/src/timing_pair.hpp | cxx_remove_void_call | std::this_thread::yield();
 
 # ---- packages/audio-core/web/wp_core_web.cpp ----
 # gleichwertig: Die Begrenzung auf 1 … WP_WEB_MAX_BLOCK Frames: bei genau 1 bzw. genau

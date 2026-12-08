@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "test_required.hpp"
+#include "timing_pair.hpp"
 #include "wp_core.h"
 
 namespace fs = std::filesystem;
@@ -309,6 +310,32 @@ void sequencerThroughCApi() {
 // #203/AK3: beat and time of wp_seq_timing belong together: between two readings the beats
 // advance by the seconds times BPM / 60, within a block of the device; the time is the clock of
 // the core (steady_clock), near now.
+// #203: the pair as the audio callback writes it: whole or not at all, a reader waits for the end
+// of a write; the frame after a block is due a block later.
+void timingPairWholeOrNothing() {
+  CHECK(wp::dueAfter(100.0, 512, 1024.0) == 100.5);
+  wp::TimingPair pair;
+  double b = 0.0;
+  double t = 0.0;
+  CHECK(pair.version() == 0);
+  CHECK(pair.tryRead(b, t));
+  CHECK(b == 1.0 && std::isnan(t));
+  pair.write(2.5, 10.0);
+  CHECK(pair.version() == 2);
+  pair.read(b, t);
+  CHECK(b == 2.5 && t == 10.0);
+  pair.begin();
+  CHECK(pair.version() == 3);
+  b = 0.0;
+  CHECK(!pair.tryRead(b, t)); // during a write
+  CHECK(b == 0.0);
+  std::thread reader([&] { pair.read(b, t); });
+  pair.end();
+  reader.join();
+  CHECK(pair.version() == 4);
+  CHECK(b == 2.5 && t == 10.0);
+}
+
 void seqTimingIsAPair() {
   wp_player *p = wp_create();
   CHECK(p != nullptr);
@@ -452,6 +479,7 @@ int main(int argc, char **argv) {
       {"loadAndTransport", loadAndTransport},
       {"metronomeThroughCApi", metronomeThroughCApi},
       {"#188 sequencerThroughCApi", sequencerThroughCApi},
+      {"#203/AK3 timingPairWholeOrNothing", timingPairWholeOrNothing},
       {"#203/AK3 seqTimingIsAPair", seqTimingIsAPair},
       {"recorderStartsIdle", recorderStartsIdle},
       {"requiredVariable", requiredVariable},
