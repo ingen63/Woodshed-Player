@@ -11,10 +11,8 @@
 // worker, so starting, stopping and the files are asynchronous; the state getters read the last status the recorder
 // received.
 import { WpRecArming, WpRecCode, WpRecGate } from '@woodshed/audio-web';
-import type { Translator } from '@woodshed/i18n';
-import { ChangeNotifier, type Track } from '@woodshed/storage';
-import { fileStamp, periodicTimer, type PeriodicTimer, type PeriodicTimerFactory } from '../domain/index.ts';
-import type { AppController } from './app-controller.ts';
+import { ChangeNotifier, periodicTimer, type PeriodicTimer, type PeriodicTimerFactory } from '@woodshed/storage';
+import { fileStamp, type RecordedTrack, type RecordingHost, type RecordingTexts } from './host.ts';
 import type {
   RecordingError,
   RecordingInterruption,
@@ -99,9 +97,9 @@ export interface Arming {
 export type RecordingNaming = (started: Date) => { readonly title: string; readonly folders: readonly string[] };
 
 /** How a recording ended, or why it did not start. */
-export type RecordingOutcome =
+export type RecordingOutcome<T extends RecordedTrack = RecordedTrack> =
   /** Stopped and added to the library as `track` (`seconds` long); null if the library could not take the file. */
-  | { readonly kind: 'saved'; readonly track: Track | null; readonly seconds: number }
+  | { readonly kind: 'saved'; readonly track: T | null; readonly seconds: number }
   /** #140: stopped while armed; no file, no title. */
   | { readonly kind: 'cancelled' }
   /** The core could not start the recording (#44). */
@@ -131,8 +129,9 @@ export interface RecordingStart {
   readonly select?: boolean;
 }
 
-export interface RecordingControllerOptions {
-  readonly app: AppController;
+export interface RecordingControllerOptions<T extends RecordedTrack = RecordedTrack> {
+  /** #202: the app the recordings belong to. */
+  readonly host: RecordingHost<T>;
   readonly recorder: Recorder;
   /** Clock for the name of the recording. */
   readonly now?: () => Date;
@@ -145,7 +144,7 @@ export interface RecordingControllerOptions {
 
 /** #4/AK4: title of a new recording from date and time in the language of `l`, e.g. «Aufnahme 19.11.2026 14:05:09» or
  *  «Recording 11/19/2026 2:05:09 PM» (DateFormat.yMd().add_jms() of the Flutter app). */
-export function recordingTitle(l: Translator, t: Date): string {
+export function recordingTitle(l: RecordingTexts, t: Date): string {
   // Stryker disable next-line ConditionalExpression,StringLiteral: Intl takes «pseudo» as an unknown language and falls
   // back to the default locale, which is English on the machines of the tests
   const locale = l.locale === 'pseudo' ? 'en' : l.locale;
@@ -172,15 +171,18 @@ export async function freePath(
 
 /** The outcome of the current recording and how to settle it. */
 interface Done {
-  readonly promise: Promise<RecordingOutcome>;
-  readonly resolve: (outcome: RecordingOutcome) => void;
+  readonly promise: Promise<RecordingOutcome<RecordedTrack>>;
+  readonly resolve: (outcome: RecordingOutcome<RecordedTrack>) => void;
 }
 
-export class RecordingController extends ChangeNotifier implements RecordingPort {
+export class RecordingController<T extends RecordedTrack = RecordedTrack>
+  extends ChangeNotifier
+  implements RecordingPort
+{
   /** Seconds of only silence before the hint (no permission, or nothing plays). */
   static readonly silentAfter = 3;
 
-  readonly app: AppController;
+  readonly host: RecordingHost<T>;
   readonly recorder: Recorder;
   readonly #now: () => Date;
   readonly #tickMs: number;
@@ -214,9 +216,9 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
   #micDenied = false;
   #done: Done | null = null;
 
-  constructor(o: RecordingControllerOptions) {
+  constructor(o: RecordingControllerOptions<T>) {
     super();
-    this.app = o.app;
+    this.host = o.host;
     this.recorder = o.recorder;
     this.#now = o.now ?? (() => new Date());
     this.#tickMs = o.tickMs ?? 33;
@@ -301,8 +303,8 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
   }
 
   /** What became of the current recording; settles once it is stopped. Null before the first. */
-  get done(): Promise<RecordingOutcome> | null {
-    return this.#done?.promise ?? null;
+  get done(): Promise<RecordingOutcome<T>> | null {
+    return (this.#done?.promise as Promise<RecordingOutcome<T>> | undefined) ?? null;
   }
 
   /** #113/AK1: the sources this platform records, in menu order. */
@@ -313,13 +315,13 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
   /** The source last chosen on this device; the system audio until one is chosen (as before #113). */
   get source(): RecSource {
     const all = this.sources;
-    return all.find((s) => s === this.app.library.recordingSource) ?? all[0] ?? 'system';
+    return all.find((s) => s === this.host.recordingSource) ?? all[0] ?? 'system';
   }
 
   /** #113/AK1: remembers `s` on this device; clears the hints of the last start. */
   choose(s: RecSource): void {
     // The library takes the new source at once and saves it in the background.
-    void this.app.library.setRecordingSource(s);
+    void this.host.setRecordingSource(s);
     this.#micDenied = false;
     this.#interruption = null;
     this.#error = null;
@@ -330,7 +332,7 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
   /** Starts recording (default: `source`); armed with `arming` (#140). The title is `title` or the date and time in
    *  the language of `l`. Returns null once it runs (`done` then tells how it ended), otherwise why it did not start.
    *  #147: `owner` must hold the reservation if there is one. */
-  async start(l: Translator, o: RecordingStart = {}): Promise<RecordingOutcome | null> {
+  async start(l: RecordingTexts, o: RecordingStart = {}): Promise<RecordingOutcome<T> | null> {
     const owner = o.owner ?? null;
     if (this.busy || this.#reservedBy !== owner) return { kind: 'busy' };
     this.#starting = true;
@@ -338,7 +340,7 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
     try {
       const from = o.source ?? this.source;
       const at = this.#now();
-      const files = this.app.files;
+      const files = this.host;
       // #113/AK4: macOS asks the first time; refused, there is a hint and no file, so no empty title.
       if (from === 'microphone' && !(await files.microphoneAccess())) {
         // #147/AK12: «Armed» gives its own hint; the record button stays without one.
@@ -386,8 +388,8 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
       this.#silent = false;
       this.#error = null;
       this.#micDenied = false;
-      let resolve!: (outcome: RecordingOutcome) => void;
-      const promise = new Promise<RecordingOutcome>((r) => (resolve = r));
+      let resolve!: (outcome: RecordingOutcome<RecordedTrack>) => void;
+      const promise = new Promise<RecordingOutcome<RecordedTrack>>((r) => (resolve = r));
       this.#done = { promise, resolve };
       this.#ticker = this.#timerFactory(this.#tickMs, () => this.#update());
       this.notifyListeners();
@@ -397,7 +399,7 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
     }
   }
 
-  #denied(owner: object | null): RecordingOutcome {
+  #denied(owner: object | null): RecordingOutcome<T> {
     this.#micDenied = owner === null;
     this.notifyListeners();
     return { kind: 'microphoneDenied' };
@@ -482,9 +484,9 @@ export class RecordingController extends ChangeNotifier implements RecordingPort
       done.resolve({ kind: 'cancelled' });
       return;
     }
-    let track: Track | null = null;
+    let track: T | null = null;
     if (await r.exists(path)) {
-      track = await this.app.addRecording(path, {
+      track = await this.host.addRecording(path, {
         title,
         // Stryker disable next-line ConditionalExpression: addRecording takes an undefined artist like a missing one
         ...(artist === undefined ? {} : { artist }),

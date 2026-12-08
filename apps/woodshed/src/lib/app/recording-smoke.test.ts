@@ -3,9 +3,9 @@
 // its artificial input in tools/smoke_app.sh (mode record, CI on Windows and Linux).
 import { WpRecCode } from '@woodshed/audio-web';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PracticeRecording } from './practice-recording.ts';
-import type { RecorderError } from './recording-controller.ts';
-import type { RecSource } from './recording-port.ts';
+import { PracticeRecording } from './recording.ts';
+import type { RecorderError } from './recording.ts';
+import type { RecSource } from './recording.ts';
 import { flacBits, RecInput, smokeRecording } from './recording-smoke.ts';
 import { en, FakeRecorder, recordingTest, type RecordingTest } from './testing/recording-fakes.ts';
 import { sources, src } from './testing/test-app.ts';

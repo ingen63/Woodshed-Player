@@ -3,11 +3,11 @@
 // checks in Chrome (the audio itself: packages/audio-web, make test-web).
 import { type RecordingStatus, type TakeOptions, type TakeResult, WpCode, WpRecCode } from '@woodshed/audio-web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PracticeRecording } from './practice-recording.ts';
-import { RecordingController } from './recording-controller.ts';
+import { PracticeRecording } from './recording.ts';
+import { RecordingController } from './recording.ts';
 import { de } from './testing/recording-fakes.ts';
 import { loadedApp, settle } from './testing/test-app.ts';
-import { BrowserRecorder, createWebRecording, type MicRecorder, type RecordingHooks } from './web-recording.ts';
+import { BrowserRecorder, createWebRecording, type MicRecorder, type RecordingHooks } from './recording.ts';
 
 /** The microphone and the worker: takes as asked, answers as the test says. */
 class FakeMic implements MicRecorder {

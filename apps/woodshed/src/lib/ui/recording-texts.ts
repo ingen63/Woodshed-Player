@@ -9,7 +9,7 @@ import {
   type RecordingError,
   type RecordingPort,
   type RecSource,
-} from '../app/recording-port.ts';
+} from '../app/recording.ts';
 
 /** #162: where the microphone is allowed and chosen: the settings of macOS, Windows or Linux, or the site settings of
  *  the browser (#157). */

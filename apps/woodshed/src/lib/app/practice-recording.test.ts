@@ -4,14 +4,8 @@
 // The detection of sound and silence itself is tested in the core (packages/audio-core/tests/sound_gate_tests.cpp).
 import { DeviceSettings, type Track } from '@woodshed/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  clockStamp,
-  dateStamp,
-  PracticeRecording,
-  practiceTakeNaming,
-  recordingsFolder,
-} from './practice-recording.ts';
-import type { RecordingOutcome } from './recording-controller.ts';
+import { clockStamp, dateStamp, PracticeRecording, practiceTakeNaming, recordingsFolder } from './recording.ts';
+import type { RecordingOutcome } from './recording.ts';
 import { de, recordedFiles, recordingTest, type RecordingTest } from './testing/recording-fakes.ts';
 import { settle, sources, src } from './testing/test-app.ts';
 

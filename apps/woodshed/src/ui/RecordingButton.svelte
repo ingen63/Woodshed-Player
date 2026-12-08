@@ -3,7 +3,7 @@
      square and the duration recording, a ring and «Armed» when the command line armed it. -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { RecordingPort } from '../lib/app/recording-port.ts';
+  import type { RecordingPort } from '../lib/app/recording.ts';
   import { formatTime } from '../lib/domain/index.ts';
   import { app } from '../lib/ui/app-context.ts';
   import { listen } from '../lib/ui/listen.svelte.ts';

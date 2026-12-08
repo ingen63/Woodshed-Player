@@ -6,9 +6,8 @@
 // (sound_gate.cpp); this class arms the next take after each one (#156: only if set to stay on, otherwise the switch
 // goes off) and holds the recording, so the record button stays off while it is on. Platform-independent, tested with
 // a fake recorder.
-import type { Translator } from '@woodshed/i18n';
 import { ChangeNotifier, clamp } from '@woodshed/storage';
-import type { AppController } from './app-controller.ts';
+import type { PracticeHost, RecordingTexts } from './host.ts';
 import type { RecordingController, RecordingOutcome } from './recording-controller.ts';
 import {
   type ArmProblem,
@@ -53,20 +52,21 @@ export const defaultSilenceSeconds = 5;
 export const practiceTailSeconds = 1;
 
 export class PracticeRecording extends ChangeNotifier implements PracticeRecordingPort {
-  readonly app: AppController;
+  /** #202: the settings of this device and the title of the takes. */
+  readonly host: PracticeHost;
   readonly recording: RecordingController;
 
   #on = false;
   /** A take of this switch was recording at the last change of the recording. */
   // Stryker disable next-line BooleanLiteral: the reservation of the first turnOn tells #changed before the switch is on
   #wasRunning = false;
-  #texts: Translator | null = null;
+  #texts: RecordingTexts | null = null;
   #problem: ArmProblem | null = null;
   readonly #onRecording = () => this.#changed();
 
-  constructor(o: { app: AppController; recording: RecordingController }) {
+  constructor(o: { host: PracticeHost; recording: RecordingController }) {
     super();
-    this.app = o.app;
+    this.host = o.host;
     this.recording = o.recording;
     this.recording.addListener(this.#onRecording);
   }
@@ -108,35 +108,35 @@ export class PracticeRecording extends ChangeNotifier implements PracticeRecordi
 
   /** #147/AK9: the threshold chosen on this device. */
   get thresholdDb(): number {
-    return clamp(this.app.library.armThresholdDb ?? defaultThresholdDb, minThresholdDb, maxThresholdDb);
+    return clamp(this.host.armThresholdDb ?? defaultThresholdDb, minThresholdDb, maxThresholdDb);
   }
 
   /** #147/AK9: the pause chosen on this device. */
   get silenceSeconds(): number {
-    return clamp(this.app.library.armSilenceSeconds ?? defaultSilenceSeconds, minSilenceSeconds, maxSilenceSeconds);
+    return clamp(this.host.armSilenceSeconds ?? defaultSilenceSeconds, minSilenceSeconds, maxSilenceSeconds);
   }
 
   /** #156/AK1: the switch stays on after a take (otherwise it goes off), as chosen on this device. */
   get keepsOn(): boolean {
-    return this.app.library.armKeepsOn;
+    return this.host.armKeepsOn;
   }
 
   /** #156/AK1, AK4: remembers on this device whether the switch stays on after a take; a running take follows the new
    *  choice when it ends. */
   setKeepsOn(keep: boolean): void {
-    void this.app.library.setArmKeepsOn(keep);
+    void this.host.setArmKeepsOn(keep);
     this.notifyListeners();
   }
 
   /** #147/AK9: remembers the threshold on this device; the next armed take uses it (`applySettings`). */
   setThresholdDb(db: number): void {
-    void this.app.library.setArmSettings({ thresholdDb: clamp(db, minThresholdDb, maxThresholdDb) });
+    void this.host.setArmSettings({ thresholdDb: clamp(db, minThresholdDb, maxThresholdDb) });
     this.notifyListeners();
   }
 
   /** #147/AK9: remembers the pause on this device. */
   setSilenceSeconds(seconds: number): void {
-    void this.app.library.setArmSettings({ silenceSeconds: clamp(seconds, minSilenceSeconds, maxSilenceSeconds) });
+    void this.host.setArmSettings({ silenceSeconds: clamp(seconds, minSilenceSeconds, maxSilenceSeconds) });
     this.notifyListeners();
   }
 
@@ -148,7 +148,7 @@ export class PracticeRecording extends ChangeNotifier implements PracticeRecordi
 
   /** #147/AK1, AK11, AK12: switches on and arms the first take. Returns why it could not, then the switch is off
    *  again. */
-  async turnOn(l: Translator): Promise<ArmProblem | null> {
+  async turnOn(l: RecordingTexts): Promise<ArmProblem | null> {
     if (this.#on) return null;
     this.#texts = l;
     if (!this.recording.reserve(this)) return this.#fail('busy');
@@ -174,7 +174,7 @@ export class PracticeRecording extends ChangeNotifier implements PracticeRecordi
   }
 
   async #arm(): Promise<ArmProblem | null> {
-    const l = this.#texts as Translator;
+    const l = this.#texts as RecordingTexts;
     // The start marks the recording busy at once, so a second call waits for the next end.
     if (!this.#on || this.recording.busy) return null;
     const refused = await this.recording.start(l, {
@@ -204,8 +204,7 @@ export class PracticeRecording extends ChangeNotifier implements PracticeRecordi
   }
 
   #naming(started: Date): { readonly title: string; readonly folders: readonly string[] } {
-    const a = this.app;
-    return practiceTakeNaming(a.area === 'practice' && a.player.hasTrack ? a.currentTitle : null, started);
+    return practiceTakeNaming(this.host.takeTitle(), started);
   }
 
   /** #147/AK5: after each take the next one is armed while the switch is on. #156/AK2: unless it stays on (`keepsOn`),

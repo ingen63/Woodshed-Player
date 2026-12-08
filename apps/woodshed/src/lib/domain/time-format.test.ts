@@ -1,14 +1,7 @@
 // Ported from the time format part of app/test/widget_test.dart (#19); the speed with a decimal comma (#43) is a text
 // of the UI and follows with i18n (M7). Plus the rules of Dart's `double.tryParse` that parseTime relies on (#173).
 import { describe, expect, it } from 'vitest';
-import {
-  dartTryParseDouble,
-  fileStamp,
-  formatTime,
-  formatTimeField,
-  formatTimePrecise,
-  parseTime,
-} from './time-format.ts';
+import { dartTryParseDouble, formatTime, formatTimeField, formatTimePrecise, parseTime } from './time-format.ts';
 
 describe('formatTime (mm:ss as the old app, #19)', () => {
   it('minutes and seconds with two digits', () => {
@@ -59,11 +52,6 @@ describe('parseTime', () => {
       expect(parseTime(t), t).toBeNull();
     }
   });
-});
-
-it('fileStamp without colons', () => {
-  expect(fileStamp(new Date(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02 03.04.05');
-  expect(fileStamp(new Date(2026, 10, 16, 14, 5, 9))).toBe('2026-11-16 14.05.09');
 });
 
 describe('#173 double.tryParse of Dart', () => {

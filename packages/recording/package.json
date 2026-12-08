@@ -1,0 +1,24 @@
+{
+  "name": "@woodshed/recording",
+  "private": true,
+  "description": "Recording logic (record button, «Armed», recorders of the desktop and the browser) without the app (#202)",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@woodshed/audio-web": "workspace:*",
+    "@woodshed/platform": "workspace:*",
+    "@woodshed/storage": "workspace:*",
+    "@woodshed/tauri-audio": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

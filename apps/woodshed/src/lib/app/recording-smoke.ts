@@ -7,9 +7,9 @@
 import type { Translator } from '@woodshed/i18n';
 import type { Track } from '@woodshed/storage';
 import type { AppController } from './app-controller.ts';
-import { dateStamp, type PracticeRecording, recordingsFolder } from './practice-recording.ts';
-import type { RecordingController } from './recording-controller.ts';
-import { minSilenceSeconds } from './recording-port.ts';
+import { dateStamp, type PracticeRecording, recordingsFolder } from './recording.ts';
+import type { RecordingController } from './recording.ts';
+import { minSilenceSeconds } from './recording.ts';
 import { waitFor } from './smoke.ts';
 
 /** The inputs of the microphone source (WP_REC_INPUT_* of wp_core.h). */

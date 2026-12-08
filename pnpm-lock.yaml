@@ -292,6 +292,9 @@ importers:
       '@woodshed/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@woodshed/recording':
+        specifier: workspace:*
+        version: link:../../packages/recording
       '@woodshed/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -367,6 +370,28 @@ importers:
       '@woodshed/test-kit':
         specifier: workspace:*
         version: link:../test-kit
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(vite@8.4.1(terser@5.51.4))
+
+  packages/recording:
+    dependencies:
+      '@woodshed/audio-web':
+        specifier: workspace:*
+        version: link:../audio-web
+      '@woodshed/platform':
+        specifier: workspace:*
+        version: link:../platform
+      '@woodshed/storage':
+        specifier: workspace:*
+        version: link:../storage
+      '@woodshed/tauri-audio':
+        specifier: workspace:*
+        version: link:../tauri-audio
+    devDependencies:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

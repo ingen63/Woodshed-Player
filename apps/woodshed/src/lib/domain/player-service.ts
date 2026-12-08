@@ -2,24 +2,20 @@
 // playback state for the UI. Speaks to the audio core only through `AudioCore` (R-A2), so it can be tested without an
 // audio device.
 import { type AudioCore, type Waveform, WpCode } from '@woodshed/audio-web';
-import { ChangeNotifier, PlaybackSettings, clamp, dartRound } from '@woodshed/storage';
+import {
+  ChangeNotifier,
+  PlaybackSettings,
+  clamp,
+  dartRound,
+  periodicTimer,
+  type PeriodicTimer,
+  type PeriodicTimerFactory,
+} from '@woodshed/storage';
 import { LoopRamp } from './loop-ramp.ts';
 import type { TitleTransport } from './practice-session.ts';
 
-/** A periodic timer; tests give a fake that they fire themselves. */
-export interface PeriodicTimer {
-  cancel(): void;
-}
-
-/** Makes a periodic timer of `intervalMs` milliseconds. */
-export type PeriodicTimerFactory = (intervalMs: number, onTick: (timer: PeriodicTimer) => void) => PeriodicTimer;
-
-/** `Timer.periodic` of Dart. */
-export const periodicTimer: PeriodicTimerFactory = (intervalMs, onTick) => {
-  const timer: PeriodicTimer = { cancel: () => clearInterval(id) };
-  const id = setInterval(() => onTick(timer), intervalMs);
-  return timer;
-};
+// #202: the periodic timer lives in @woodshed/storage, shared with @woodshed/recording.
+export { periodicTimer, type PeriodicTimer, type PeriodicTimerFactory } from '@woodshed/storage';
 
 /** A range in seconds: start and end. */
 export type Range = readonly [number, number];

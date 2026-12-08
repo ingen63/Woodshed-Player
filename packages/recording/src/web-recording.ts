@@ -19,17 +19,11 @@ import {
   WpRecCode,
 } from '@woodshed/audio-web';
 import type { FileStore } from '@woodshed/platform';
-import type { AppController } from './app-controller.ts';
-import {
-  type ArmedStart,
-  recGateOf,
-  type RecGate,
-  type Recorder,
-  type RecorderError,
-  type RecordingControllerOptions,
-} from './recording-controller.ts';
+import { type ArmedStart, recGateOf, type RecGate, type Recorder, type RecorderError } from './recording-controller.ts';
+import type { PracticeRecording } from './practice-recording.ts';
+import type { RecordingController } from './recording-controller.ts';
 import type { RecordingInterruption, RecSource } from './recording-port.ts';
-import { type Recordings, recordingsOf } from './recordings.ts';
+import { type RecordingFactory, type Recordings, recordingsOf } from './recordings.ts';
 
 /** What BrowserRecorder needs of WebRecorder. */
 export interface MicRecorder {
@@ -273,19 +267,19 @@ export interface RecordingHooks {
 
 /** #157: the recordings of the web app; none where the browser cannot record (`mic` null). The platform asks the
  *  recorder for the microphone and the finished takes; `onPageHidden` reports when the page goes to the background. */
-export function createWebRecording(o: {
-  app: AppController;
+export function createWebRecording<C extends RecordingController, P extends PracticeRecording>(o: {
+  /** #202: makes the controller and the switch. */
+  make: RecordingFactory<C, P>;
   mic: MicRecorder | null;
   folder: TakeFolder;
   hooks: RecordingHooks;
   onPageHidden: (handler: () => void) => void;
   recorder?: BrowserRecorderOptions;
-  options?: Partial<RecordingControllerOptions>;
-}): Recordings {
+}): Recordings<C, P> {
   if (o.mic === null) return { recording: null, practiceRecording: null };
   const recorder = new BrowserRecorder(o.mic, o.folder, o.recorder);
   o.hooks.microphone = () => recorder.acquire();
   o.hooks.recording = (path) => recorder.take(path);
   o.onPageHidden(() => recorder.pageHidden());
-  return recordingsOf(o.app, recorder, o.options);
+  return recordingsOf(o.make, recorder);
 }

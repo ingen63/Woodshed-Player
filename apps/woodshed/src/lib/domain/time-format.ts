@@ -46,11 +46,3 @@ export function parseTime(text: string): number | null {
   }
   return result;
 }
-
-/** A time stamp for file names, e.g. `2026-11-16 14.05.09` (no colons), in local time. */
-export function fileStamp(t: Date): string {
-  return (
-    `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())} ` +
-    `${two(t.getHours())}.${two(t.getMinutes())}.${two(t.getSeconds())}`
-  );
-}

@@ -1,7 +1,7 @@
 // #4, #113, #140, #147, #157 (#175): what the views need of the recordings (recording_controller.dart,
 // practice_recording.dart). #176 (M9): RecordingController and PracticeRecording implement them with the recorders of
 // desktop-recording.ts and web-recording.ts.
-import type { Translator } from '@woodshed/i18n';
+import type { RecordingTexts } from './host.ts';
 
 /** Something that tells listeners of changes. */
 interface Listenable {
@@ -47,7 +47,7 @@ export interface RecordingPort extends Listenable {
   /** Length of the running recording. */
   readonly seconds: number;
   /** Starts a recording; what it gives back (the outcome of RecordingController) is not for the button. */
-  start(l: Translator): Promise<unknown>;
+  start(l: RecordingTexts): Promise<unknown>;
   stop(): Promise<void>;
   choose(source: RecSource): void;
 }
@@ -69,7 +69,7 @@ export interface PracticeRecordingPort extends Listenable {
   readonly silenceSeconds: number;
   /** #156/AK1: armed again after a take instead of off. */
   readonly keepsOn: boolean;
-  turnOn(l: Translator): Promise<ArmProblem | null>;
+  turnOn(l: RecordingTexts): Promise<ArmProblem | null>;
   turnOff(): Promise<void>;
   setThresholdDb(db: number): void;
   setSilenceSeconds(seconds: number): void;

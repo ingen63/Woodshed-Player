@@ -4,7 +4,7 @@ import type { Translator } from '@woodshed/i18n';
 import { translator } from '@woodshed/i18n';
 import type { PeriodicTimer } from '../../domain/index.ts';
 import { FakeTimer } from '../../domain/testing/fakes.ts';
-import type { RecordingInterruption, RecSource } from '../recording-port.ts';
+import type { RecordingInterruption, RecSource } from '../recording.ts';
 import {
   type ArmedStart,
   type RecGate,
@@ -12,7 +12,7 @@ import {
   type RecorderError,
   RecordingController,
   type RecordingControllerOptions,
-} from '../recording-controller.ts';
+} from '../recording.ts';
 import { loadedApp, sources, type TestApp } from './test-app.ts';
 
 export const de: Translator = translator('de');

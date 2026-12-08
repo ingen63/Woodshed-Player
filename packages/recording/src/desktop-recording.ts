@@ -6,17 +6,11 @@
 import { WpRecSource } from '@woodshed/audio-web';
 import type { FileStore } from '@woodshed/platform';
 import { TauriRecorder, type TauriAudioCore, type TauriIpc } from '@woodshed/tauri-audio';
-import type { AppController } from './app-controller.ts';
-import {
-  type ArmedStart,
-  recGateOf,
-  type RecGate,
-  type Recorder,
-  type RecorderError,
-  type RecordingControllerOptions,
-} from './recording-controller.ts';
+import { type ArmedStart, recGateOf, type RecGate, type Recorder, type RecorderError } from './recording-controller.ts';
+import type { PracticeRecording } from './practice-recording.ts';
+import type { RecordingController } from './recording-controller.ts';
 import type { RecordingInterruption, RecSource } from './recording-port.ts';
-import { type Recordings, recordingsOf } from './recordings.ts';
+import { type RecordingFactory, type Recordings, recordingsOf } from './recordings.ts';
 
 /** What DesktopRecorder needs of TauriRecorder. */
 export type CoreRecorder = Pick<
@@ -126,14 +120,14 @@ export class DesktopRecorder implements Recorder {
 }
 
 /** The recordings of the desktop app over the plugin `audio`; none where the core records no source. */
-export async function createDesktopRecording(o: {
-  app: AppController;
+export async function createDesktopRecording<C extends RecordingController, P extends PracticeRecording>(o: {
+  /** #202: makes the controller and the switch. */
+  make: RecordingFactory<C, P>;
   ipc: TauriIpc;
   core: TauriAudioCore;
   store: RecordingStore;
   outside?: OutsideRecordings;
-  options?: Partial<RecordingControllerOptions>;
-}): Promise<Recordings> {
+}): Promise<Recordings<C, P>> {
   const recorder = new DesktopRecorder(await TauriRecorder.create(o.ipc, o.core), o.store, o.outside ?? null);
-  return recordingsOf(o.app, recorder, o.options);
+  return recordingsOf(o.make, recorder);
 }

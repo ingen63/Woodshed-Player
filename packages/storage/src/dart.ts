@@ -182,3 +182,18 @@ export function encodeJson(value: unknown, indent?: string): string {
     indent,
   );
 }
+
+/** A periodic timer; tests give a fake that they fire themselves. */
+export interface PeriodicTimer {
+  cancel(): void;
+}
+
+/** Makes a periodic timer of `intervalMs` milliseconds. */
+export type PeriodicTimerFactory = (intervalMs: number, onTick: (timer: PeriodicTimer) => void) => PeriodicTimer;
+
+/** `Timer.periodic` of Dart (#202: here, so the player and the recordings share it). */
+export const periodicTimer: PeriodicTimerFactory = (intervalMs, onTick) => {
+  const timer: PeriodicTimer = { cancel: () => clearInterval(id) };
+  const id = setInterval(() => onTick(timer), intervalMs);
+  return timer;
+};

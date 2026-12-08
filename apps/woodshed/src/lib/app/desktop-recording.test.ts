@@ -10,10 +10,10 @@ import {
   type TauriIpc,
 } from '@woodshed/tauri-audio';
 import { describe, expect, it } from 'vitest';
-import { createDesktopRecording, DesktopRecorder, type RecordingStore, storeName } from './desktop-recording.ts';
-import { PracticeRecording } from './practice-recording.ts';
-import { RecordingController } from './recording-controller.ts';
-import { recordingsOf } from './recordings.ts';
+import { createDesktopRecording, DesktopRecorder, type RecordingStore, storeName } from './recording.ts';
+import { PracticeRecording } from './recording.ts';
+import { RecordingController } from './recording.ts';
+import { recordingsOf } from './recording.ts';
 import { de, FakeRecorder } from './testing/recording-fakes.ts';
 import { loadedApp, sources } from './testing/test-app.ts';
 

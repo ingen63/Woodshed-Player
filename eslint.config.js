@@ -5,7 +5,13 @@ import tseslint from 'typescript-eslint';
 import woodshed from './tools/eslint/woodshed-rules.js';
 
 /** R-A1: domain logic knows neither Tauri nor the browser. */
-const DOMAIN = ['packages/storage/src/**', 'packages/sync/src/**', 'apps/woodshed/src/lib/domain/**'];
+const DOMAIN = [
+  'packages/storage/src/**',
+  'packages/sync/src/**',
+  // #202: the recordings without the app
+  'packages/recording/src/**',
+  'apps/woodshed/src/lib/domain/**',
+];
 /** R-A2: only these speak to the audio core. */
 const CORE_CLIENTS = ['packages/audio-web/**', 'packages/tauri-audio/**'];
 /** R-A4: code that renders the user interface. */

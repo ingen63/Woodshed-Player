@@ -10,7 +10,7 @@
     minSilenceSeconds,
     minThresholdDb,
     type PracticeRecordingPort,
-  } from '../lib/app/recording-port.ts';
+  } from '../lib/app/recording.ts';
   import { formatTime } from '../lib/domain/index.ts';
   import { app } from '../lib/ui/app-context.ts';
   import { listen } from '../lib/ui/listen.svelte.ts';

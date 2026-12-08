@@ -9,7 +9,7 @@ import {
   type RecordingPhase,
   type RecordingPort,
   type RecSource,
-} from '../lib/app/recording-port.ts';
+} from '../lib/app/recording.ts';
 
 export class DemoRecording extends ChangeNotifier implements RecordingPort {
   reserved = false;

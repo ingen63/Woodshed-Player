@@ -13,8 +13,8 @@ import type { Translator } from '@woodshed/i18n';
 import type { Track } from '@woodshed/storage';
 import { formatTime } from '../domain/time-format.ts';
 import type { AppController } from './app-controller.ts';
-import type { Arming, RecordingController, RecordingOutcome } from './recording-controller.ts';
-import type { RecSource } from './recording-port.ts';
+import type { Arming, RecordingController, RecordingOutcome } from './recording.ts';
+import type { RecSource } from './recording.ts';
 
 /** Exit codes of the command line, the same as `WP_CLI_EXIT_*` in packages/audio-core/include/wp_cli.h. */
 export const CliExit = {

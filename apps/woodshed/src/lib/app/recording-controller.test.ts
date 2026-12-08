@@ -5,7 +5,7 @@ import { WpRecCode } from '@woodshed/audio-web';
 import { translator } from '@woodshed/i18n';
 import { DeviceSettings } from '@woodshed/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PracticeRecording } from './practice-recording.ts';
+import { PracticeRecording } from './recording.ts';
 import {
   freePath,
   recExtension,
@@ -15,7 +15,7 @@ import {
   type RecordingOutcome,
   recordingTitle,
   recSources,
-} from './recording-controller.ts';
+} from './recording.ts';
 import { de, en, FakeRecorder, recordedFiles, recordingTest, type RecordingTest } from './testing/recording-fakes.ts';
 import { settle, sources } from './testing/test-app.ts';
 
