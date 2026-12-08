@@ -174,6 +174,20 @@ describe('#10/AK4, AK9 fuzzing', () => {
     has(fuzz, 'actions/upload-artifact@');
     has(fuzz, 'packages/audio-core/build-fuzz/artifacts/');
   });
+
+  it('#201/AK1, AK2 every target fits into the time limit of the job, with 15 min to spare', () => {
+    const fuzz = job(workflow, 'fuzz');
+    const targets = /\nFUZZ_TARGETS \?= ([^\n]+)/.exec(makefile)?.[1]?.trim().split(/\s+/) ?? [];
+    const seconds = Number(/run: make fuzz FUZZ_SECONDS=(\d+)/.exec(fuzz)?.[1]);
+    const limit = Number(/timeout-minutes: (\d+)/.exec(fuzz)?.[1]);
+    assert.ok(targets.length >= 4, `targets: ${targets.join(' ')}`);
+    assert.ok(seconds > 0 && limit > 0, `FUZZ_SECONDS ${seconds}, timeout-minutes ${limit}`);
+    assert.ok(
+      (targets.length * seconds) / 60 + 15 <= limit,
+      `${targets.length} targets x ${seconds} s + 15 min exceed timeout-minutes: ${limit}`,
+    );
+    has(docs, `${targets.length} × ${seconds / 60} min`, 'docs/TESTS.md names targets and minutes of the night');
+  });
 });
 
 describe('#67 fuzz inputs against the WASM core', () => {

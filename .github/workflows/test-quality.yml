@@ -416,7 +416,9 @@ jobs:
       !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.nightly)
       || (github.event_name == 'schedule' && needs.nightly-gate.outputs.run == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # #201: every target of FUZZ_TARGETS (Makefile) times FUZZ_SECONDS plus at least 15 min for the build and the WASM
+    # steps; tools/qa/workflow.test.ts checks it
+    timeout-minutes: 90
     env:
       CC: clang
       CXX: clang++
@@ -430,9 +432,9 @@ jobs:
           path: packages/audio-core/build-fuzz/corpus
           key: fuzz-corpus-${{ github.run_id }}
           restore-keys: fuzz-corpus-
-      - name: make fuzz (#10/AK4, AK9), 20 min per target
+      - name: make fuzz (#10/AK4, AK9), 15 min per target (#201)
         id: native
-        run: make fuzz FUZZ_SECONDS=1200
+        run: make fuzz FUZZ_SECONDS=900
       # #88: the WASM steps also run after a native finding; the failed native step keeps the job red
       - name: Emscripten from the cache (#89)
         if: ${{ !cancelled() }}

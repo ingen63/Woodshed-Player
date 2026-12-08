@@ -69,7 +69,7 @@ make test-wasm      # Kern unter Node.js (Emscripten), Referenzfälle gegen die 
 make test-core-debug  # Kerntests im Debug-Build (packages/audio-core/build-debug), gleiche Toleranzen wie Release
 make sanitize       # Kerntests mit AddressSanitizer und UBSan (packages/audio-core/build-asan)
 make sanitize-thread  # Kerntests mit ThreadSanitizer (packages/audio-core/build-tsan)
-make fuzz           # libFuzzer mit ASan/UBSan auf Decoder und C-API, FUZZ_SECONDS je Ziel (Vorgabe 60)
+make fuzz           # libFuzzer mit ASan/UBSan auf Decoder, C-API, Trimmen und Sequenzer, FUZZ_SECONDS je Ziel (Vorgabe 60)
 make fuzz-wasm      # Regressionen, Startkorpus und gewachsener Korpus von make fuzz gegen den WASM-Kern (#67)
 make fuzz-wasm-findings # die Funde von make fuzz (packages/audio-core/build-fuzz/artifacts/) einzeln gegen den WASM-Kern (#88)
 make coverage       # alle Tests, der Kern mit Abdeckung, Prüfung gegen tools/coverage-min
@@ -423,7 +423,7 @@ eigenen Testaudios und Befehlsprogramme; keine fremden Audiodateien. Gefundene E
 (Regressionsfälle zuerst), ohne libFuzzer, also auch in Release, Debug, ASan/UBSan und TSan.
 
 `make fuzz` baut `packages/audio-core/build-fuzz` (RelWithDebInfo, ASan und UBSan, `allocator_may_return_null=1`, unter Linux
-LeakSanitizer) mit Homebrew-Clang und lässt jedes Ziel `FUZZ_SECONDS` lang laufen (Vorgabe 60, nächtlich 1200), mit
+LeakSanitizer) mit Homebrew-Clang und lässt jedes Ziel `FUZZ_SECONDS` lang laufen (Vorgabe 60; nächtlich 900, also 4 × 15 min für `decoder`, `capi`, `trim` und `seq` bei 90 min Zeitlimit des Jobs, #201), mit
 Zeitgrenze 10 s je Eingabe und 2 GB Speicher. Neue Korpusdateien bleiben in `packages/audio-core/build-fuzz/corpus/` (nicht
 eingecheckt; im Workflow über den Cache von Nacht zu Nacht). Ein Fund (Absturz, Sanitizer, verletzte Invariante,
 Zeitüberschreitung, Speicher) beendet den Lauf mit Fehler, gibt den ganzen Bericht ab seiner ersten Zeile aus
