@@ -310,6 +310,9 @@ describe('#193/AK1 WebAudioCore.sequencer', () => {
     expect(seq!.timing).toEqual({ beat: 4.5, time: 2.25 });
     node.port.deliver({ state: { ...state, ...seqState, seqPositionBeats: 5, seqTime: null, ack: lastId } });
     expect(seq!.timing).toEqual({ beat: 5, time: null });
+    // a state without a time (an older worklet) has none
+    node.port.deliver({ state: { ...state, ...seqState, seqPositionBeats: 6, seqTime: undefined, ack: lastId } });
+    expect(seq!.timing).toEqual({ beat: 6, time: null });
   });
 });
 

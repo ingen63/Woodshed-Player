@@ -183,6 +183,8 @@ describe('#203 start of the file in the clock of the sequencer', () => {
     status({ startTime: 12.5 });
     status({ name: 'other.flac', startTime: 99 }); // not its take
     expect(await r.startTime()).toBe(12.5);
+    status({ seconds: 4 }); // a later status without the start keeps it
+    expect(await r.startTime()).toBe(12.5);
     await r.stop();
     expect(await r.startTime()).toBe(12.5); // the last take, until the next starts
     await r.start('recordings/b.flac');

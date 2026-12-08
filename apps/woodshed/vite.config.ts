@@ -59,5 +59,14 @@ export default defineConfig(({ mode }) => ({
   envPrefix: ['VITE_', 'WP_'],
   clearScreen: false,
   server: { port: 5173, strictPort: true },
-  test: { include: ['src/**/*.test.ts'] },
+  test: {
+    include: ['src/**/*.test.ts'],
+    // #202: the tests of the app check @woodshed/recording through its adapter. The package from its source in this
+    // tree, not through the link in node_modules: in Stryker's copy (make mutants-ts) they then test the mutated one.
+    alias: {
+      '@woodshed/recording': decodeURIComponent(
+        new URL('../../packages/recording/src/index.ts', import.meta.url).pathname,
+      ),
+    },
+  },
 }));

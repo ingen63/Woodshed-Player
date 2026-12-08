@@ -1,6 +1,6 @@
 // #173: the Dart behaviour the ported modules rely on, checked against the Dart VM (values printed by `dart run`).
-import { describe, expect, it } from 'vitest';
-import { FormatError, dartDoubleString, dartTrim, parseDartInt } from './dart.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { FormatError, dartDoubleString, dartTrim, parseDartInt, periodicTimer, type PeriodicTimer } from './dart.ts';
 
 describe('#173 Dart core behaviour', () => {
   it('trim also takes NEL, as Dart', () => {
@@ -42,5 +42,24 @@ describe('#173 Dart core behaviour', () => {
     expect(dartDoubleString(1e-7)).toBe('1e-7');
     expect(dartDoubleString(123456789012345680000)).toBe('123456789012345680000.0');
     expect(new FormatError('x').name).toBe('FormatError');
+  });
+});
+
+describe('#202 periodicTimer, as Timer.periodic of Dart', () => {
+  it('ticks every interval with itself until cancelled', () => {
+    vi.useFakeTimers();
+    try {
+      const ticks: PeriodicTimer[] = [];
+      const timer = periodicTimer(50, (t) => ticks.push(t));
+      vi.advanceTimersByTime(49);
+      expect(ticks).toHaveLength(0);
+      vi.advanceTimersByTime(51);
+      expect(ticks).toEqual([timer, timer]);
+      timer.cancel();
+      vi.advanceTimersByTime(500);
+      expect(ticks).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

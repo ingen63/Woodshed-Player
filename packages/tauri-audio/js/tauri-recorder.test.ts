@@ -200,6 +200,8 @@ describe('#203 TauriRecorder: start of the file', () => {
     expect(await rec.startTime()).toBe(1234.5);
     ipc.answer = () => null;
     expect(await rec.startTime()).toBeNull();
-    expect(ipc.commands.filter((c) => c === 'rec_start_time')).toHaveLength(2);
+    ipc.answer = () => '12';
+    expect(await rec.startTime()).toBeNull(); // only a number counts
+    expect(ipc.commands.filter((c) => c === 'rec_start_time')).toHaveLength(3);
   });
 });
