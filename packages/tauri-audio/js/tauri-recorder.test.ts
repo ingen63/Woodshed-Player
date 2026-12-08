@@ -192,3 +192,14 @@ describe('#4 #113 TauriRecorder: a take', () => {
     expect(rec.isRecording).toBe(false);
   });
 });
+
+describe('#203 TauriRecorder: start of the file', () => {
+  it('#203/AK1 asks the core for the time of the first frame; null while it is not known', async () => {
+    const { ipc, rec } = await make();
+    ipc.answer = (cmd) => (cmd === 'rec_start_time' ? 1234.5 : undefined);
+    expect(await rec.startTime()).toBe(1234.5);
+    ipc.answer = () => null;
+    expect(await rec.startTime()).toBeNull();
+    expect(ipc.commands.filter((c) => c === 'rec_start_time')).toHaveLength(2);
+  });
+});

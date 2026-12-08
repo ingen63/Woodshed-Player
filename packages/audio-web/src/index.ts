@@ -18,6 +18,7 @@ export {
   WpSeq,
   type SeqEvent,
   type SeqRamp,
+  type SeqTiming,
   type Trimmed,
   type Waveform,
 } from './types.ts';

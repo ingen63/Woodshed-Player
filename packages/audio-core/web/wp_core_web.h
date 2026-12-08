@@ -116,6 +116,9 @@ WP_API int wp_web_rec_gate(wp_web_rec *r);
 /* Seconds fed so far, and seconds kept for the file. */
 WP_API double wp_web_rec_seconds(wp_web_rec *r);
 WP_API double wp_web_rec_kept_seconds(wp_web_rec *r);
+/* #203: seconds of the stream before the first frame of the file: 0 without arming, armed the
+ * start of the lead-in once the sound came, NaN before. */
+WP_API double wp_web_rec_start_seconds(wp_web_rec *r);
 /* Peak level since the last call, 0–1. */
 WP_API float wp_web_rec_level(wp_web_rec *r);
 /* 1 while only silence came so far. */

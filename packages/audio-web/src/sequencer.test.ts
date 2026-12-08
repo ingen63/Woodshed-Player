@@ -301,6 +301,16 @@ describe('#193/AK1 WebAudioCore.sequencer', () => {
     node.port.deliver({ state: { ...state, ...seqState, ack: 99 } });
     expect([seq!.running, seq!.bpm, seq!.loopPasses, seq!.positionBeats]).toEqual([false, 120, 0, 1]);
   });
+
+  it('#203/AK4 the timing pairs the position with the time of the AudioContext of the same block', async () => {
+    const { seq, node } = await make();
+    expect(seq!.timing).toEqual({ beat: 1, time: null });
+    const lastId = node.port.sent.length;
+    node.port.deliver({ state: { ...state, ...seqState, seqPositionBeats: 4.5, seqTime: 2.25, ack: lastId } });
+    expect(seq!.timing).toEqual({ beat: 4.5, time: 2.25 });
+    node.port.deliver({ state: { ...state, ...seqState, seqPositionBeats: 5, seqTime: null, ack: lastId } });
+    expect(seq!.timing).toEqual({ beat: 5, time: null });
+  });
 });
 
 describe('#193/AK3 underrun counter of the worklet', () => {

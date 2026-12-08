@@ -120,6 +120,8 @@ double wp_rec_kept_seconds(void) {
              : wp_rec_seconds();
 }
 
+double wp_rec_start_time(void) { return rec().capture.fileStartTime(); }
+
 void wp_rec_stop(void) {
   auto &r = rec();
   std::lock_guard<std::mutex> lock(r.mutex);

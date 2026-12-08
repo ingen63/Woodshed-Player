@@ -1,13 +1,16 @@
 // #202: the recordings without Woodshed Player's app: a host of its own takes the recordings and holds the settings.
 // The behaviour in the app is tested there (apps/woodshed/src/lib/app/*recording*.test.ts) through its adapter.
+import type { RecordingStatus } from '@woodshed/audio-web';
 import type { PeriodicTimer } from '@woodshed/storage';
 import { describe, expect, it } from 'vitest';
+import { type CoreRecorder, DesktopRecorder } from './desktop-recording.ts';
 import { fileStamp, type AddRecording, type PracticeHost, type RecordingHost, type RecordingTexts } from './host.ts';
 import { PracticeRecording, practiceTailSeconds } from './practice-recording.ts';
 import type { ArmedStart, RecGate, Recorder, RecorderError } from './recording-controller.ts';
 import { RecordingController } from './recording-controller.ts';
 import type { RecSource } from './recording-port.ts';
 import { recordingFactory, recordingsOf } from './recordings.ts';
+import { BrowserRecorder, type MicRecorder } from './web-recording.ts';
 
 const texts: RecordingTexts = { locale: 'en', t: (_key, { stamp }) => `Take ${stamp}` };
 
@@ -154,5 +157,41 @@ describe('#202 the package without the app', () => {
       recording: null,
       practiceRecording: null,
     });
+  });
+});
+
+describe('#203 start of the file in the clock of the sequencer', () => {
+  it('#203/AK4 the browser recorder takes the start from the status of its own take', async () => {
+    let listener: ((s: RecordingStatus) => void) | null = null;
+    const mic: MicRecorder = {
+      onStatus: (l) => ((listener = l), () => undefined),
+      problem: null,
+      microphoneOpen: true,
+      acquire: () => Promise.resolve(true),
+      release: () => undefined,
+      start: () => Promise.resolve(0),
+      stop: () => Promise.resolve({ code: 0, size: 0, seconds: 0, keptSeconds: 0 }),
+    };
+    const folder = { read: () => Promise.resolve(new Uint8Array()), delete: () => Promise.resolve() };
+    const r = new BrowserRecorder(mic, folder, { now: () => 7 });
+    await r.startArmed('recordings/a.flac', 'microphone', { thresholdDb: -30, silenceSeconds: 5, tailSeconds: 1 });
+    const status = (s: Partial<RecordingStatus>) =>
+      listener?.({ name: 'take-7-1.flac', gate: 2, seconds: 3, keptSeconds: 1, level: 0, silent: false, ...s });
+    expect(await r.startTime()).toBeNull();
+    status({ startTime: null });
+    expect(await r.startTime()).toBeNull();
+    status({ startTime: 12.5 });
+    status({ name: 'other.flac', startTime: 99 }); // not its take
+    expect(await r.startTime()).toBe(12.5);
+    await r.stop();
+    expect(await r.startTime()).toBe(12.5); // the last take, until the next starts
+    await r.start('recordings/b.flac');
+    expect(await r.startTime()).toBeNull();
+  });
+
+  it('#203/AK1 the desktop recorder asks the core', async () => {
+    const core = { startTime: () => Promise.resolve(42) } as unknown as CoreRecorder;
+    const store = { exists: () => Promise.resolve(false), delete: () => Promise.resolve(), locate: (n: string) => n };
+    expect(await new DesktopRecorder(core, store).startTime()).toBe(42);
   });
 });

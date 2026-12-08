@@ -9,7 +9,9 @@ use std::sync::Arc;
 use tauri::ipc::{Channel, InvokeBody, Request, Response};
 use tauri::{async_runtime, State};
 
-use crate::core::{self, rec, Armed, Code, Mp3Job, Ramp, SeqEvent, SeqRamp, TimedRamp, ERR_INVALID_ARGUMENT};
+use crate::core::{
+    self, rec, Armed, Code, Mp3Job, Ramp, SeqEvent, SeqRamp, SeqTiming, TimedRamp, ERR_INVALID_ARGUMENT,
+};
 use crate::ticker::CoreState;
 use crate::Audio;
 
@@ -296,6 +298,11 @@ pub fn seq_position_beats(audio: State<'_, Audio>) -> f64 {
     audio.player.seq_position_beats()
 }
 
+#[tauri::command]
+pub fn seq_timing(audio: State<'_, Audio>) -> SeqTiming {
+    audio.player.seq_timing()
+}
+
 /// Reads a number from a header of a binary request.
 fn header_f64(request: &Request<'_>, name: &str) -> Result<f64> {
     request
@@ -427,6 +434,11 @@ pub fn rec_gate_state() -> i32 {
 #[tauri::command]
 pub fn rec_kept_seconds() -> f64 {
     rec::kept_seconds()
+}
+
+#[tauri::command]
+pub fn rec_start_time() -> Option<f64> {
+    rec::start_time()
 }
 
 #[tauri::command]

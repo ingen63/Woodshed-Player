@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <limits>
 #include <thread>
 
 #include "flac_writer.hpp"
@@ -140,6 +141,13 @@ public:
   // #140: whether this recording is armed, and its gate (state and kept frames).
   [[nodiscard]] bool gated() const { return gated_; }
   [[nodiscard]] const SoundGate &gate() const { return gate_; }
+  // #203: clock time (wp::clockSeconds) of the first frame of the stream: the earliest «now minus
+  // the frames pushed so far» over every push, since a callback may come late but never early.
+  // NaN before the first push.
+  [[nodiscard]] double streamStartTime() const;
+  // #203: clock time of the first frame in the file (armed: streamStartTime plus the start of the
+  // file in the stream); NaN before it is known.
+  [[nodiscard]] double fileStartTime() const;
 
 private:
   // Writes the frames the gate keeps into the file.
@@ -163,6 +171,9 @@ private:
   FlacWriter flac_;
   SoundGate gate_;
   bool gated_ = false;
+  double rate_ = 0;
+  // #203: the earliest estimate of streamStartTime, +inf before the first push
+  std::atomic<double> streamStart_{std::numeric_limits<double>::infinity()};
   std::thread writer_;
   std::atomic<bool> writerRun_{false};
 };

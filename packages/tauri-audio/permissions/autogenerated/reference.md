@@ -1076,6 +1076,32 @@ Denies the rec_start_source command without any pre-configured scope.
 <tr>
 <td>
 
+`audio:allow-rec-start-time`
+
+</td>
+<td>
+
+Enables the rec_start_time command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:deny-rec-start-time`
+
+</td>
+<td>
+
+Denies the rec_start_time command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `audio:allow-rec-stop`
 
 </td>
@@ -1511,6 +1537,32 @@ Enables the seq_stop command without any pre-configured scope.
 <td>
 
 Denies the seq_stop command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:allow-seq-timing`
+
+</td>
+<td>
+
+Enables the seq_timing command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:deny-seq-timing`
+
+</td>
+<td>
+
+Denies the seq_timing command without any pre-configured scope.
 
 </td>
 </tr>

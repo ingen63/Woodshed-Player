@@ -159,6 +159,7 @@ export class WebAudioCore implements AudioCore {
   #seqBpm = 120;
   #seqLoopPasses = 0;
   #seqPositionBeats = 1;
+  #seqTime: number | null = null;
   #underruns = 0;
   #underrunSeconds = 0;
   #loadState: number = WpCode.loadIdle;
@@ -232,6 +233,7 @@ export class WebAudioCore implements AudioCore {
       this.#seqBpm = Number(s['seqBpm']);
       this.#seqLoopPasses = Number(s['seqLoopPasses']);
       this.#seqPositionBeats = Number(s['seqPositionBeats']);
+      this.#seqTime = typeof s['seqTime'] === 'number' ? s['seqTime'] : null;
     }
     const state: WebCoreState = {
       time: Number(s['time'] ?? 0),
@@ -499,6 +501,9 @@ export class WebAudioCore implements AudioCore {
     setTrackMute: (track: number, muted: boolean) => core.#worklet.send('seqTrackMute', [track, muted]),
     get positionBeats() {
       return core.#seqPositionBeats;
+    },
+    get timing() {
+      return { beat: core.#seqPositionBeats, time: core.#seqTime };
     },
   }))(this);
 }

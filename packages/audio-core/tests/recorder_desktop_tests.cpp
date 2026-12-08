@@ -15,6 +15,7 @@
 #include <thread>
 #include <vector>
 
+#include "clock.hpp"
 #include "flac_writer.hpp"
 #include "miniaudio_impl.hpp"
 #include "recorder_core.hpp"
@@ -466,6 +467,29 @@ void armedRecordsThreePhases() { // #162/AK4 (in place of AK6): «Armed», three
   CHECK(files == 3);
 }
 
+void startTimeOfTheFile() { // #203/AK1: clock time of the first frame in the file
+  TempDir dir;
+  // Without arming: the file is the stream, which begins at the start.
+  CHECK(wp_rec_set_input(WP_REC_INPUT_SILENCE) == 0);
+  const double started = wp::clockSeconds();
+  CHECK(wp_rec_start_source(dir.file("plain.flac").c_str(), WP_REC_SOURCE_MIC) == 0);
+  sleepSeconds(0.3);
+  CHECK(std::fabs(wp_rec_start_time() - started) < 0.05);
+  wp_rec_stop();
+  // Armed: NaN while waiting; then 1 s before the sound.
+  CHECK(wp_rec_start_armed_tail(dir.file("armed.flac").c_str(), WP_REC_SOURCE_MIC, -30.0, 5.0,
+                                1.0) == 0);
+  sleepSeconds(1.5);
+  CHECK(std::isnan(wp_rec_start_time()));
+  const double sound = wp::clockSeconds();
+  CHECK(wp_rec_set_input(WP_REC_INPUT_TONE) == 0);
+  CHECK(waitForGate(WP_REC_GATE_RECORDING));
+  // The artificial input hands over blocks at its own pace: the sound lies within a block or two.
+  CHECK(std::fabs(wp_rec_start_time() - (sound - 1.0)) < 0.05);
+  wp_rec_stop();
+  CHECK(wp_rec_set_input(WP_REC_INPUT_SILENCE) == 0);
+}
+
 void stoppedWhileArmedKeepsNoSound() { // #162: stopped before the sound: an empty take
   CHECK(wp_rec_set_input(WP_REC_INPUT_SILENCE) == 0);
   TempDir dir;
@@ -534,6 +558,7 @@ int main() {
   toneRecordsFlacWith24Bit();
   silenceIsReportedAsSilence();
   armedRecordsThreePhases();
+  startTimeOfTheFile();
   stoppedWhileArmedKeepsNoSound();
   flacWriterOpensUtf8Paths();
   wavFileOpensUtf8Paths();

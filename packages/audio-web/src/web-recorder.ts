@@ -89,6 +89,8 @@ export interface RecordingStatus {
   readonly silent: boolean;
   /** 'storage' when the storage was full, 'error' when the core or the file failed. */
   readonly interrupted?: string;
+  /** #203: time of the AudioContext (seconds) of the first frame in the file; null until known. */
+  readonly startTime?: number | null;
 }
 
 /** The finished take. */
@@ -98,6 +100,8 @@ export interface TakeResult {
   readonly seconds: number;
   readonly keptSeconds: number;
   readonly interrupted?: string;
+  /** #203: as in RecordingStatus. */
+  readonly startTime?: number | null;
 }
 
 export class WebRecorder {

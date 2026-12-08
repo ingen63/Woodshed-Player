@@ -78,6 +78,9 @@ public:
   // Stream index of the first and last sample above the threshold, -1 before the first.
   [[nodiscard]] long long firstSound() const { return first_; }
   [[nodiscard]] long long lastSound() const { return last_; }
+  // #203: stream index of the first frame in the file (the lead-in included), -1 before the first
+  // sound. Read from other threads.
+  [[nodiscard]] long long startFrame() const { return start_.load(); }
   // Linear threshold for the level in dBFS.
   static float linear(double db);
 
@@ -94,6 +97,7 @@ private:
   long long silence_ = 0;  // frames of silence that end the recording (>= postroll_)
   std::atomic<GateState> state_{GateState::Armed};
   std::atomic<long long> kept_{0};
+  std::atomic<long long> start_{-1};
   long long pos_ = 0; // stream index of the next frame
   long long first_ = -1;
   long long last_ = -1;

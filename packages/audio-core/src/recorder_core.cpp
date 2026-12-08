@@ -5,7 +5,9 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
+#include "clock.hpp"
 #include "wp_core.h"
 
 namespace wp::rec {
@@ -95,6 +97,8 @@ Capture::~Capture() { close(); }
 int Capture::open(const char *path, double sampleRate, FileFormat format, const GateConfig *gate) {
   close();
   gated_ = gate != nullptr;
+  rate_ = sampleRate;
+  streamStart_.store(std::numeric_limits<double>::infinity());
   if (gate && !gate_.init(sampleRate, kChannels, *gate))
     return WP_REC_ERR_INVALID_ARGUMENT;
   if (!ring_.init(static_cast<uint32_t>(sampleRate * kRingSeconds)))
@@ -177,7 +181,25 @@ void Capture::push(const TapBuffer *buffers, uint32_t count, const TapFormat &fo
     ring_.write(tmp, n);
     done += n;
   }
+  // #203: the stream began at most «now minus every frame so far» ago; the earliest value wins.
+  if (rate_ > 0) {
+    const double began = clockSeconds() - static_cast<double>(meter_.frames() + total) / rate_;
+    if (began < streamStart_.load(std::memory_order_relaxed))
+      streamStart_.store(began, std::memory_order_relaxed);
+  }
   meter_.add(peak, total);
+}
+
+double Capture::streamStartTime() const {
+  const double s = streamStart_.load(std::memory_order_relaxed);
+  return std::isinf(s) || rate_ <= 0 ? std::numeric_limits<double>::quiet_NaN() : s;
+}
+
+double Capture::fileStartTime() const {
+  const long long start = gated_ ? gate_.startFrame() : 0;
+  if (start < 0)
+    return std::numeric_limits<double>::quiet_NaN();
+  return streamStartTime() + static_cast<double>(start) / rate_;
 }
 
 int micOpenError(ma_result result) {

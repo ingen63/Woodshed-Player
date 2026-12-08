@@ -25,6 +25,7 @@ export type CoreRecorder = Pick<
   | 'keptSeconds'
   | 'level'
   | 'onlySilence'
+  | 'startTime'
 >;
 
 /** Recordings outside the library folder, by their full path. */
@@ -98,6 +99,11 @@ export class DesktopRecorder implements Recorder {
 
   get onlySilence(): boolean {
     return this.#core.onlySilence;
+  }
+
+  /** #203: time of the first frame in the file, in the clock of the core. */
+  startTime(): Promise<number | null> {
+    return this.#core.startTime();
   }
 
   /** The desktop never ends a recording by itself. */

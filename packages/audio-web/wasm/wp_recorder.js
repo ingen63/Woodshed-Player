@@ -12,7 +12,10 @@
 //                           counts as full
 //   stop []                 waits for { end } on the port (at most 1 s), finishes the file:
 //                           { code, size, seconds, keptSeconds, interrupted }
-// While recording it sends { status: { gate, seconds, keptSeconds, level, silent, interrupted } } about every
+// #203: «wp-mic» sends with each block `at`, its first frame in the AudioContext; the first one is the start of the
+// stream. `startTime` (status and result) is the time of the AudioContext of the first frame in the file, null until
+// it is known (armed: until the sound came).
+// While recording it sends { status: { gate, seconds, keptSeconds, level, silent, interrupted, startTime } } about every
 // 50 ms of audio. `interrupted` is 'storage' when the storage was full (#157/AK8: the file ends with what was
 // stored, nothing more is recorded) or 'error' when the core or the file failed.
 import { createRecordingCore, WP_OK } from './wp_core_web.mjs';
@@ -44,8 +47,15 @@ function status(j) {
       level: core.takeLevel(),
       silent: core.onlySilence,
       interrupted: j.interrupted,
+      startTime: startTime(j),
     },
   });
+}
+
+// #203: the time of the AudioContext of the first frame in the file, or null.
+function startTime(j) {
+  const s = core.startSeconds;
+  return j.streamAt === undefined || !Number.isFinite(s) ? null : j.streamAt / j.sampleRate + s;
 }
 
 // Stores what the core encoded since the last call; storage full ends the file before that piece.
@@ -88,6 +98,7 @@ function onAudio(j, data) {
     return;
   }
   if (!data.frames || j.interrupted || j.stopped) return;
+  if (j.streamAt === undefined && typeof data.at === 'number') j.streamAt = data.at;
   const r = core.feed(data.frames);
   store(j);
   if (r !== WP_OK && !j.interrupted) {
@@ -123,6 +134,8 @@ async function start(options, port) {
     size: 0,
     since: 0,
     every: Math.round(STATUS_EVERY * options.sampleRate),
+    sampleRate: options.sampleRate,
+    streamAt: undefined,
     interrupted: null,
     ended: false,
     stopped: false,
@@ -165,6 +178,7 @@ async function stop() {
     seconds: core.seconds,
     keptSeconds: core.keptSeconds,
     interrupted: j.interrupted,
+    startTime: startTime(j),
   };
   status(j);
   await j.file.flush();

@@ -70,6 +70,15 @@ pub struct SeqRamp {
     pub every_passes: i32,
 }
 
+/// #203: a beat of the sequencer and the time it is due, in the clock of the core (seconds of the
+/// monotonic clock, the same as `rec::start_time`); `time` is None before the first block.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeqTiming {
+    pub beat: f64,
+    pub time: Option<f64>,
+}
+
 /// A sample id (> 0) or the error code of the core.
 fn sample_id(code: c_int) -> Result<i32, Code> {
     if code > 0 {
@@ -352,6 +361,17 @@ impl Player {
     pub fn seq_position_beats(&self) -> f64 {
         unsafe { ffi::wp_seq_position_beats(self.p()) }
     }
+
+    /// #203: beat and time of the same rendered block.
+    pub fn seq_timing(&self) -> SeqTiming {
+        let (mut beat, mut time) = (1.0, f64::NAN);
+        // SAFETY: both pointers point to locals that outlive the call.
+        unsafe { ffi::wp_seq_timing(self.p(), &mut beat, &mut time) }
+        SeqTiming {
+            beat,
+            time: time.is_finite().then_some(time),
+        }
+    }
 }
 
 impl Drop for Player {
@@ -486,6 +506,13 @@ pub mod rec {
 
     pub fn kept_seconds() -> f64 {
         unsafe { ffi::wp_rec_kept_seconds() }
+    }
+
+    /// #203: the time of the first frame in the file, in the clock of `Player::seq_timing`; None
+    /// before it is known.
+    pub fn start_time() -> Option<f64> {
+        let t = unsafe { ffi::wp_rec_start_time() };
+        t.is_finite().then_some(t)
     }
 
     pub fn stop() {

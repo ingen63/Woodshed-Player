@@ -445,6 +445,8 @@ export class WpRecordingCore {
   get gate() { return this.x.wp_web_rec_gate(this.r); }
   get seconds() { return this.x.wp_web_rec_seconds(this.r); }
   get keptSeconds() { return this.x.wp_web_rec_kept_seconds(this.r); }
+  // #203: seconds of the stream before the first frame of the file; NaN until it is known.
+  get startSeconds() { return this.x.wp_web_rec_start_seconds(this.r); }
   // Peak since the last call.
   takeLevel() { return this.x.wp_web_rec_level(this.r); }
   get onlySilence() { return this.x.wp_web_rec_only_silence(this.r) !== 0; }

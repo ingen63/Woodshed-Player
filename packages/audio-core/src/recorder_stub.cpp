@@ -1,5 +1,7 @@
 // Recording on platforms without one (iOS, the offline and browser cores; #162: Windows and Linux
 // have recorder_desktop.cpp).
+#include <limits>
+
 #include "wp_core.h"
 
 extern "C" {
@@ -13,6 +15,7 @@ int wp_rec_start_armed_tail(const char *, int, double, double, double) {
 }
 int wp_rec_gate_state(void) { return WP_REC_GATE_OFF; }
 double wp_rec_kept_seconds(void) { return 0.0; }
+double wp_rec_start_time(void) { return std::numeric_limits<double>::quiet_NaN(); }
 void wp_rec_stop(void) {}
 int wp_rec_is_recording(void) { return 0; }
 double wp_rec_seconds(void) { return 0.0; }

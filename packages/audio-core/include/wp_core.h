@@ -184,6 +184,13 @@ WP_API void wp_seq_track_mute(wp_player *p, int track, int muted);
 /* Beat at the end of the last rendered block: ahead of the audible beat by at most the output
  * latency. 1.0 before the first start. */
 WP_API double wp_seq_position_beats(wp_player *p);
+/* #203: the beat of wp_seq_position_beats and the time at which that frame is due, as one pair
+ * from the same rendered block. Natively the time is the clock of the core (seconds of the
+ * monotonic clock, the same as wp_rec_start_time), taken in the audio callback: the frame sounds
+ * later by the output latency, which the caller measures once. In the browser core the time is the
+ * audio rendered so far by this player, in seconds. *beat 1.0 and *time NaN before the first block;
+ * NULL pointers are skipped. */
+WP_API void wp_seq_timing(wp_player *p, double *beat, double *time);
 
 /* ---- Trimming start and end of a file (#116) ---- */
 /* Shortest part that may remain, in seconds. */
@@ -282,6 +289,11 @@ WP_API int wp_rec_gate_state(void);
 /* #140: seconds written to the file so far (armed: from 1 s before the first sound; otherwise the
  * same as wp_rec_seconds). */
 WP_API double wp_rec_kept_seconds(void);
+/* #203: time of the first frame in the file of the current or last recording, in the clock of
+ * wp_seq_timing (seconds of the monotonic clock), estimated from the input callbacks; the input
+ * latency comes on top. Armed: once the sound came (1 s before it). NaN before that and where
+ * nothing records. */
+WP_API double wp_rec_start_time(void);
 WP_API void wp_rec_stop(void);
 WP_API int wp_rec_is_recording(void);
 WP_API double wp_rec_seconds(void);

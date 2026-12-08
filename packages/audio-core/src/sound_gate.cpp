@@ -21,6 +21,7 @@ bool SoundGate::init(double sampleRate, uint32_t channels, const GateConfig &con
   pending_.assign(static_cast<size_t>(silence_ - postroll_) * channels_, 0.0f);
   state_.store(GateState::Armed);
   kept_.store(0);
+  start_.store(-1);
   pos_ = 0;
   first_ = -1;
   last_ = -1;
@@ -49,6 +50,7 @@ void SoundGate::startRecording(FrameSink &sink) {
   const long long have = std::min(preCount_, preroll_);
   const long long oldest = (preCount_ - have) % std::max<long long>(1, preroll_);
   const long long tail = std::min(have, preroll_ - oldest);
+  start_.store(pos_ - have);
   emit(&pre_[static_cast<size_t>(oldest) * channels_], static_cast<uint32_t>(tail), sink);
   emit(pre_.data(), static_cast<uint32_t>(have - tail), sink);
   state_.store(GateState::Recording);

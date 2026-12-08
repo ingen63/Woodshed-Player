@@ -81,6 +81,9 @@ export interface Recorder {
   exists(path: string): Promise<boolean>;
   /** #157: removes the recording file at `path` (a cancelled armed recording); gone already is fine. */
   delete(path: string): Promise<void>;
+  /** #203: time of the first frame in the file of the current or last recording (natively the clock of the core,
+   *  in the browser the AudioContext), the time base of the sequencer's timing; null until it is known. */
+  startTime?(): Promise<number | null>;
 }
 
 /** #140: settings of an armed recording; missing values are the core's defaults. */

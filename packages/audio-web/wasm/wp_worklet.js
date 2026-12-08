@@ -21,6 +21,9 @@
 // and checking happen while a command is handled, never in process(). The state carries the sequencer (seqRunning,
 // seqBpm, seqLoopPasses, seqPositionBeats) and the underruns the worklet counted (UnderrunMeter in wp_core_web.mjs):
 // `underruns` and `underrunSeconds`.
+// #203: the state also carries `seqTime`: the time of the AudioContext (seconds) at which the frame after the last
+// rendered block is due, the frame of `seqPositionBeats`; null before the first block. «wp-mic» sends with each block
+// `at`, the frame of the AudioContext of its first frame, so a recording and the sequencer share one clock.
 import { createCoreSync, MAX_BLOCK, UnderrunMeter, WP_OK } from './wp_core_web.mjs';
 
 const WP_ERR_CANCELLED = -7;
@@ -50,6 +53,7 @@ class WpCoreProcessor extends AudioWorkletProcessor {
       const state = Object.fromEntries(QUERIES.map((q) => [q, this.core[q]]));
       state.underruns = this.meter.count;
       state.underrunSeconds = this.meter.seconds;
+      state.seqTime = this.seqTime ?? null;
       return state;
     }
     if (cmd === 'initResults') return this.initResults;
@@ -106,6 +110,8 @@ class WpCoreProcessor extends AudioWorkletProcessor {
       const end = Math.min(out[0].length, done + MAX_BLOCK);
       this.core.render(out[0].subarray(done, end), out[1].subarray(done, end));
     }
+    // #203: the frame after this block is due then (currentTime is the time of this block)
+    this.seqTime = currentTime + out[0].length / sampleRate;
     if (this.stateFrames > 0) this.pushState(out);
     if (this.pcmId !== undefined) this.pumpPcm();
     return true;
@@ -159,12 +165,13 @@ class WpMicProcessor extends AudioWorkletProcessor {
   fresh() {
     this.buf = new Float32Array(this.block * this.channels);
     this.n = 0;
+    this.at = 0; // #203: frame of the AudioContext of the first frame in buf
   }
 
   flush() {
     if (!this.n) return;
     const part = this.buf.slice(0, this.n * this.channels);
-    this.out.postMessage({ frames: part }, [part.buffer]);
+    this.out.postMessage({ frames: part, at: this.at }, [part.buffer]);
     this.fresh();
   }
 
@@ -174,10 +181,11 @@ class WpMicProcessor extends AudioWorkletProcessor {
     const ch = this.channels;
     const frames = input[0].length;
     for (let i = 0; i < frames; i++) {
+      if (this.n === 0) this.at = currentFrame + i;
       for (let c = 0; c < ch; c++) this.buf[this.n * ch + c] = input[Math.min(c, input.length - 1)][i];
       if (++this.n === this.block) {
         const full = this.buf;
-        this.out.postMessage({ frames: full }, [full.buffer]);
+        this.out.postMessage({ frames: full, at: this.at }, [full.buffer]);
         this.fresh();
       }
     }

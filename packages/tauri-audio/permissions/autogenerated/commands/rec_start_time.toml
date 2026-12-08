@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-start-time"
+description = "Enables the rec_start_time command without any pre-configured scope."
+commands.allow = ["rec_start_time"]
+
+[[permission]]
+identifier = "deny-rec-start-time"
+description = "Denies the rec_start_time command without any pre-configured scope."
+commands.deny = ["rec_start_time"]

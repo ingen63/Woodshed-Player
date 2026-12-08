@@ -70,6 +70,7 @@ export class BrowserRecorder implements Recorder {
   // Stryker disable next-line BooleanLiteral: every start sets it before it is read
   #silent = true;
   #interrupted: string | null = null;
+  #startTime: number | null = null;
 
   constructor(mic: MicRecorder, folder: TakeFolder, o: BrowserRecorderOptions = {}) {
     this.#mic = mic;
@@ -89,6 +90,12 @@ export class BrowserRecorder implements Recorder {
     this.#level = Math.max(this.#level, s.level);
     this.#silent = s.silent;
     if (s.interrupted !== undefined) this.#interrupted = s.interrupted;
+    if (typeof s.startTime === 'number') this.#startTime = s.startTime;
+  }
+
+  /** #203: time of the AudioContext of the first frame in the file of the current or last take. */
+  startTime(): Promise<number | null> {
+    return Promise.resolve(this.#startTime);
   }
 
   /** Why the microphone did not open at the last `acquire`. */
@@ -174,6 +181,7 @@ export class BrowserRecorder implements Recorder {
     this.#level = 0;
     this.#silent = true;
     this.#interrupted = null;
+    this.#startTime = null;
     const options: { -readonly [K in keyof TakeOptions]: TakeOptions[K] } = { name };
     if (armed !== undefined) options.armed = armed;
     if (this.#storageLimit !== undefined) options.storageLimit = this.#storageLimit;

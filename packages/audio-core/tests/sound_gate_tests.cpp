@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "clock.hpp"
 #include "player_core.hpp"
 #include "recorder_core.hpp"
 #include "sound_gate.hpp"
@@ -581,6 +582,83 @@ void captureStoppedInAPauseEndsThere() { // #147/AK4: the FLAC file ends where i
 
 } // namespace
 
+void startFrameIsTheFirstFrameOfTheFile() { // #203/AK2: stream index of the start of the file
+  for (const double before : {2.5, 1.0, 0.4, 0.0}) {
+    Signal s;
+    s.hiss(before).tone(0.5).silence(6.0);
+    SoundGate gate;
+    CHECK(gate.init(kRate, 2, {}));
+    CHECK(gate.startFrame() == -1); // armed: no file yet
+    const Collect c = run(gate, s, 700);
+    // The lead-in is a second, or shorter when the sound came earlier.
+    const long long expected =
+        Signal::frames(before) - std::min(Signal::frames(before), Signal::frames(1.0));
+    CHECK(gate.startFrame() == expected);
+    CHECK(gate.firstSound() - gate.startFrame() ==
+          std::min(Signal::frames(before), Signal::frames(1.0)));
+  }
+}
+
+void startFrameStartsOver() { // #203/AK2: a new init forgets the start
+  Signal s;
+  s.tone(0.5).silence(6.0);
+  SoundGate gate;
+  run(gate, s);
+  CHECK(gate.startFrame() == 0);
+  CHECK(gate.init(kRate, 2, {}));
+  CHECK(gate.startFrame() == -1);
+}
+
+void captureStartTimes() { // #203/AK1: clock time of the stream and of the file
+  Signal s;
+  s.silence(1.5).tone(0.5).silence(6.0);
+  TempFile f;
+  Capture c;
+  const GateConfig gate{};
+  CHECK(c.open(f.path.string().c_str(), kRate, FileFormat::Flac, &gate) == 0);
+  CHECK(std::isnan(c.streamStartTime())); // nothing pushed yet
+  CHECK(std::isnan(c.fileStartTime()));
+  const double before = wp::clockSeconds();
+  push(c, s);
+  c.close();
+  // The test pushes faster than real time: the earliest «now minus frames» lies before the first
+  // push by about the length of the signal, never after it.
+  const double length = static_cast<double>(s.frameCount()) / kRate;
+  CHECK(c.streamStartTime() <= before);
+  CHECK(c.streamStartTime() >= before - length - 0.001);
+  // Armed: the file begins 1 s before the tone, 0.5 s into the stream.
+  CHECK(std::fabs(c.fileStartTime() - c.streamStartTime() - 0.5) < 1e-9);
+
+  Capture plain;
+  TempFile g;
+  CHECK(plain.open(g.path.string().c_str(), kRate, FileFormat::Flac) == 0);
+  push(plain, s);
+  plain.close();
+  CHECK(plain.fileStartTime() == plain.streamStartTime()); // without arming the file is the stream
+}
+
+void streamStartTimeFollowsRealTime() { // #203/AK1: pushed in real time, the start is the first
+                                        // push
+  Signal s;
+  s.silence(0.3);
+  TempFile f;
+  Capture c;
+  CHECK(c.open(f.path.string().c_str(), kRate, FileFormat::Flac) == 0);
+  constexpr uint32_t kBlock = 480; // 10 ms
+  const double first = wp::clockSeconds();
+  for (uint32_t done = 0; done < s.frameCount(); done += kBlock) {
+    // a block arrives once it has been recorded
+    while (wp::clockSeconds() < first + static_cast<double>(done + kBlock) / kRate)
+      std::this_thread::sleep_for(std::chrono::microseconds(200));
+    const TapBuffer b{2, kBlock * 2 * static_cast<uint32_t>(sizeof(float)),
+                      s.samples().data() + static_cast<size_t>(done) * 2};
+    c.push(&b, 1, {2, false});
+  }
+  c.close();
+  // Late callbacks only make the estimate later; the earliest stays within a few ms of the truth.
+  CHECK(std::fabs(c.streamStartTime() - first) < 0.005);
+}
+
 int main() {
   const std::vector<std::pair<std::string, std::function<void()>>> tests = {
       {"armedKeepsNothingBelowThreshold", armedKeepsNothingBelowThreshold},
@@ -612,6 +690,10 @@ int main() {
       {"#147/AK6 finishWhileArmedOrDoneKeepsNothing", finishWhileArmedOrDoneKeepsNothing},
       {"#147 initRejectsTailOutOfRange", initRejectsTailOutOfRange},
       {"#147/AK4 captureStoppedInAPauseEndsThere", captureStoppedInAPauseEndsThere},
+      {"#203/AK2 startFrameIsTheFirstFrameOfTheFile", startFrameIsTheFirstFrameOfTheFile},
+      {"#203/AK2 startFrameStartsOver", startFrameStartsOver},
+      {"#203/AK1 captureStartTimes", captureStartTimes},
+      {"#203/AK1 streamStartTimeFollowsRealTime", streamStartTimeFollowsRealTime},
   };
   for (const auto &[name, fn] : tests) {
     const int before = failures;

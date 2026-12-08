@@ -787,6 +787,18 @@
           "markdownDescription": "Denies the rec_start_source command without any pre-configured scope."
         },
         {
+          "description": "Enables the rec_start_time command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-start-time",
+          "markdownDescription": "Enables the rec_start_time command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_start_time command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-start-time",
+          "markdownDescription": "Denies the rec_start_time command without any pre-configured scope."
+        },
+        {
           "description": "Enables the rec_stop command without any pre-configured scope.",
           "type": "string",
           "const": "allow-rec-stop",
@@ -989,6 +1001,18 @@
           "type": "string",
           "const": "deny-seq-stop",
           "markdownDescription": "Denies the seq_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the seq_timing command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-timing",
+          "markdownDescription": "Enables the seq_timing command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_timing command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-timing",
+          "markdownDescription": "Denies the seq_timing command without any pre-configured scope."
         },
         {
           "description": "Enables the seq_track_mute command without any pre-configured scope.",

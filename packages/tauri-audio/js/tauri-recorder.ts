@@ -69,6 +69,13 @@ export class TauriRecorder {
     return this.#start(WpRecGate.armed, 'rec_start_armed_tail', { path, armed });
   }
 
+  /** #203: time of the first frame in the file of the current or last take, in the clock of the core (the time of
+   *  `seq_timing`); null until it is known (armed: until the sound came). */
+  async startTime(): Promise<number | null> {
+    const t = await this.#ipc.invoke('rec_start_time');
+    return typeof t === 'number' ? t : null;
+  }
+
   async #start(gate: number, cmd: string, args: Record<string, unknown>): Promise<TauriRecordingError | null> {
     try {
       await this.#ipc.invoke(cmd, args);

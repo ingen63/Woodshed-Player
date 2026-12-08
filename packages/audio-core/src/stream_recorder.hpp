@@ -63,6 +63,9 @@ public:
   // Frames fed so far, and frames kept for the file.
   [[nodiscard]] long long frames() const { return frames_; }
   [[nodiscard]] long long keptFrames() const { return kept_; }
+  // #203: stream index of the first frame in the file: 0 without arming, armed -1 until the first
+  // sound.
+  [[nodiscard]] long long startFrame() const { return armed_ ? gate_.startFrame() : 0; }
   // Highest peak since the last call (0–1 and above); resets it.
   float takeLevel();
   // Only silence so far (no input).

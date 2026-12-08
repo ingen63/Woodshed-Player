@@ -2,7 +2,7 @@
 // app/lib/player/audio_core.dart. The browser has the WASM core in an AudioWorklet (web-audio-core.ts), the
 // desktop app the native core over tauri-audio (M4); both fulfil this interface. Times in seconds of the
 // original file.
-import type { SeqEvent, SeqRamp, Waveform } from './types.ts';
+import type { SeqEvent, SeqRamp, SeqTiming, Waveform } from './types.ts';
 
 export interface AudioCore {
   /** Starts loading in the background. `WpCode.ok` or an error code (< 0). */
@@ -86,4 +86,6 @@ export interface SequencerBackend {
   setTrackMute(track: number, muted: boolean): void;
   /** Beat at the end of the last rendered block. 1 before the first start. */
   readonly positionBeats: number;
+  /** #203: `positionBeats` with the time it is due, from the same block (last reported state). */
+  readonly timing: SeqTiming;
 }

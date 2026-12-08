@@ -857,6 +857,7 @@ void recordingUnavailableOffline() {
         WP_REC_ERR_UNSUPPORTED); // #147
   CHECK(wp_rec_gate_state() == WP_REC_GATE_OFF);
   CHECK(wp_rec_kept_seconds() == 0.0);
+  CHECK(std::isnan(wp_rec_start_time())); // #203: nothing records, no start
   wp_rec_stop();
   CHECK(wp_rec_is_recording() == 0);
   CHECK(wp_rec_seconds() == 0.0);
@@ -1138,11 +1139,14 @@ void webRecordingArmed() {
   if (!r)
     return;
   CHECK(wp_web_rec_gate(r) == WP_REC_GATE_ARMED);
+  CHECK(std::isnan(wp_web_rec_start_seconds(r))); // #203/AK4: no sound yet, no file
   std::vector<float> gates;
   const std::vector<uint8_t> file = webRecording(r, mono, 2, gates);
   CHECK(wp_web_rec_gate(r) == WP_REC_GATE_DONE);
   CHECK(std::fabs(wp_web_rec_seconds(r) - static_cast<double>(mono.size()) / rate) < 1e-9);
   CHECK(std::fabs(wp_web_rec_kept_seconds(r) - 3.8) < 0.01);
+  // #203/AK4: the file begins 1 s before the tone at 1.5 s, exactly to the frame.
+  CHECK(wp_web_rec_start_seconds(r) == 0.5);
   CHECK(std::fabs(wp_web_rec_level(r) - 0.5f) < 1e-6f); // peak since the start, then reset
   CHECK(wp_web_rec_level(r) == 0.0f);
   wp_web_rec_free(r);
@@ -1174,6 +1178,7 @@ void webRecordingArmed() {
   std::vector<float> none;
   const std::vector<float> part(mono.begin() + rate, mono.begin() + 2 * rate);
   const std::vector<uint8_t> plain = webRecording(r, part, 1, none);
+  CHECK(wp_web_rec_start_seconds(r) == 0.0); // #203: without arming the file is the stream
   CHECK(wp_web_rec_only_silence(r) == 0);
   CHECK(wp_web_rec_feed(r, 0) == WP_REC_ERR_INVALID_ARGUMENT);
   CHECK(wp_web_rec_feed(r, WP_WEB_MAX_BLOCK + 1) == WP_REC_ERR_INVALID_ARGUMENT);
@@ -1221,6 +1226,7 @@ void webRecordingArmed() {
   CHECK(wp_web_rec_header(nullptr) == nullptr && wp_web_rec_header_size(nullptr) == 0);
   CHECK(wp_web_rec_gate(nullptr) == WP_REC_GATE_OFF && wp_web_rec_cut(nullptr) == 0.0);
   CHECK(wp_web_rec_seconds(nullptr) == 0.0 && wp_web_rec_kept_seconds(nullptr) == 0.0);
+  CHECK(std::isnan(wp_web_rec_start_seconds(nullptr)));
   CHECK(wp_web_rec_level(nullptr) == 0.0f && wp_web_rec_only_silence(nullptr) == 0);
   wp_web_rec_take(nullptr);
   wp_web_rec_free(nullptr);
@@ -1398,7 +1404,20 @@ void sequencerBeatTwoAt24000() {
       at.push_back(k);
   CHECK(at == std::vector<size_t>{24000});
   CHECK(wp_seq_bpm(p) == 120.0);
+  // #203/AK3: after 30 000 frames the next one is due at 0.625 s, on beat 1 + 0.625 × 2.
+  double beat = 0.0;
+  double time = 0.0;
+  wp_seq_timing(p, &beat, &time);
+  CHECK(time == 0.625);
+  CHECK(std::fabs(beat - 2.25) < 1e-9);
+  wp_seq_timing(p, nullptr, nullptr);
   wp_destroy(p);
+  wp_seq_timing(nullptr, &beat, &time); // no player: beat 1, no time
+  CHECK(beat == 1.0 && std::isnan(time));
+  wp_player *fresh = wp_web_create(48000);
+  wp_seq_timing(fresh, &beat, &time); // nothing rendered yet
+  CHECK(beat == 1.0 && std::isnan(time));
+  wp_destroy(fresh);
 }
 
 // A plan like an accompaniment: guitar (down and up strokes, damped), bass and click on three

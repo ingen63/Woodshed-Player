@@ -87,6 +87,13 @@ void nullHandleIsSafe() { // every call accepts a null player without crashing
   wp_metro_set_volume(nullptr, 0.0f);
   wp_metro_set_ramp(nullptr, 1, 100, 120, 5, 4);
   wp_metro_set_ramp_timed(nullptr, 1, 100, 120, 60);
+  // #203: no player, no time; NULL pointers are skipped.
+  double beat = 0.0;
+  double time = 0.0;
+  wp_seq_timing(nullptr, &beat, &time);
+  CHECK(beat == 1.0);
+  CHECK(std::isnan(time));
+  wp_seq_timing(nullptr, nullptr, nullptr);
   wp_destroy(nullptr);
 }
 
@@ -299,6 +306,51 @@ void sequencerThroughCApi() {
   wp_destroy(p);
 }
 
+// #203/AK3: beat and time of wp_seq_timing belong together: between two readings the beats
+// advance by the seconds times BPM / 60, within a block of the device; the time is the clock of
+// the core (steady_clock), near now.
+void seqTimingIsAPair() {
+  wp_player *p = wp_create();
+  CHECK(p != nullptr);
+  if (!p)
+    return;
+  double beat = 0.0;
+  double time = 0.0;
+  wp_seq_timing(p, &beat, &time);
+  CHECK(beat == 1.0); // before the first block
+  const int id = wp_seq_sample_load(p, kSine.c_str());
+  wp_seq_track_volume(p, 0, 0.0f); // silent in the test
+  std::vector<wp_seq_event> events(200);
+  for (size_t i = 0; i < events.size(); ++i) {
+    events[i].beat = 1.0 + static_cast<double>(i);
+    events[i].length = 0.5;
+    events[i].volume = 1.0f;
+    events[i].sample = id;
+  }
+  CHECK(wp_seq_schedule(p, 1.0, events.data(), static_cast<int>(events.size())) == WP_OK);
+  wp_seq_set_bpm(p, 300);
+  CHECK(wp_seq_start(p, 1.0) == WP_OK);
+  if (wp_load(p, kSine.c_str()) != WP_ERR_DEVICE_UNAVAILABLE) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    double b1 = 0.0;
+    double t1 = 0.0;
+    wp_seq_timing(p, &b1, &t1);
+    const double now =
+        std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    CHECK(std::fabs(t1 - now) < 0.1); // due within the next blocks
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    double b2 = 0.0;
+    double t2 = 0.0;
+    wp_seq_timing(p, &b2, &t2);
+    CHECK(b2 > b1);
+    CHECK(t2 > t1);
+    // 300 BPM: 5 beats a second; a block of the device is at most about 0.06 beats.
+    CHECK(std::fabs((b2 - b1) - (t2 - t1) * 5.0) < 0.06);
+  }
+  wp_seq_stop(p);
+  wp_destroy(p);
+}
+
 // Recording itself needs real system audio and the user's permission (#51); only the states
 // before a recording and the argument check are tested. Windows and Linux have recorder_desktop.cpp
 // (#162, tested with its artificial input in recorder_desktop_tests), iOS the stub.
@@ -336,7 +388,8 @@ void recorderStartsIdle() {
   CHECK(wp_rec_os_status() == 0);
   CHECK(wp_rec_gate_state() == WP_REC_GATE_OFF);
   CHECK(wp_rec_kept_seconds() == 0.0);
-  wp_rec_stop(); // stopping without a recording is harmless
+  CHECK(std::isnan(wp_rec_start_time())); // #203: no recording, no start
+  wp_rec_stop();                          // stopping without a recording is harmless
   CHECK(wp_rec_is_recording() == 0);
 }
 
@@ -399,6 +452,7 @@ int main(int argc, char **argv) {
       {"loadAndTransport", loadAndTransport},
       {"metronomeThroughCApi", metronomeThroughCApi},
       {"#188 sequencerThroughCApi", sequencerThroughCApi},
+      {"#203/AK3 seqTimingIsAPair", seqTimingIsAPair},
       {"recorderStartsIdle", recorderStartsIdle},
       {"requiredVariable", requiredVariable},
   };

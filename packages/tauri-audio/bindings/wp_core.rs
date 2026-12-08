@@ -168,6 +168,7 @@ unsafe extern "C" {
     pub fn wp_seq_track_volume(p: *mut wp_player, track: ::std::os::raw::c_int, volume: f32);
     pub fn wp_seq_track_mute(p: *mut wp_player, track: ::std::os::raw::c_int, muted: ::std::os::raw::c_int);
     pub fn wp_seq_position_beats(p: *mut wp_player) -> f64;
+    pub fn wp_seq_timing(p: *mut wp_player, beat: *mut f64, time: *mut f64);
     pub fn wp_trim(
         data: *const ::std::os::raw::c_void,
         size: usize,
@@ -211,6 +212,7 @@ unsafe extern "C" {
     ) -> ::std::os::raw::c_int;
     pub fn wp_rec_gate_state() -> ::std::os::raw::c_int;
     pub fn wp_rec_kept_seconds() -> f64;
+    pub fn wp_rec_start_time() -> f64;
     pub fn wp_rec_stop();
     pub fn wp_rec_is_recording() -> ::std::os::raw::c_int;
     pub fn wp_rec_seconds() -> f64;

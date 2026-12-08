@@ -3,6 +3,7 @@
 #include "wp_core_web.h"
 
 #include <cstdlib>
+#include <limits>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -16,6 +17,7 @@ struct wp_player {
   std::vector<float> out;
   std::unique_ptr<wp::Source> pending; // title being taken over piece by piece (#42)
   long long pendingFrames = 0;
+  long long rendered = 0; // #203: frames rendered so far, the time of wp_seq_timing
 };
 
 struct wp_web_rec {
@@ -252,6 +254,11 @@ double wp_web_rec_seconds(wp_web_rec *r) {
 double wp_web_rec_kept_seconds(wp_web_rec *r) {
   return r ? static_cast<double>(r->rec.keptFrames()) / r->sampleRate : 0.0;
 }
+double wp_web_rec_start_seconds(wp_web_rec *r) {
+  const long long start = r ? r->rec.startFrame() : -1;
+  return start < 0 ? std::numeric_limits<double>::quiet_NaN()
+                   : static_cast<double>(start) / r->sampleRate;
+}
 float wp_web_rec_level(wp_web_rec *r) { return r ? r->rec.takeLevel() : 0.0f; }
 int wp_web_rec_only_silence(wp_web_rec *r) { return r && r->rec.onlySilence() ? 1 : 0; }
 void wp_web_rec_free(wp_web_rec *r) { delete r; }
@@ -264,6 +271,7 @@ float *wp_web_render(wp_player *p, int frames) {
   if (frames > WP_WEB_MAX_BLOCK)
     frames = WP_WEB_MAX_BLOCK;
   p->core->render(p->out.data(), frames);
+  p->rendered += frames;
   return p->out.data();
 }
 
@@ -388,6 +396,14 @@ void wp_seq_track_mute(wp_player *p, int track, int muted) {
 }
 double wp_seq_position_beats(wp_player *p) {
   return p ? p->core->sequencer().positionBeats() : 1.0;
+}
+void wp_seq_timing(wp_player *p, double *beat, double *time) {
+  // Offline the render calls come one after the other: position and count belong together.
+  if (beat)
+    *beat = wp_seq_position_beats(p);
+  if (time)
+    *time = p && p->rendered > 0 ? static_cast<double>(p->rendered) / p->core->sampleRate()
+                                 : std::numeric_limits<double>::quiet_NaN();
 }
 
 // Loading by path (#9/AK7): only where there is a file system and threads, i.e. natively and in the

@@ -144,6 +144,13 @@ export interface SeqEvent {
   readonly track?: number;
 }
 
+/** #203: a beat of the sequencer and the time it is due (as SeqTiming of tauri-audio): in the browser seconds of the
+ *  AudioContext, natively seconds of the core's monotonic clock; null before the first block. */
+export interface SeqTiming {
+  readonly beat: number;
+  readonly time: number | null;
+}
+
 /** #193: tempo increase of the sequencer per loop pass (as SeqRamp of tauri-audio). */
 export interface SeqRamp {
   readonly enabled: boolean;
