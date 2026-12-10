@@ -612,8 +612,8 @@ Web-Build) und `property` (Zufallstests in Dart). Die Minuten unten sind die Mes
   Seite und JUnit-Dateien als Artefakt `test-quality-report` hoch. Mutationsläufe sind eigene Jobs; im Job `checks`
   zeigt die Seite für sie «keine Daten».
 - **Werkzeuge:** Node und pnpm aus `.nvmrc` und `packageManager`, Rust aus `rust-toolchain.toml`, das SDK der Vorgängerversion in fester Version nur noch in `ts` und `network-free` (siehe «Geschichte»),
-  `clang-format` und `clang-tidy` in Hauptversion 23 wie Homebrew `llvm` (über `pipx`), der Kern mit clang-18 und
-  passendem `llvm-cov-18`, `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract` und `fuzz` sowie in `pages.yml`
+  `clang-format` und `clang-tidy` in Hauptversion 23 wie Homebrew `llvm` (über `pipx`), der Kern mit clang-23 und
+  passendem `llvm-cov-23` aus Ubuntu 26.04 (#205; der Mull-Lauf bleibt auf Ubuntu 24.04 mit LLVM 18), `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract` und `fuzz` sowie in `pages.yml`
 Emscripten 7.0.0 über `emsdk` (`EMSDK_VERSION`, je Workflow an einer Stelle, nie `latest`, wie Homebrew `emscripten`
 lokal; nach einem Update alle drei nachführen, #77, #79). Die emsdk-Installation liegt im Zwischenspeicher von
 `actions/cache` (Schlüssel `emsdk-<Runner-OS>-<EMSDK_VERSION>`); bei einem Treffer entfällt die Installation, eine neue

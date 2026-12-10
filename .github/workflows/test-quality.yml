@@ -109,10 +109,11 @@ jobs:
       contents: read
       issues: read  # the overview page (#12) reads issues and comments via gh
     env:
-      CC: clang-18
-      CXX: clang++-18
-      LLVM_COV: llvm-cov-18
-      LLVM_PROFDATA: llvm-profdata-18
+      # #205: the LLVM of Ubuntu 26.04 (ubuntu-latest), the same major version as Homebrew llvm
+      CC: clang-23
+      CXX: clang++-23
+      LLVM_COV: llvm-cov-23
+      LLVM_PROFDATA: llvm-profdata-23
       WP_PYTHON_REQUIRED: '1'  # #125: site build and release tests (tools/qa/site.test.ts, release.test.ts)
       WP_ACTIONLINT_REQUIRED: '1'  # #125: installed below, tools/qa/workflow.test.ts #64/AK4
       WP_LAME_REQUIRED: '1'  # #125, #141: built below, packages/audio-core/tests/mp3_export_tests.cpp
@@ -129,16 +130,17 @@ jobs:
           node-version-file: .nvmrc
       - name: LLVM tools (clang-format, clang-tidy, llvm-cov)
         run: |
-          # llvm-cov/llvm-profdata match the compiler (clang-18); run-clang-tidy-18 only drives the
-          # clang-tidy binary named by the Makefile.
-          sudo apt-get install -y -qq llvm-18 clang-tidy-18 >/dev/null
+          # llvm-cov/llvm-profdata match the compiler (clang-23, #205); run-clang-tidy-23 only drives
+          # the clang-tidy binary named by the Makefile.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-23 llvm-23 clang-tidy-23 >/dev/null
           pipx install "clang-format==$LLVM_TOOLS_VERSION"
           pipx install "clang-tidy==$LLVM_TOOLS_VERSION"
           bin=$(pipx environment --value PIPX_BIN_DIR)
           {
             echo "CLANG_FORMAT=$bin/clang-format"
             echo "CLANG_TIDY=$bin/clang-tidy"
-            echo "RUN_TIDY=run-clang-tidy-18"
+            echo "RUN_TIDY=run-clang-tidy-23"
           } >> "$GITHUB_ENV"
           "$bin/clang-format" --version
           "$bin/clang-tidy" --version | head -1

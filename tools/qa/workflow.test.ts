@@ -190,6 +190,32 @@ describe('#10/AK4, AK9 fuzzing', () => {
   });
 });
 
+describe('#205 LLVM of the job checks', () => {
+  it('#205/AK1, AK2, AK3 compiler, coverage tools and run-clang-tidy share one major version, that of clang-format', () => {
+    const checks = job(workflow, 'checks');
+    const major = (re: RegExp, what: string): string => {
+      const m = re.exec(checks);
+      assert.ok(m, `${what} missing in the job checks`);
+      return m[1]!;
+    };
+    const tools = (/LLVM_TOOLS_VERSION: '(\d+)\.\*'/.exec(workflow) ?? [])[1];
+    const versions = {
+      CC: major(/\n +CC: clang-(\d+)\n/, 'CC'),
+      CXX: major(/\n +CXX: clang\+\+-(\d+)\n/, 'CXX'),
+      LLVM_COV: major(/\n +LLVM_COV: llvm-cov-(\d+)\n/, 'LLVM_COV'),
+      LLVM_PROFDATA: major(/\n +LLVM_PROFDATA: llvm-profdata-(\d+)\n/, 'LLVM_PROFDATA'),
+      RUN_TIDY: major(/RUN_TIDY=run-clang-tidy-(\d+)/, 'RUN_TIDY'),
+      'apt clang': major(/apt-get install [^\n]*\bclang-(\d+)\b/, 'apt clang'),
+      'apt llvm': major(/apt-get install [^\n]*\bllvm-(\d+)\b/, 'apt llvm'),
+      'apt clang-tidy': major(/apt-get install [^\n]*\bclang-tidy-(\d+)\b/, 'apt clang-tidy'),
+    };
+    for (const [name, version] of Object.entries(versions))
+      assert.equal(version, tools, `${name} is ${version}, clang-format and clang-tidy are ${tools}`);
+    assert.match(checks, /runs-on: ubuntu-latest/);
+    has(docs, `Kern mit clang-${tools}`, 'docs/TESTS.md names the version of the compiler');
+  });
+});
+
 describe('#67 fuzz inputs against the WASM core', () => {
   it('#67/AK1, AK3 the WASM build replays regressions and start corpus in make test-wasm', () => {
     // the same replay tests as natively (fuzz_<target>_replay, regressions first, whole folders)
