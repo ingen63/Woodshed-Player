@@ -284,9 +284,9 @@ void counterSeesAllocations() {
 }
 
 // #188: the sequencer's part of Player::render() allocates, frees and locks nothing either: events
-// start and end, loop passes with a tempo ramp, a tempo change, track volume and mute, a replanning
-// and a removed sample. Control calls (they allocate the plan and lock their mutex) run between
-// the counted blocks, as a control thread would.
+// start and end, loop passes with a tempo ramp, a tempo change, track volume, mute and envelope, a
+// replanning and a removed sample. Control calls (they allocate the plan and lock their mutex) run
+// between the counted blocks, as a control thread would.
 void sequencerRenderIsRealtimeSafe() {
   wp::Player p(kSr);
   wp::Sequencer &s = p.sequencer();
@@ -319,6 +319,9 @@ void sequencerRenderIsRealtimeSafe() {
   s.setTrackVolume(0, 0.3f);
   s.setTrackMute(1, true);
   s.setBpm(150);
+  // #204/AK8: envelopes per track go through the same queue
+  CHECK(s.setTrackEnvelope(0, 0.01, 0.03, wp::Sequencer::kCurveParabola) == wp::kSeqOk);
+  CHECK(s.setTrackEnvelope(1, 0.002, 0.1, wp::Sequencer::kCurveSCurve) == wp::kSeqOk);
   block(100);
   const wp::SeqEvent again{5.0, 0.0, 1.0f, 0.0f, a, 2};
   CHECK(s.schedule(5.0, &again, 1) == wp::kSeqOk);

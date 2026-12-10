@@ -358,6 +358,11 @@ impl Player {
         unsafe { ffi::wp_seq_track_mute(self.p(), track, c_int::from(muted)) }
     }
 
+    /// #204: attack and release (seconds, clamped) of a track in a curve (`ffi::WP_SEQ_CURVE_*`).
+    pub fn seq_track_envelope(&self, track: i32, attack: f64, release: f64, curve: i32) -> Result<(), Code> {
+        result(unsafe { ffi::wp_seq_track_envelope(self.p(), track, attack, release, curve) })
+    }
+
     pub fn seq_position_beats(&self) -> f64 {
         unsafe { ffi::wp_seq_position_beats(self.p()) }
     }

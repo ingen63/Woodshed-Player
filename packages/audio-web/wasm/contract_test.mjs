@@ -94,6 +94,7 @@ function seq(name, core, step, samples) {
   } else if (step.seqClearFrom !== undefined) code = core.seqClearFrom(step.seqClearFrom);
   else if (step.seqStart !== undefined) code = core.seqStart(step.seqStart);
   else if (step.seqFree !== undefined) code = core.seqFree(id(step.seqFree));
+  else if (step.seqEnvelope) code = core.seqTrackEnvelope(...step.seqEnvelope);
   else if (step.seqStop) return core.seqStop();
   else if (step.seqBpm !== undefined) return core.seqSetBpm(step.seqBpm);
   else if (step.seqLoop) return core.seqSetLoop(...step.seqLoop);

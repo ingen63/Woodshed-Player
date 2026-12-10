@@ -50,6 +50,12 @@ pub const WP_SEQ_MAX_VOICES: u32 = 128;
 pub const WP_SEQ_MIN_BPM: f64 = 20.0;
 pub const WP_SEQ_MAX_BPM: f64 = 300.0;
 pub const WP_SEQ_FADE_SECONDS: f64 = 0.005;
+pub const WP_SEQ_CURVE_LINEAR: u32 = 0;
+pub const WP_SEQ_CURVE_PARABOLA: u32 = 1;
+pub const WP_SEQ_CURVE_SCURVE: u32 = 2;
+pub const WP_SEQ_MAX_ATTACK_SECONDS: f64 = 0.1;
+pub const WP_SEQ_MIN_RELEASE_SECONDS: f64 = 0.001;
+pub const WP_SEQ_MAX_RELEASE_SECONDS: f64 = 0.5;
 pub const WP_TRIM_MIN_SECONDS: f64 = 1.0;
 pub const WP_MP3_SAMPLE_RATE: u32 = 44100;
 pub const WP_MP3_MIN_BITRATE: u32 = 32;
@@ -167,6 +173,13 @@ unsafe extern "C" {
     );
     pub fn wp_seq_track_volume(p: *mut wp_player, track: ::std::os::raw::c_int, volume: f32);
     pub fn wp_seq_track_mute(p: *mut wp_player, track: ::std::os::raw::c_int, muted: ::std::os::raw::c_int);
+    pub fn wp_seq_track_envelope(
+        p: *mut wp_player,
+        track: ::std::os::raw::c_int,
+        attack_seconds: f64,
+        release_seconds: f64,
+        curve: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
     pub fn wp_seq_position_beats(p: *mut wp_player) -> f64;
     pub fn wp_seq_timing(p: *mut wp_player, beat: *mut f64, time: *mut f64);
     pub fn wp_trim(

@@ -1,9 +1,9 @@
 // #188/AK11: fuzz target for the sample sequencer through the C API of wp_core.h (wp_seq_*):
 // loading samples from PCM and from file bytes, removing them, scheduling and replanning events,
-// start and stop, tempo, loop, ramp, track volume and mute, rendering. Drives wp_core_offline like
-// fuzz_capi. The input is a small program: the first byte picks the sample rate, then each command
-// is one byte plus its arguments (see Op). Arguments can be any value (NaN, infinities, negative,
-// huge).
+// start and stop, tempo, loop, ramp, track volume, mute and envelope (#204), rendering. Drives
+// wp_core_offline like fuzz_capi. The input is a small program: the first byte picks the sample
+// rate, then each command is one byte plus its arguments (see Op). Arguments can be any value (NaN,
+// infinities, negative, huge).
 //
 // Invariants after every command: return codes are sample ids (> 0) or documented error codes; the
 // position is finite and at least beat 1; the tempo stays in WP_SEQ_MIN_BPM–WP_SEQ_MAX_BPM; the
@@ -40,6 +40,7 @@ enum Op : uint8_t {
   kRender,      // u16 frames
   kRenderLong,  // 1–32 blocks of 512 frames
   kNullArgs,
+  kTrackEnvelope, // #204: track, attack, release (plausible or raw), curve
   kOpCount,
 };
 
@@ -171,6 +172,8 @@ void nullArgs(State &s) {
   WP_FUZZ_CALL(wp_seq_set_ramp, nullptr, 1, 100.0, 120.0, 5.0, 1);
   WP_FUZZ_CALL(wp_seq_track_volume, nullptr, 0, 1.0f);
   WP_FUZZ_CALL(wp_seq_track_mute, nullptr, 0, 1);
+  WP_FUZZ_CHECK(WP_FUZZ_CALL(wp_seq_track_envelope, nullptr, 0, 0.0, 0.03, WP_SEQ_CURVE_LINEAR) ==
+                WP_ERR_INVALID_ARGUMENT);
   WP_FUZZ_CHECK(WP_FUZZ_CALL(wp_seq_is_running, nullptr) == 0);
   WP_FUZZ_CHECK(WP_FUZZ_CALL(wp_seq_bpm, nullptr) == 0.0);
   WP_FUZZ_CHECK(WP_FUZZ_CALL(wp_seq_loop_passes, nullptr) == 0);
@@ -240,6 +243,15 @@ void step(State &s, wp::fuzz::Reader &in) {
   case kNullArgs:
     nullArgs(s);
     break;
+  case kTrackEnvelope: {
+    const int track = in.byte() < 240 ? in.byte() % WP_SEQ_TRACKS : in.i32();
+    const double attack = in.byte() < 200 ? (in.u16() % 120) / 1000.0 : in.rawDouble();
+    const double release = in.byte() < 200 ? (in.u16() % 600) / 1000.0 : in.rawDouble();
+    const int curve = in.byte() < 240 ? in.byte() % 3 : in.i32();
+    const int r = WP_FUZZ_CALL(wp_seq_track_envelope, s.p, track, attack, release, curve);
+    WP_FUZZ_CHECK(r == WP_OK || r == WP_ERR_INVALID_ARGUMENT || r == WP_ERR_BUSY);
+    break;
+  }
   case kOpCount:
     break;
   }

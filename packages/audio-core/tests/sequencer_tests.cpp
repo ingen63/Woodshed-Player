@@ -789,6 +789,282 @@ void rampAtTheLoopEndStepsFromTheNewStart() {
   CHECK(s.bpm() == 105.0);
 }
 
+// ---- #204: envelope per track ----
+
+// The fade of #188 frame by frame: from the damping frame `dampAt` (and from `stopAt`, if >= 0) on,
+// 5 ms are subtracted once per frame, in float, as the core did before #204. A constant sample of
+// 0.5 at volume 1 and pan 0 sounds as 0.5 × fade, exactly.
+std::vector<float> oldFade(long long frames, long long dampAt, long long stopAt) {
+  const auto step = static_cast<float>(1.0 / (Sequencer::kFadeSeconds * kRate));
+  std::vector<float> left(static_cast<size_t>(frames), 0.0f);
+  float fade = 1.0f;
+  for (long long k = 0; k < frames && fade > 0.0f; ++k) {
+    if (k >= dampAt || (stopAt >= 0 && k >= stopAt))
+      fade = std::max(0.0f, fade - step);
+    left[static_cast<size_t>(k)] = 0.5f * fade;
+  }
+  return left;
+}
+
+std::vector<float> dampedHalf(long long stopAt, bool setDefault) {
+  Sequencer s(kRate);
+  if (setDefault)
+    CHECK(s.setTrackEnvelope(0, 0.0, Sequencer::kFadeSeconds, Sequencer::kCurveLinear) ==
+          wp::kSeqOk);
+  const int id = s.addSample(constant(kRate, 0.5f));
+  CHECK(schedule(s, {ev(1.0, id, 0, 1.0f, 0.0f, 0.5)}) == wp::kSeqOk); // damped at 12000
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  std::vector<float> out;
+  if (stopAt >= 0) {
+    render(s, stopAt, out, 100);
+    s.stop();
+  }
+  render(s, 13000 - static_cast<long long>(out.size() / 2), out, 100);
+  std::vector<float> left;
+  for (size_t k = 0; k < out.size(); k += 2)
+    left.push_back(out[k]);
+  return left;
+}
+
+void withoutEnvelopeTheOutputIsUnchanged() {
+  // #204/AK4: damping (and a stop before or during it) fades exactly as before, sample for sample;
+  // setting the default envelope explicitly changes nothing either.
+  for (const long long stopAt : {-1LL, 11900LL, 12100LL}) {
+    CHECK(dampedHalf(stopAt, false) == oldFade(13000, 12000, stopAt));
+    CHECK(dampedHalf(stopAt, true) == oldFade(13000, 12000, stopAt));
+  }
+}
+
+std::vector<float> sine(double hz, long long frames, float amp = 0.5f) {
+  std::vector<float> s(static_cast<size_t>(frames) * 2);
+  for (long long k = 0; k < frames; ++k)
+    s[static_cast<size_t>(2 * k)] = s[static_cast<size_t>(2 * k + 1)] =
+        amp * static_cast<float>(
+                  std::sin(2.0 * 3.14159265358979323846 * hz * static_cast<double>(k) / kRate));
+  return s;
+}
+
+// Left channel of one event of `sample` (volume 1, pan 0, 120 BPM: a beat is 24000 frames) on
+// track 0 with the given envelope; `curve` < 0 leaves the default.
+std::vector<float> playEnveloped(const std::vector<float> &sample, double length, double attack,
+                                 double release, int curve, long long frames) {
+  Sequencer s(kRate);
+  if (curve >= 0)
+    CHECK(s.setTrackEnvelope(0, attack, release, curve) == wp::kSeqOk);
+  const int id = s.addSample(sample);
+  CHECK(schedule(s, {ev(1.0, id, 0, 1.0f, 0.0f, length)}) == wp::kSeqOk);
+  s.setBpm(120);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, frames, 333);
+  std::vector<float> left;
+  for (size_t k = 0; k < out.size(); k += 2)
+    left.push_back(out[k]);
+  return left;
+}
+
+void envelopeCurves() {
+  // #204/AK1: the three curves, as in wp_core.h
+  for (const double x : {0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0}) {
+    CHECK(std::fabs(Sequencer::fadeOut(Sequencer::kCurveLinear, x) - (1 - x)) < 1e-12);
+    CHECK(std::fabs(Sequencer::fadeOut(Sequencer::kCurveParabola, x) - (1 - x) * (1 - x)) < 1e-12);
+    CHECK(std::fabs(Sequencer::fadeOut(Sequencer::kCurveSCurve, x) -
+                    0.5 * (1 + std::cos(3.14159265358979323846 * x))) < 1e-12);
+  }
+  CHECK(Sequencer::fadeOut(Sequencer::kCurveParabola, -1.0) == 1.0); // x is clamped to 0 … 1
+  CHECK(Sequencer::fadeOut(Sequencer::kCurveSCurve, 2.0) == 0.0);
+}
+
+void envelopeArgumentsAreCheckedAndClamped() {
+  // #204/AK1: unknown track or curve and times that are not numbers are rejected and change
+  // nothing; times out of range are clamped.
+  Sequencer s(kRate);
+  const double nan = std::nan("");
+  CHECK(s.setTrackEnvelope(-1, 0.0, 0.03, Sequencer::kCurveLinear) == wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(Sequencer::kTracks, 0.0, 0.03, Sequencer::kCurveLinear) ==
+        wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(0, 0.0, 0.03, -1) == wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(0, 0.0, 0.03, Sequencer::kCurveSCurve + 1) ==
+        wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(0, nan, 0.03, Sequencer::kCurveLinear) == wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(0, 0.0, nan, Sequencer::kCurveLinear) == wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(Sequencer::kTracks - 1, 0.0, 0.03, Sequencer::kCurveSCurve) ==
+        wp::kSeqOk);
+  // Nothing rejected changed the default of track 0.
+  const auto half = constant(kRate, 0.5f);
+  CHECK(playEnveloped(half, 0.5, 0, 0, -1, 13000) == oldFade(13000, 12000, -1));
+
+  // Release below the minimum: 1 ms = 48 frames, linear; frame k after damping is 1 − (k+1)/48.
+  auto out = playEnveloped(half, 0.5, 0.0, -1.0, Sequencer::kCurveLinear, 13000);
+  CHECK(out[0] == 0.5f); // a negative attack is none
+  CHECK(std::fabs(out[12000] - 0.5f * (1 - 1.0 / 48)) < 1e-6f);
+  CHECK(std::fabs(out[12046] - 0.5f * (1 - 47.0 / 48)) < 1e-6f);
+  CHECK(out[12047] == 0.0f);
+  // Release above the maximum: 0.5 s = 24000 frames.
+  out = playEnveloped(half, 0.5, 0.0, 9.0, Sequencer::kCurveLinear, 40000);
+  CHECK(std::fabs(out[12000 + 11999] - 0.25f) < 1e-6f);
+  CHECK(out[12000 + 23998] > 0.0f);
+  CHECK(out[12000 + 23999] == 0.0f);
+  // Attack above the maximum: 0.1 s = 4800 frames.
+  out = playEnveloped(half, 0.0, 9.0, 0.03, Sequencer::kCurveLinear, 6000);
+  CHECK(out[0] == 0.0f);
+  CHECK(std::fabs(out[2400] - 0.25f) < 1e-6f);
+  CHECK(out[4799] < 0.5f);
+  CHECK(out[4800] == 0.5f);
+  // Release of exactly 5 ms in another curve is that curve, not the fade of #188.
+  out = playEnveloped(half, 0.5, 0.0, Sequencer::kFadeSeconds, Sequencer::kCurveParabola, 13000);
+  CHECK(std::fabs(out[12119] - 0.5f * 0.25f) < 1e-6f);
+  // A full queue is reported.
+  Sequencer full(kRate);
+  int busy = 0;
+  for (size_t k = 0; k < Sequencer::kQueueCapacity + 10; ++k)
+    busy += full.setTrackEnvelope(0, 0.0, 0.03, Sequencer::kCurveLinear) == wp::kSeqErrBusy;
+  CHECK(busy > 0);
+}
+
+void releaseFollowsTimeAndCurve() {
+  // #204/AK2: a sine of one beat is damped at frame 24000 and then fades out over the release time
+  // of the track in its curve, within 1e-4 of the formula; after that it is silent.
+  const auto tone = sine(441, 2 * kRate);
+  for (const int curve :
+       {Sequencer::kCurveLinear, Sequencer::kCurveParabola, Sequencer::kCurveSCurve}) {
+    for (const double release : {0.002, 0.03, 0.2}) {
+      const auto out = playEnveloped(tone, 1.0, 0.0, release, curve, 24000 + 12000);
+      const auto n = static_cast<long long>(std::llround(release * kRate));
+      double worst = 0;
+      for (long long k = 0; k < 24000; ++k)
+        worst = std::max(worst, std::fabs(static_cast<double>(out[static_cast<size_t>(k)]) -
+                                          tone[static_cast<size_t>(2 * k)]));
+      for (long long k = 0; k < n; ++k) {
+        const double want = tone[static_cast<size_t>(2 * (24000 + k))] *
+                            Sequencer::fadeOut(curve, static_cast<double>(k + 1) / n);
+        worst = std::max(worst, std::fabs(out[static_cast<size_t>(24000 + k)] - want));
+      }
+      CHECK(worst < 1e-4);
+      bool silent = true;
+      for (size_t k = static_cast<size_t>(24000 + n); k < out.size(); ++k)
+        silent = silent && out[k] == 0.0f;
+      CHECK(silent);
+    }
+  }
+}
+
+void attackFollowsTimeAndCurve() {
+  // #204/AK3: the first frame is silent, then the sample rises over the attack time in the curve,
+  // mirrored, within 1e-4 of the formula; after it the sample plays unchanged.
+  const auto tone = sine(441, kRate);
+  for (const int curve :
+       {Sequencer::kCurveLinear, Sequencer::kCurveParabola, Sequencer::kCurveSCurve}) {
+    for (const double attack : {0.001, 0.01, 0.02}) {
+      const auto out = playEnveloped(tone, 0.0, attack, 0.03, curve, 4000);
+      const auto a = static_cast<long long>(std::llround(attack * kRate));
+      CHECK(out[0] == 0.0f);
+      double worst = 0;
+      for (long long k = 0; k < 4000; ++k) {
+        const double gain = k < a ? Sequencer::fadeOut(curve, 1.0 - static_cast<double>(k) / a) : 1;
+        worst = std::max(worst, std::fabs(out[static_cast<size_t>(k)] -
+                                          tone[static_cast<size_t>(2 * k)] * gain));
+      }
+      CHECK(worst < 1e-4);
+    }
+  }
+  // Rising: a constant level grows frame by frame up to the full level.
+  const auto out =
+      playEnveloped(constant(kRate, 0.5f), 0.0, 0.01, 0.03, Sequencer::kCurveParabola, 600);
+  bool rising = true;
+  for (size_t k = 1; k < 480; ++k)
+    rising = rising && out[k] > out[k - 1];
+  CHECK(rising);
+  CHECK(std::fabs(out[240] - 0.5f * 0.25f) < 1e-6f); // (240/480)²
+  CHECK(out[480] == 0.5f);
+}
+
+void envelopeChangeAppliesFromTheNextOnsetOrDamping() {
+  // #204/AK5: a change while playing applies to the next onset (attack) and the next damping
+  // (release); a sample already fading out keeps its curve. No gap and no click.
+  Sequencer s(kRate);
+  const int id = s.addSample(constant(kRate, 0.5f));
+  // Beat 1: damped at 12000 frames; beat 2: onset at 24000, damped at 36000.
+  CHECK(schedule(s, {ev(1.0, id, 0, 1.0f, 0.0f, 0.5), ev(2.0, id, 1, 1.0f, 0.0f, 0.5)}) ==
+        wp::kSeqOk);
+  s.setBpm(120);
+  CHECK(s.setTrackEnvelope(0, 0.0, 0.1, Sequencer::kCurveParabola) == wp::kSeqOk);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  auto out = render(s, 6000);
+  // Changed after the onset, before the damping: the damping at 12000 takes the new release.
+  CHECK(s.setTrackEnvelope(0, 0.02, 0.05, Sequencer::kCurveLinear) == wp::kSeqOk);
+  render(s, 6500, out); // up to frame 12500, inside the release of 2400 frames
+  // Changed while fading out: that sample keeps its linear 50 ms.
+  CHECK(s.setTrackEnvelope(0, 0.0, 0.002, Sequencer::kCurveSCurve) == wp::kSeqOk);
+  // Track 1 gets an attack after the change before its onset.
+  CHECK(s.setTrackEnvelope(1, 0.01, 0.002, Sequencer::kCurveLinear) == wp::kSeqOk);
+  render(s, 30000, out);
+  const auto at = [&](long long k) { return out[static_cast<size_t>(2 * k)]; };
+  CHECK(at(0) == 0.5f); // the attack set later does not reach the sample playing
+  CHECK(at(11999) == 0.5f);
+  for (const long long k : {0LL, 499LL, 501LL, 1000LL, 2398LL})
+    CHECK(std::fabs(at(12000 + k) - 0.5f * (1 - static_cast<float>(k + 1) / 2400)) < 1e-6f);
+  CHECK(at(12000 + 2399) == 0.0f);
+  CHECK(at(24000) == 0.0f); // attack of track 1: 10 ms
+  CHECK(std::fabs(at(24240) - 0.25f) < 1e-6f);
+  CHECK(at(24480) == 0.5f);
+  CHECK(std::fabs(at(36000) - 0.5f * (1 - 1.0f / 96)) < 1e-6f); // its release: 2 ms linear
+  CHECK(at(36096) == 0.0f);
+  float maxStep = 0;
+  for (size_t k = 2; k < out.size(); k += 2)
+    maxStep = std::max(maxStep, std::fabs(out[k] - out[k - 2]));
+  CHECK(maxStep <= 0.5f / 96 + 1e-6f); // no jump larger than the steepest fade
+}
+
+void releasedVoicesAreFreedAtTheEnd() {
+  // #204/AK2: a voice is free once its release is over. All voices fade out over 1 ms (48 frames)
+  // from frame 12000; the last fades end with frame 12047, so a sample on frame 12049 finds a free
+  // voice (blocks of one frame: voices start before the frame is mixed).
+  Sequencer s(kRate);
+  CHECK(s.setTrackEnvelope(0, 0.0, 0.001, Sequencer::kCurveLinear) == wp::kSeqOk);
+  const int held = s.addSample(constant(kRate, 0.001f));
+  const int click = s.addSample(impulse());
+  std::vector<SeqEvent> plan(Sequencer::kMaxVoices, ev(1.0, held, 0, 1.0f, 0.0f, 0.5));
+  plan.push_back(ev(1.0 + 12049.0 / 24000.0, click, 1));
+  CHECK(schedule(s, plan) == wp::kSeqOk);
+  s.setBpm(120);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto out = render(s, 12100, 1);
+  CHECK(out[2 * 12047] == 0.0f);
+  CHECK(out[2 * 12049] == 1.0f);
+}
+
+double energyAbove(const std::vector<float> &left, long long centre, double hz) {
+  // Power above `hz` in a Hann window of 4096 frames around `centre`.
+  constexpr int n = 4096;
+  constexpr double pi = 3.14159265358979323846;
+  std::vector<double> w(n);
+  for (int k = 0; k < n; ++k)
+    w[static_cast<size_t>(k)] =
+        left[static_cast<size_t>(centre - n / 2 + k)] * 0.5 * (1 - std::cos(2 * pi * k / n));
+  double power = 0;
+  for (int bin = static_cast<int>(std::ceil(hz * n / kRate)); bin <= n / 2; ++bin) {
+    double re = 0, im = 0;
+    for (int k = 0; k < n; ++k) {
+      re += w[static_cast<size_t>(k)] * std::cos(2 * pi * bin * k / n);
+      im -= w[static_cast<size_t>(k)] * std::sin(2 * pi * bin * k / n);
+    }
+    power += re * re + im * im;
+  }
+  return power;
+}
+
+void softReleaseHasLessHighFrequencies() {
+  // #204/AK6: a 41-Hz sine damped after 0.5 s: with 30 ms in a parabola the energy above 500 Hz
+  // around the damping point is at least 20 dB below that of the default 5 ms linear.
+  const auto bass = sine(41, kRate);
+  const auto hard = playEnveloped(bass, 1.0, 0.0, 0.0, -1, 30000);
+  const auto soft = playEnveloped(bass, 1.0, 0.0, 0.03, Sequencer::kCurveParabola, 30000);
+  const double ratio =
+      10 * std::log10(energyAbove(soft, 24000, 500) / energyAbove(hard, 24000, 500));
+  std::printf("  #204/AK6 energy above 500 Hz: %.1f dB\n", ratio);
+  CHECK(ratio <= -20.0);
+}
+
 } // namespace
 
 int main() {
@@ -839,6 +1115,15 @@ int main() {
       {"#197/AK3 rampWithStartEqualToTargetReturnsToIt", rampWithStartEqualToTargetReturnsToIt},
       {"#197/AK3 loopEndOneFrameBehindThePosition", loopEndOneFrameBehindThePosition},
       {"#197/AK3 simultaneousEventsKeepTheirOrder", simultaneousEventsKeepTheirOrder},
+      {"#204/AK1 envelopeCurves", envelopeCurves},
+      {"#204/AK1 envelopeArgumentsAreCheckedAndClamped", envelopeArgumentsAreCheckedAndClamped},
+      {"#204/AK2 releaseFollowsTimeAndCurve", releaseFollowsTimeAndCurve},
+      {"#204/AK2 releasedVoicesAreFreedAtTheEnd", releasedVoicesAreFreedAtTheEnd},
+      {"#204/AK3 attackFollowsTimeAndCurve", attackFollowsTimeAndCurve},
+      {"#204/AK4 withoutEnvelopeTheOutputIsUnchanged", withoutEnvelopeTheOutputIsUnchanged},
+      {"#204/AK5 envelopeChangeAppliesFromTheNextOnsetOrDamping",
+       envelopeChangeAppliesFromTheNextOnsetOrDamping},
+      {"#204/AK6 softReleaseHasLessHighFrequencies", softReleaseHasLessHighFrequencies},
   };
   for (auto &[name, fn] : tests) {
     const int before = failures;

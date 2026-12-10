@@ -18,6 +18,8 @@ constexpr double kInf = std::numeric_limits<double>::infinity();
 
 bool finite(double v) { return std::isfinite(v); }
 
+constexpr double kPi = 3.14159265358979323846;
+
 } // namespace
 
 Sequencer::Sequencer(int sampleRate)
@@ -28,6 +30,9 @@ Sequencer::Sequencer(int sampleRate)
     trackVolume_[t] = 1.0f;
     trackMuted_[t] = false;
     trackGain_[t] = 1.0f;
+    trackAttack_[t] = 0.0;
+    trackRelease_[t] = 0.0;
+    trackCurve_[t] = kCurveLinear;
   }
   setSampleRate(sampleRate);
 }
@@ -254,6 +259,34 @@ void Sequencer::setTrackMute(int track, bool muted) {
   send(c);
 }
 
+int Sequencer::setTrackEnvelope(int track, double attackSeconds, double releaseSeconds, int curve) {
+  if (track < 0 || track >= kTracks || curve < kCurveLinear || curve > kCurveSCurve ||
+      std::isnan(attackSeconds) || std::isnan(releaseSeconds))
+    return kSeqErrInvalidArgument;
+  const double attack = std::clamp(attackSeconds, 0.0, kMaxAttackSeconds);
+  const double release = std::clamp(releaseSeconds, kMinReleaseSeconds, kMaxReleaseSeconds);
+  Command c;
+  c.type = Command::TrackEnvelope;
+  c.i = track;
+  c.j = curve;
+  c.a = attack;
+  // The default (5 ms linear) keeps the fade of #188 frame by frame (#204/AK4).
+  c.b = curve == kCurveLinear && release == kFadeSeconds ? 0.0 : release;
+  return send(c) ? kSeqOk : kSeqErrBusy;
+}
+
+double Sequencer::fadeOut(int curve, double x) {
+  x = std::clamp(x, 0.0, 1.0);
+  switch (curve) {
+  case kCurveParabola:
+    return (1.0 - x) * (1.0 - x);
+  case kCurveSCurve:
+    return 0.5 * (1.0 + std::cos(kPi * x));
+  default:
+    return 1.0 - x;
+  }
+}
+
 // ---- Audio thread ----
 
 void Sequencer::retire(Sample *s, Plan *p) {
@@ -337,6 +370,11 @@ void Sequencer::apply(const Command &c) {
     trackMuted_[c.i] = c.j != 0;
     trackTarget_[c.i] = trackMuted_[c.i] ? 0.0f : trackVolume_[c.i];
     break;
+  case Command::TrackEnvelope:
+    trackAttack_[c.i] = c.a;
+    trackRelease_[c.i] = c.b;
+    trackCurve_[c.i] = c.j;
+    break;
   }
 }
 
@@ -388,6 +426,10 @@ void Sequencer::startVoice(const SeqEvent &e, int delay) {
     v.gainR = e.volume * std::min(1.0f, 1.0f + e.pan);
     v.fade = 1.0f;
     v.releasing = false;
+    v.attack = std::llround(trackAttack_[e.track] * sampleRate_);
+    v.attackCurve = trackCurve_[e.track];
+    v.release = 0;
+    v.releaseCurve = kCurveLinear;
     return;
   }
   // All voices busy: the event stays silent (never cuts a sounding one, no click).
@@ -459,6 +501,32 @@ void Sequencer::retireDyingSlots() {
   }
 }
 
+// Gain of a sounding voice at its frame v.pos; steps the fade of stop and removal.
+float Sequencer::envelope(Voice &v) {
+  const bool damping = v.pos >= v.dampAt;
+  if (v.pos == v.dampAt) { // the damping frame takes the release of the track (#204/AK5)
+    const double release = trackRelease_[v.track];
+    v.release = release > 0 ? std::max(1LL, std::llround(release * sampleRate_)) : 0;
+    v.releaseCurve = trackCurve_[v.track];
+  }
+  // Stop, removal and the default damping step the fade by 5 ms, once per frame as in #188.
+  if (v.releasing || (damping && v.release == 0))
+    v.fade = std::max(0.0f, v.fade - fadeStep_);
+  float gain = v.fade;
+  if (damping && v.release > 0) {
+    const long long k = v.pos - v.dampAt + 1;
+    if (k >= v.release)
+      v.fade = gain = 0.0f; // silent from here, the voice ends with the next frame
+    else
+      gain *= static_cast<float>(
+          fadeOut(v.releaseCurve, static_cast<double>(k) / static_cast<double>(v.release)));
+  }
+  if (v.pos < v.attack)
+    gain *= static_cast<float>(
+        fadeOut(v.attackCurve, 1.0 - static_cast<double>(v.pos) / static_cast<double>(v.attack)));
+  return gain;
+}
+
 void Sequencer::mix(float *out, int frames, int channels) {
   for (int i = 0; i < frames; ++i) {
     for (int t = 0; t < kTracks; ++t) {
@@ -478,10 +546,8 @@ void Sequencer::mix(float *out, int frames, int channels) {
         v.slot = -1;
         continue;
       }
-      if (v.releasing || v.pos >= v.dampAt)
-        v.fade = std::max(0.0f, v.fade - fadeStep_);
       const float *s = v.sample->data.data() + 2 * v.pos;
-      const float g = trackGain_[v.track] * v.fade;
+      const float g = trackGain_[v.track] * envelope(v);
       l += s[0] * v.gainL * g;
       r += s[1] * v.gainR * g;
       ++v.pos;

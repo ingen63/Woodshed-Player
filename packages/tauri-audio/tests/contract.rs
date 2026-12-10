@@ -162,6 +162,8 @@ fn seq(
         code(p.seq_start(num(b)))
     } else if let Some(s) = step.get("seqFree") {
         code(p.seq_sample_free(id(s)))
+    } else if let Some(Value::Array(e)) = step.get("seqEnvelope") {
+        code(p.seq_track_envelope(int(&e[0]), num(&e[1]), num(&e[2]), int(&e[3])))
     } else {
         if step.contains_key("seqStop") {
             p.seq_stop();

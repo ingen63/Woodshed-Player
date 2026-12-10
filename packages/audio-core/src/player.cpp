@@ -383,6 +383,20 @@ void wp_seq_track_volume(wp_player *p, int track, float volume) {
   if (p)
     p->core->sequencer().setTrackVolume(track, volume);
 }
+int wp_seq_track_envelope(wp_player *p, int track, double attack_seconds, double release_seconds,
+                          int curve) {
+  static_assert(WP_SEQ_CURVE_LINEAR == wp::Sequencer::kCurveLinear &&
+                    WP_SEQ_CURVE_PARABOLA == wp::Sequencer::kCurveParabola &&
+                    WP_SEQ_CURVE_SCURVE == wp::Sequencer::kCurveSCurve,
+                "WP_SEQ_CURVE_*");
+  static_assert(WP_SEQ_MAX_ATTACK_SECONDS == wp::Sequencer::kMaxAttackSeconds &&
+                    WP_SEQ_MIN_RELEASE_SECONDS == wp::Sequencer::kMinReleaseSeconds &&
+                    WP_SEQ_MAX_RELEASE_SECONDS == wp::Sequencer::kMaxReleaseSeconds,
+                "envelope limits");
+  if (!p)
+    return WP_ERR_INVALID_ARGUMENT;
+  return p->core->sequencer().setTrackEnvelope(track, attack_seconds, release_seconds, curve);
+}
 void wp_seq_track_mute(wp_player *p, int track, int muted) {
   if (p)
     p->core->sequencer().setTrackMute(track, muted != 0);

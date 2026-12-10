@@ -1570,6 +1570,32 @@ Denies the seq_timing command without any pre-configured scope.
 <tr>
 <td>
 
+`audio:allow-seq-track-envelope`
+
+</td>
+<td>
+
+Enables the seq_track_envelope command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:deny-seq-track-envelope`
+
+</td>
+<td>
+
+Denies the seq_track_envelope command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `audio:allow-seq-track-mute`
 
 </td>

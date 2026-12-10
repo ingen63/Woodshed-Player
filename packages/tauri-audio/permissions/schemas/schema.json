@@ -1015,6 +1015,18 @@
           "markdownDescription": "Denies the seq_timing command without any pre-configured scope."
         },
         {
+          "description": "Enables the seq_track_envelope command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-seq-track-envelope",
+          "markdownDescription": "Enables the seq_track_envelope command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the seq_track_envelope command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-seq-track-envelope",
+          "markdownDescription": "Denies the seq_track_envelope command without any pre-configured scope."
+        },
+        {
           "description": "Enables the seq_track_mute command without any pre-configured scope.",
           "type": "string",
           "const": "allow-seq-track-mute",

@@ -53,6 +53,13 @@ public:
   static constexpr double kMinLoopBeats = 1.0;
   // Track volume and mute glide, damping and stop fade out over this time.
   static constexpr double kFadeSeconds = 0.005;
+  // #204: envelope per track. Damping fades out over the release time in the track's curve, a
+  // sample fades in over the attack time in the same curve, mirrored. Without a call: release
+  // kFadeSeconds, linear, no attack (the fade of #188, unchanged frame by frame).
+  enum Curve { kCurveLinear = 0, kCurveParabola = 1, kCurveSCurve = 2 };
+  static constexpr double kMaxAttackSeconds = 0.1;
+  static constexpr double kMinReleaseSeconds = 0.001;
+  static constexpr double kMaxReleaseSeconds = 0.5;
   static constexpr size_t kQueueCapacity = 1024;
 
   explicit Sequencer(int sampleRate = 48000);
@@ -101,6 +108,14 @@ public:
 
   void setTrackVolume(int track, float volume); // 0–1
   void setTrackMute(int track, bool muted);
+  // #204: attack 0–kMaxAttackSeconds and release kMinReleaseSeconds–kMaxReleaseSeconds (clamped)
+  // in one of the curves. Applies from the next onset or the next damping; a sample that already
+  // fades out keeps its curve. kSeqOk, kSeqErrInvalidArgument (track or curve unknown, a time not a
+  // number; nothing changes) or kSeqErrBusy.
+  int setTrackEnvelope(int track, double attackSeconds, double releaseSeconds, int curve);
+  // Gain of a fade out at x (0 … 1 over the release time): 1 at 0, 0 at 1. A fade in at x is
+  // fadeOut(curve, 1 − x).
+  static double fadeOut(int curve, double x);
 
   // Beat of the frame after the last rendered block (ahead of the audible one by the output
   // latency).
@@ -132,7 +147,8 @@ private:
       Loop,
       Ramp,
       TrackVolume,
-      TrackMute
+      TrackMute,
+      TrackEnvelope
     } type = Stop;
     double a = 0, b = 0, c = 0;
     int i = 0, j = 0;
@@ -151,8 +167,13 @@ private:
     long long pos = 0;
     long long dampAt = 0;
     float gainL = 0, gainR = 0;
-    float fade = 1.0f;
+    float fade = 1.0f; // stop, removal and the fade of #188: 5 ms per step
     bool releasing = false;
+    // #204: attack taken at the onset, release at the damping frame
+    long long attack = 0;
+    int attackCurve = kCurveLinear;
+    long long release = 0; // 0: damping steps `fade` like #188
+    int releaseCurve = kCurveLinear;
   };
   enum class Boundary { None, Loop, Tempo };
 
@@ -175,6 +196,7 @@ private:
   void rampStep();
   void setTempo(double bpm);
   void mix(float *out, int frames, int channels);
+  float envelope(Voice &v);
   void retireDyingSlots();
 
   int sampleRate_;
@@ -214,6 +236,9 @@ private:
   float trackVolume_[kTracks];
   bool trackMuted_[kTracks];
   float trackGain_[kTracks];
+  double trackAttack_[kTracks];  // #204: seconds
+  double trackRelease_[kTracks]; // seconds; 0: the fade of #188
+  int trackCurve_[kTracks];
   Voice voices_[kMaxVoices];
 
   std::atomic<bool> publishedRunning_{false};

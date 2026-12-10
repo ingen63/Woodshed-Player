@@ -1553,10 +1553,39 @@ void sequencerErrors() {
   wp_seq_set_ramp(nullptr, 1, 100, 120, 5, 1);
   wp_seq_track_volume(nullptr, 0, 1);
   wp_seq_track_mute(nullptr, 0, 1);
+  CHECK(wp_seq_track_envelope(nullptr, 0, 0.0, 0.03, WP_SEQ_CURVE_LINEAR) ==
+        WP_ERR_INVALID_ARGUMENT);
   CHECK(wp_seq_is_running(nullptr) == 0);
   CHECK(wp_seq_bpm(nullptr) == 0.0);
   CHECK(wp_seq_loop_passes(nullptr) == 0);
   CHECK(wp_seq_position_beats(nullptr) == 1.0);
+}
+
+void sequencerEnvelopeNativeEqualsWasm() {
+  // #204/AK1, #204/AK7: the envelope per track through the C API (natively and in the browser entry
+  // point): errors as documented, attack and release in their curves, compared with WASM.
+  Offline o;
+  CHECK(wp_seq_track_envelope(o.p, WP_SEQ_TRACKS, 0.0, 0.03, WP_SEQ_CURVE_LINEAR) ==
+        WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_track_envelope(o.p, 0, 0.0, 0.03, WP_SEQ_CURVE_SCURVE + 1) ==
+        WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_track_envelope(o.p, 0, std::nan(""), 0.03, WP_SEQ_CURVE_LINEAR) ==
+        WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_track_envelope(o.p, 0, 0.01, 0.03, WP_SEQ_CURVE_PARABOLA) == WP_OK);
+  CHECK(wp_seq_track_envelope(o.p, 1, 0.002, 0.2, WP_SEQ_CURVE_SCURVE) == WP_OK);
+  std::vector<float> tone(static_cast<size_t>(kRate));
+  for (size_t i = 0; i < tone.size(); ++i)
+    tone[i] = static_cast<float>(0.5 * std::sin(2 * kPi * 41 * static_cast<double>(i) / kRate));
+  const int id = wp_seq_sample_load_pcm(o.p, tone.data(), 1, kRate, kRate);
+  CHECK(id > 0);
+  const std::vector<wp_seq_event> plan = {seqEvent(1.0, id, 0, 1.0f, 0.0f, 1.0),
+                                          seqEvent(2.5, id, 1, 0.8f, 0.5f, 0.5)};
+  CHECK(wp_seq_schedule(o.p, 1.0, plan.data(), static_cast<int>(plan.size())) == WP_OK);
+  CHECK(wp_seq_start(o.p, 1.0) == WP_OK);
+  const auto out = render(o.p, kRate * 2);
+  record("sequencer_envelope", out);
+  CHECK(out[0] == 0.0f && out[1] == 0.0f); // the first frame of an attack is silent
+  CHECK(std::any_of(out.begin(), out.end(), [](float v) { return v != 0.0f; }));
 }
 
 void sequencerTrackMuteThroughTheWebApi() {
@@ -1660,6 +1689,7 @@ int main(int argc, char **argv) {
   run("#188/AK1 #188/AK11 sequencer errors", sequencerErrors);
   run("#188/AK12 sequencer with title and metronome", sequencerWithTitleAndMetronome);
   run("#197/AK3 sequencer track mute through the web API", sequencerTrackMuteThroughTheWebApi);
+  run("#204/AK1 #204/AK7 sequencer envelope native = WASM", sequencerEnvelopeNativeEqualsWasm);
 
   if (mode == Mode::Dump) {
     const bool ok = writeDump(contractPath);

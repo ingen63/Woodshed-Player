@@ -293,6 +293,12 @@ pub fn seq_track_mute(audio: State<'_, Audio>, track: i32, muted: bool) {
     audio.player.seq_track_mute(track, muted);
 }
 
+/// #204: envelope of a track.
+#[tauri::command]
+pub fn seq_track_envelope(audio: State<'_, Audio>, track: i32, attack: f64, release: f64, curve: i32) -> Result<()> {
+    audio.player.seq_track_envelope(track, attack, release, curve)
+}
+
 #[tauri::command]
 pub fn seq_position_beats(audio: State<'_, Audio>) -> f64 {
     audio.player.seq_position_beats()

@@ -3,7 +3,7 @@
 // browser (apps/woodshed/e2e/sequencer.spec.ts).
 import { describe, expect, it } from 'vitest';
 import { FakeEnv } from '../test/fakes.ts';
-import { packSeqEvents, WpCode, WpSeq } from './types.ts';
+import { packSeqEvents, WpCode, WpSeq, WpSeqCurve } from './types.ts';
 import { WebAudioCore } from './web-audio-core.ts';
 import header from '../../audio-core/include/wp_core.h?raw';
 
@@ -70,6 +70,15 @@ describe('#193/AK1 codes and limits of the sequencer as in wp_core.h', () => {
     expect(WpSeq.maxVoices).toBe(define('WP_SEQ_MAX_VOICES'));
     expect(WpSeq.minBpm).toBe(define('WP_SEQ_MIN_BPM'));
     expect(WpSeq.maxBpm).toBe(define('WP_SEQ_MAX_BPM'));
+  });
+
+  it('#204/AK7 curves and limits of the envelope', () => {
+    expect(WpSeqCurve.linear).toBe(define('WP_SEQ_CURVE_LINEAR'));
+    expect(WpSeqCurve.parabola).toBe(define('WP_SEQ_CURVE_PARABOLA'));
+    expect(WpSeqCurve.sCurve).toBe(define('WP_SEQ_CURVE_SCURVE'));
+    expect(WpSeq.maxAttackSeconds).toBe(define('WP_SEQ_MAX_ATTACK_SECONDS'));
+    expect(WpSeq.minReleaseSeconds).toBe(define('WP_SEQ_MIN_RELEASE_SECONDS'));
+    expect(WpSeq.maxReleaseSeconds).toBe(define('WP_SEQ_MAX_RELEASE_SECONDS'));
   });
 
   it('wp_seq_event has the fields in the order the packing writes them', () => {
@@ -260,6 +269,14 @@ describe('#193/AK1 WebAudioCore.sequencer', () => {
       ['seqTrackMute', [2, true]],
       ['seqStop', []],
     ]);
+  });
+
+  it('#204/AK7 the envelope of a track goes with the arguments of seq_track_envelope; the result is that of the core', async () => {
+    const { seq, node } = await make((env) => {
+      env.worklet = (cmd) => (cmd === 'seqTrackEnvelope' ? WpCode.invalidArgument : undefined);
+    });
+    expect(await seq!.setTrackEnvelope(8, 0.01, 0.03, WpSeqCurve.parabola)).toBe(WpCode.invalidArgument);
+    expect(node.port.last('seqTrackEnvelope')!.message['args']).toEqual([8, 0.01, 0.03, 1]);
   });
 
   it('a start the core refuses does not count as running', async () => {

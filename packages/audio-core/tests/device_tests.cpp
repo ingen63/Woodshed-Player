@@ -316,6 +316,12 @@ void sequencerWrappersReachTheCore() {
   CHECK(renderSeq(w, 1000) != 0.0f);
   wp_seq_track_volume(&w, 0, 0.0f);
   CHECK(renderSeq(w, 1000) == 0.0f);
+  // #204/AK1: the envelope reaches the core and returns its code.
+  CHECK(wp_seq_track_envelope(&w, 0, 0.01, 0.03, WP_SEQ_CURVE_PARABOLA) == WP_OK);
+  CHECK(wp_seq_track_envelope(&w, -1, 0.01, 0.03, WP_SEQ_CURVE_PARABOLA) ==
+        WP_ERR_INVALID_ARGUMENT);
+  CHECK(wp_seq_track_envelope(nullptr, 0, 0.01, 0.03, WP_SEQ_CURVE_PARABOLA) ==
+        WP_ERR_INVALID_ARGUMENT);
   // A ramp switched on while running starts at the next whole beat (beat 3 at frame 44100).
   wp_seq_set_ramp(&w, 1, 100.0, 120.0, 5.0, 1);
   renderSeq(w, 44100 - 22050 - 4000 + 10);

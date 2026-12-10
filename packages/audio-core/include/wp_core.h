@@ -127,10 +127,19 @@ WP_API void wp_metro_set_ramp_timed(wp_player *p, int enabled, int start_bpm, in
 #define WP_SEQ_MIN_BPM 20.0
 #define WP_SEQ_MAX_BPM 300.0
 #define WP_SEQ_FADE_SECONDS 0.005 /* track volume and mute glide, damping and stop fade out */
+/* #204: curves of the envelope per track (wp_seq_track_envelope); x runs from 0 to 1 over the
+ * release time. Fading in follows the same curve, mirrored in time. */
+#define WP_SEQ_CURVE_LINEAR 0   /* 1 − x */
+#define WP_SEQ_CURVE_PARABOLA 1 /* (1 − x)², falls fast first, then flat, like a natural decay */
+#define WP_SEQ_CURVE_SCURVE 2   /* ½·(1 + cos πx), without a kink at start and end */
+#define WP_SEQ_MAX_ATTACK_SECONDS 0.1
+#define WP_SEQ_MIN_RELEASE_SECONDS 0.001
+#define WP_SEQ_MAX_RELEASE_SECONDS 0.5
 /* One planned sample. */
 typedef struct wp_seq_event {
   double beat;   /* start in beats, from 1.0; fractions allowed (1.5, 1 + 2/3) */
-  double length; /* in beats, then damped (faded out over WP_SEQ_FADE_SECONDS); 0 = whole sample */
+  double length; /* in beats, then damped (faded out by the envelope of the track, #204); 0 = whole
+                    sample */
   float volume;  /* 0–1 */
   float pan;     /* -1 left only, 0 unchanged, 1 right only (balance) */
   int sample;    /* id from wp_seq_sample_load* */
@@ -181,6 +190,16 @@ WP_API void wp_seq_set_ramp(wp_player *p, int enabled, double start_bpm, double 
 /* Volume (0–1) and mute of a track; both glide over WP_SEQ_FADE_SECONDS, no click. */
 WP_API void wp_seq_track_volume(wp_player *p, int track, float volume);
 WP_API void wp_seq_track_mute(wp_player *p, int track, int muted);
+/* #204: envelope of a track. Damping (an event's length) fades out over release_seconds in `curve`
+ * (WP_SEQ_CURVE_*); a sample fades in over attack_seconds in the same curve, mirrored: its first
+ * frame is silent. attack 0–WP_SEQ_MAX_ATTACK_SECONDS and release
+ * WP_SEQ_MIN_RELEASE_SECONDS–WP_SEQ_MAX_RELEASE_SECONDS are clamped. A change applies from the next
+ * onset or damping, without a gap; a sample already fading out keeps its curve. Without a call:
+ * release WP_SEQ_FADE_SECONDS, linear, no attack. Volume, mute, stop and removal still glide over
+ * WP_SEQ_FADE_SECONDS. WP_OK, WP_ERR_INVALID_ARGUMENT (no player, unknown track or curve, a time
+ * not a number; nothing changes) or WP_ERR_BUSY. */
+WP_API int wp_seq_track_envelope(wp_player *p, int track, double attack_seconds,
+                                 double release_seconds, int curve);
 /* Beat at the end of the last rendered block: ahead of the audible beat by at most the output
  * latency. 1.0 before the first start. */
 WP_API double wp_seq_position_beats(wp_player *p);

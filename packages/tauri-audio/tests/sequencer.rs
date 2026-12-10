@@ -51,6 +51,24 @@ fn sequencer_errors() {
         Err(ffi::WP_ERR_UNKNOWN_SAMPLE)
     );
     assert_eq!(player.seq_schedule(1.0, &[event(0.5, id)]), Err(ffi::WP_ERR_IN_PAST));
+    // #204/AK7: the envelope per track, with the codes of the core
+    let curve = |c: u32| i32::try_from(c).unwrap();
+    assert_eq!(
+        player.seq_track_envelope(0, 0.01, 0.03, curve(ffi::WP_SEQ_CURVE_PARABOLA)),
+        Ok(())
+    );
+    assert_eq!(
+        player.seq_track_envelope(8, 0.01, 0.03, curve(ffi::WP_SEQ_CURVE_LINEAR)),
+        Err(ffi::WP_ERR_INVALID_ARGUMENT)
+    );
+    assert_eq!(
+        player.seq_track_envelope(0, f64::NAN, 0.03, curve(ffi::WP_SEQ_CURVE_SCURVE)),
+        Err(ffi::WP_ERR_INVALID_ARGUMENT)
+    );
+    assert_eq!(
+        player.seq_track_envelope(0, 0.0, 0.03, 3),
+        Err(ffi::WP_ERR_INVALID_ARGUMENT)
+    );
     let wav = std::env::temp_dir().join(format!("wp_seq_missing_{}.wav", std::process::id()));
     assert_eq!(player.seq_sample_load(&wav), Err(ffi::WP_ERR_FILE_NOT_FOUND));
 }

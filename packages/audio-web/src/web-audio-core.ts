@@ -11,7 +11,7 @@
 import type { AudioCore, MetronomeBackend, SequencerBackend } from './audio-core.ts';
 import { setAudioSessionType, type AudioSessionType } from './audio-session.ts';
 import { Rpc, type Endpoint } from './rpc.ts';
-import { packSeqEvents, WpCode, WpSampleRate, WpSeq, type Trimmed, type Waveform } from './types.ts';
+import { packSeqEvents, WpCode, WpSampleRate, WpSeq, type Trimmed, type WpSeqCurve, type Waveform } from './types.ts';
 import { WaveformSummary } from './waveform-summary.ts';
 
 /** The decoded audio of decodeAudioData. */
@@ -498,6 +498,8 @@ export class WebAudioCore implements AudioCore {
     },
     setRamp: (r) => core.#worklet.send('seqSetRamp', [r.enabled, r.start, r.target, r.step, r.everyPasses]),
     setTrackVolume: (track: number, volume: number) => core.#worklet.send('seqTrackVolume', [track, volume]),
+    setTrackEnvelope: async (track: number, attack: number, release: number, curve: WpSeqCurve) =>
+      (await core.#worklet.call('seqTrackEnvelope', [track, attack, release, curve])) as number,
     setTrackMute: (track: number, muted: boolean) => core.#worklet.send('seqTrackMute', [track, muted]),
     get positionBeats() {
       return core.#seqPositionBeats;

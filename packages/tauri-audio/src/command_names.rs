@@ -48,6 +48,7 @@ pub const COMMANDS: &[&str] = &[
     "seq_set_ramp",
     "seq_track_volume",
     "seq_track_mute",
+    "seq_track_envelope",
     "seq_position_beats",
     "seq_timing",
     "trim",

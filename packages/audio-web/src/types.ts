@@ -126,7 +126,23 @@ export const WpSeq = {
   maxBpm: 300,
   /** Bytes of one `wp_seq_event`. */
   eventBytes: 32,
+  /** #204: limits of the envelope per track (seconds). */
+  maxAttackSeconds: 0.1,
+  minReleaseSeconds: 0.001,
+  maxReleaseSeconds: 0.5,
 } as const;
+
+/** #204: curves of the envelope per track (`WP_SEQ_CURVE_*`); x runs from 0 to 1 over the release time, fading in
+ *  follows the same curve mirrored in time. */
+export const WpSeqCurve = {
+  /** 1 − x */
+  linear: 0,
+  /** (1 − x)², like a natural decay */
+  parabola: 1,
+  /** ½·(1 + cos πx), without a kink */
+  sCurve: 2,
+} as const;
+export type WpSeqCurve = (typeof WpSeqCurve)[keyof typeof WpSeqCurve];
 
 /** #193: one planned sample of the sequencer, as `wp_seq_event` (and SeqEvent of tauri-audio). */
 export interface SeqEvent {

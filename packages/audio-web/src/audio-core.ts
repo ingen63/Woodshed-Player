@@ -2,7 +2,7 @@
 // app/lib/player/audio_core.dart. The browser has the WASM core in an AudioWorklet (web-audio-core.ts), the
 // desktop app the native core over tauri-audio (M4); both fulfil this interface. Times in seconds of the
 // original file.
-import type { SeqEvent, SeqRamp, SeqTiming, Waveform } from './types.ts';
+import type { SeqEvent, SeqRamp, SeqTiming, Waveform, WpSeqCurve } from './types.ts';
 
 export interface AudioCore {
   /** Starts loading in the background. `WpCode.ok` or an error code (< 0). */
@@ -84,6 +84,9 @@ export interface SequencerBackend {
   /** Volume 0–1 of a track (0 … WpSeq.tracks − 1), gliding. */
   setTrackVolume(track: number, volume: number): void;
   setTrackMute(track: number, muted: boolean): void;
+  /** #204: attack and release in seconds (clamped to WpSeq limits) of a track in a curve; applies from the next onset
+   *  or damping. WpCode.ok, or WpCode.invalidArgument for an unknown track or curve or a time that is not a number. */
+  setTrackEnvelope(track: number, attack: number, release: number, curve: WpSeqCurve): Promise<number>;
   /** Beat at the end of the last rendered block. 1 before the first start. */
   readonly positionBeats: number;
   /** #203: `positionBeats` with the time it is due, from the same block (last reported state). */

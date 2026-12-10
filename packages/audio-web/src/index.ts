@@ -16,6 +16,7 @@ export {
   WpRecSource,
   WpSampleRate,
   WpSeq,
+  WpSeqCurve,
   type SeqEvent,
   type SeqRamp,
   type SeqTiming,

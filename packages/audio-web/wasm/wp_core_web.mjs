@@ -274,6 +274,10 @@ export class WpCore {
   }
   seqTrackVolume(track, volume) { this.x.wp_seq_track_volume(this.p, track, volume); }
   seqTrackMute(track, muted) { this.x.wp_seq_track_mute(this.p, track, muted ? 1 : 0); }
+  // #204: WP_OK or WP_ERR_INVALID_ARGUMENT / WP_ERR_BUSY
+  seqTrackEnvelope(track, attack, release, curve) {
+    return this.x.wp_seq_track_envelope(this.p, track, attack, release, curve);
+  }
   get seqPositionBeats() { return this.x.wp_seq_position_beats(this.p); }
 }
 

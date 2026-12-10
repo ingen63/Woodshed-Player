@@ -17,7 +17,8 @@
 // `busy` (longest single command or render block since the last state, milliseconds).
 // #193: the sample sequencer (#188) goes through the same commands: seqLoadInterleaved [pcm, channels, rate] (PCM
 // decoded elsewhere, transferred), seqSchedulePacked [fromBeat, bytes] (events packed as wp_seq_event[], transferred),
-// seqFree, seqClearFrom, seqStart, seqStop, seqSetBpm, seqSetLoop, seqSetRamp, seqTrackVolume, seqTrackMute. Copying
+// seqFree, seqClearFrom, seqStart, seqStop, seqSetBpm, seqSetLoop, seqSetRamp, seqTrackVolume, seqTrackMute and
+// seqTrackEnvelope (#204). Copying
 // and checking happen while a command is handled, never in process(). The state carries the sequencer (seqRunning,
 // seqBpm, seqLoopPasses, seqPositionBeats) and the underruns the worklet counted (UnderrunMeter in wp_core_web.mjs):
 // `underruns` and `underrunSeconds`.
