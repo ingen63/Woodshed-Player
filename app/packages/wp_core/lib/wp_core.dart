@@ -299,6 +299,21 @@ final _seqTrackMute = _lib
       Void Function(Pointer<_Player>, Int32, Int32),
       void Function(Pointer<_Player>, int, int)
     >('wp_seq_track_mute');
+// #204: envelope per track.
+final _seqTrackEnvelope = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<_Player>, Int32, Double, Double, Int32),
+      int Function(Pointer<_Player>, int, double, double, int)
+    >('wp_seq_track_envelope');
+// #203: beat and time of the same block, and the start time of a recording in that clock.
+final _seqTiming = _lib
+    .lookupFunction<
+      Void Function(Pointer<_Player>, Pointer<Double>, Pointer<Double>),
+      void Function(Pointer<_Player>, Pointer<Double>, Pointer<Double>)
+    >('wp_seq_timing');
+final _recStartTime = _lib.lookupFunction<Double Function(), double Function()>(
+  'wp_rec_start_time',
+);
 final _seqPositionBeats = _lib
     .lookupFunction<
       Double Function(Pointer<_Player>),
@@ -324,6 +339,9 @@ List<Function> get wpSequencerBindings => [
   _seqTrackVolume,
   _seqTrackMute,
   _seqPositionBeats,
+  _seqTrackEnvelope,
+  _seqTiming,
+  _recStartTime,
 ];
 
 final _recAvailable = _lib.lookupFunction<Int32 Function(), int Function()>(
