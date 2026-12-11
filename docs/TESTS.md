@@ -287,7 +287,7 @@ braucht darüber einen Kommentar mit Meldung, Grund und Issue und steht in der f
 
 | Sanitizer | Eintrag | Grund | Issue |
 |---|---|---|---|
-| UBSan, nur Mutationsbau | `-fno-sanitize=pointer-overflow` für `wp_miniaudio` (`packages/audio-core/CMakeLists.txt`), keine Datei in `*.supp` | miniaudio rechnet `ma_offset_ptr(NULL, 0)`, wenn ein Wandler keinen Heap braucht (`miniaudio.h:56323`). In C17 ist `NULL + 0` undefiniert, ab C2y definiert; clang-18 meldet es, neueres clang (Apple clang 21, clang 23, das Standard-clang von Ubuntu 26.04) nicht mehr. Die Prüfung entfällt nur für diese fremde Übersetzungseinheit; der eigene Code bleibt voll geprüft. Eine Unterdrückungsdatei wirkt nicht, weil alle Prüfungen mit `-fno-sanitize-recover=all` abbrechen. | #103 |
+| UBSan, nur Mutationsbau | `-fno-sanitize=pointer-overflow` für `wp_miniaudio` (`packages/audio-core/CMakeLists.txt`), keine Datei in `*.supp` | miniaudio rechnet `ma_offset_ptr(NULL, 0)`, wenn ein Wandler keinen Heap braucht (`miniaudio.h:56323`). In C17 ist `NULL + 0` undefiniert, ab C2y definiert; clang-18 meldet es, neueres clang (Apple clang 21, Homebrew clang 23, das clang von Ubuntu 26.04) nicht mehr. Die Prüfung entfällt nur für diese fremde Übersetzungseinheit; der eigene Code bleibt voll geprüft. Eine Unterdrückungsdatei wirkt nicht, weil alle Prüfungen mit `-fno-sanitize-recover=all` abbrechen. | #103 |
 
 **Grenzen.** LeakSanitizer gibt es mit ASan auf macOS nicht; Lecks prüft nur der Linux-Lauf. `capi_tests` öffnet ein
 echtes Audiogerät; ohne Gerät (Linux-Runner) überspringt er die Ladefälle mit Grund (#125), der Callback des Geräts läuft dann nicht
@@ -612,8 +612,8 @@ Web-Build) und `property` (Zufallstests in Dart). Die Minuten unten sind die Mes
   Seite und JUnit-Dateien als Artefakt `test-quality-report` hoch. Mutationsläufe sind eigene Jobs; im Job `checks`
   zeigt die Seite für sie «keine Daten».
 - **Werkzeuge:** Node und pnpm aus `.nvmrc` und `packageManager`, Rust aus `rust-toolchain.toml`, das SDK der Vorgängerversion in fester Version nur noch in `ts` und `network-free` (siehe «Geschichte»),
-  `clang-format` und `clang-tidy` in Hauptversion 23 wie Homebrew `llvm` (über `pipx`), der Kern mit clang-23 und
-  passendem `llvm-cov-23` aus Ubuntu 26.04 (#205; der Mull-Lauf bleibt auf Ubuntu 24.04 mit LLVM 18), `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract` und `fuzz` sowie in `pages.yml`
+  `clang-format` und `clang-tidy` in Hauptversion 23 wie Homebrew `llvm` (über `pipx`), der Kern mit clang-22 und
+  passendem `llvm-cov-22`, dem neuesten LLVM von Ubuntu 26.04 (#205; der Mull-Lauf bleibt auf Ubuntu 24.04 mit LLVM 18), `actionlint` in fester Version mit Prüfsumme (#64), in den Jobs `contract` und `fuzz` sowie in `pages.yml`
 Emscripten 7.0.0 über `emsdk` (`EMSDK_VERSION`, je Workflow an einer Stelle, nie `latest`, wie Homebrew `emscripten`
 lokal; nach einem Update alle drei nachführen, #77, #79). Die emsdk-Installation liegt im Zwischenspeicher von
 `actions/cache` (Schlüssel `emsdk-<Runner-OS>-<EMSDK_VERSION>`); bei einem Treffer entfällt die Installation, eine neue

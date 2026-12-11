@@ -191,14 +191,13 @@ describe('#10/AK4, AK9 fuzzing', () => {
 });
 
 describe('#205 LLVM of the job checks', () => {
-  it('#205/AK1, AK2, AK3 compiler, coverage tools and run-clang-tidy share one major version, that of clang-format', () => {
+  it('#205/AK2, AK3 compiler, coverage tools and run-clang-tidy share one major version', () => {
     const checks = job(workflow, 'checks');
     const major = (re: RegExp, what: string): string => {
       const m = re.exec(checks);
       assert.ok(m, `${what} missing in the job checks`);
       return m[1]!;
     };
-    const tools = (/LLVM_TOOLS_VERSION: '(\d+)\.\*'/.exec(workflow) ?? [])[1];
     const versions = {
       CC: major(/\n +CC: clang-(\d+)\n/, 'CC'),
       CXX: major(/\n +CXX: clang\+\+-(\d+)\n/, 'CXX'),
@@ -209,10 +208,14 @@ describe('#205 LLVM of the job checks', () => {
       'apt llvm': major(/apt-get install [^\n]*\bllvm-(\d+)\b/, 'apt llvm'),
       'apt clang-tidy': major(/apt-get install [^\n]*\bclang-tidy-(\d+)\b/, 'apt clang-tidy'),
     };
+    const compiler = versions.CC;
     for (const [name, version] of Object.entries(versions))
-      assert.equal(version, tools, `${name} is ${version}, clang-format and clang-tidy are ${tools}`);
+      assert.equal(version, compiler, `${name} is ${version}, the compiler clang-${compiler}`);
     assert.match(checks, /runs-on: ubuntu-latest/);
-    has(docs, `Kern mit clang-${tools}`, 'docs/TESTS.md names the version of the compiler');
+    // clang-format and clang-tidy stay on the major version of Homebrew llvm (pipx)
+    assert.match(workflow, /LLVM_TOOLS_VERSION: '\d+\.\*'/);
+    has(step(checks, 'LLVM tools'), 'pipx install "clang-tidy==$LLVM_TOOLS_VERSION"');
+    has(docs, `Kern mit clang-${compiler}`, 'docs/TESTS.md names the version of the compiler');
   });
 });
 
