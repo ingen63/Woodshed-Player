@@ -54,8 +54,9 @@ Woodshed-Player/                 (dieses Repo wird das öffentliche Plattform-Re
 
 **Architekturregeln** (werden als Prüfungen in `make lint` umgesetzt, Schritt M2):
 
-- R-A1: Fachlogik (`storage`, `sync`, Logik in `apps/woodshed/src/lib/domain`) importiert weder `@tauri-apps/*` noch
-  `window`, `document`, `navigator`.
+- R-A1: Fachlogik (`storage`, `sync`, `recording`, Logik in `apps/woodshed/src/lib/domain`) importiert weder
+  `@tauri-apps/*` noch `window`, `document`, `navigator`, und weder Svelte noch die App (`@woodshed/app`, Pfade nach
+  `apps/`, #202).
 - R-A2: Nur `audio-web` und `tauri-audio` sprechen den Kern an. Beide erfüllen dieselbe TS-Schnittstelle `AudioCore`.
 - R-A3: Keine Abhängigkeit ohne Eintrag in der Lizenzliste; Lizenzen wie in `CLAUDE.md` (MIT-verträglich, LAME LGPL
   nur dynamisch).

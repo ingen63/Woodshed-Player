@@ -29,6 +29,28 @@ test('#169/AK5 R-A1: domain logic does not import Tauri', async () => {
   await only('apps/woodshed/src/lib/domain/x.ts', "import '@tauri-apps/api/core';\n", 'no-restricted-imports');
 });
 
+test('#202/AK2 R-A1: domain logic and its packages import neither Svelte nor the app', async () => {
+  for (const path of [
+    'packages/recording/src/x.ts',
+    'packages/storage/src/x.ts',
+    'apps/woodshed/src/lib/domain/x.ts',
+  ]) {
+    await only(path, "import { tick } from 'svelte';\nvoid tick;\n", 'no-restricted-imports');
+    await only(path, "import { writable } from 'svelte/store';\nvoid writable;\n", 'no-restricted-imports');
+    await only(path, "import View from './View.svelte';\nvoid View;\n", 'no-restricted-imports');
+    await only(path, "import '@woodshed/app';\n", 'no-restricted-imports');
+  }
+  await only(
+    'packages/recording/src/x.ts',
+    "import { AppController } from '../../../apps/woodshed/src/lib/app/app-controller';\nvoid AppController;\n",
+    'no-restricted-imports',
+  );
+  await only('packages/recording/src/x.ts', 'export const d = document;\n', 'no-restricted-globals');
+  await only('packages/recording/src/x.ts', "import '@tauri-apps/api/window';\n", 'no-restricted-imports');
+  // the app itself may use Svelte
+  assert.deepEqual(await lint('apps/woodshed/src/lib/app/x.ts', "import { tick } from 'svelte';\nvoid tick;\n"), []);
+});
+
 test('#169/AK5 R-A1: domain logic does not use window, document or navigator', async () => {
   for (const name of ['window', 'document', 'navigator']) {
     await only('packages/sync/src/x.ts', `export const x = ${name};\n`, 'no-restricted-globals');

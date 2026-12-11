@@ -99,7 +99,7 @@ Linux, prüft, dass sie startet und 15 s läuft, und führt ihre Rauchtests aus 
 und Linux packt er sie danach wie das Release (`tools/build_tauri.sh`, `tools/package.sh`), wenn die Version der App die
 des letzten Tags ist.
 
-**Architekturregeln** (`docs/UMBAUPLAN-TAURI.md`, Abschnitt 3, #169/AK5): R-A1 (Fachlogik ohne Tauri und Browser),
+**Architekturregeln** (`docs/UMBAUPLAN-TAURI.md`, Abschnitt 3, #169/AK5): R-A1 (Fachlogik ohne Tauri, Browser, Svelte und App, #202),
 R-A2 (nur `audio-web` und `tauri-audio` sprechen den Kern an) und R-A4 (keine Oberflächentexte im Code, eigene Regel
 `woodshed/no-ui-text` in `tools/eslint/woodshed-rules.js`) prüft ESLint (`eslint.config.js`); R-A2 auf der Rust- und
 CMake-Seite, R-A3 (Lizenzliste `tools/licenses.json`: jede direkte Abhängigkeit eingetragen, jede Lizenz erlaubt

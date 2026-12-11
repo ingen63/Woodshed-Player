@@ -25,6 +25,11 @@ const tauriImports = {
   group: ['@tauri-apps/*'],
   message: 'R-A1: domain logic does not import Tauri; go through @woodshed/platform.',
 };
+/** R-A1 (#202/AK2): domain logic and its packages depend neither on Svelte nor on the app. */
+const appImports = {
+  group: ['svelte', 'svelte/*', '**/*.svelte', '@woodshed/app', '@woodshed/app/*', '**/apps/**'],
+  message: 'R-A1: domain logic does not import Svelte or the app; the app adapts to it (e.g. RecordingHost).',
+};
 const browserGlobals = ['window', 'document', 'navigator'].map((name) => ({
   name,
   message: `R-A1: domain logic does not use «${name}»; go through @woodshed/platform.`,
@@ -71,7 +76,7 @@ export default tseslint.config(
   {
     files: DOMAIN,
     rules: {
-      'no-restricted-imports': ['error', { patterns: [coreImports, tauriImports] }],
+      'no-restricted-imports': ['error', { patterns: [coreImports, tauriImports, appImports] }],
       'no-restricted-globals': ['error', ...browserGlobals],
     },
   },
