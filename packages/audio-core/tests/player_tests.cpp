@@ -838,6 +838,40 @@ void floatWavWithNonFiniteSamples() {
   CHECK((out.data == std::vector<float>{0.0f, 0.0f, 8.0f, -8.0f, 0.5f, -0.5f}));
 }
 
+// #206/AK1, AK2 (fuzz regression decoder/one_hz_wav): a file stored below WP_MIN_SAMPLE_RATE is
+// not loaded, from memory, from a file and in the duration probe; nothing is left in the output.
+// A WAV of 1.5 KB claiming 1 Hz became 250 MB of audio at 44.1 kHz.
+void sourceRateBelowTheMinimumIsRejected() {
+  for (const int sr : {1, 7999}) {
+    const fs::path file = writeIndexWav("low-rate.wav", 100, sr);
+    const std::string bytes = readBytes(file);
+    wp::Source out;
+    out.data.assign(4, 1.0f);
+    out.frames = 2;
+    CHECK(wp::decodeMemory(bytes.data(), bytes.size(), 48000, out) == wp::kErrUnsupportedFormat);
+    CHECK(out.frames == 0 && out.data.empty());
+    wp::Player p(48000);
+    CHECK(p.load(file.string()) == wp::kErrUnsupportedFormat);
+    CHECK(p.engine().frames() == 0);
+    CHECK(wp::fileDuration(file.string()) == wp::kErrUnsupportedFormat);
+  }
+}
+
+// #206/AK1, AK4: the lowest supported rate and rates far above the highest one still load; the
+// limit is only at the bottom.
+void sourceRatesFromTheMinimumUpLoad() {
+  for (const int sr : {8000, 352800}) {
+    const fs::path file = writeIndexWav("rate.wav", sr / 10, sr);
+    const std::string bytes = readBytes(file);
+    wp::Source out;
+    CHECK(wp::decodeMemory(bytes.data(), bytes.size(), 48000, out) == wp::kOk);
+    CHECK(std::llabs(out.frames - 4800) <= 1);
+    wp::Player p(48000);
+    CHECK(p.load(file.string()) == wp::kOk);
+    CHECK_NEAR(wp::fileDuration(file.string()), 0.1, 1e-9);
+  }
+}
+
 // #14/AK3, #61: after a load the progress is 1, also when the header claimed more frames than the
 // file holds (the frames counted then stay below the claimed length).
 void progressIsCompleteAfterLoad() {
@@ -1132,6 +1166,8 @@ int main() {
       {"loadsWavSampleExact", loadsWavSampleExact},
       {"loadsFlac", loadsFlac},
       {"loadsMp3", loadsMp3},
+      {"sourceRateBelowTheMinimumIsRejected", sourceRateBelowTheMinimumIsRejected},
+      {"sourceRatesFromTheMinimumUpLoad", sourceRatesFromTheMinimumUpLoad},
       {"endOfFileStopsWithLoadedFile", endOfFileStopsWithLoadedFile},
       {"loopBoundsWithLoadedFile", loopBoundsWithLoadedFile},
       {"loadErrorsHaveCodeAndText", loadErrorsHaveCodeAndText},

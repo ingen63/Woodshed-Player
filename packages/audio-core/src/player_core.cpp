@@ -158,10 +158,27 @@ bool tryReserve(std::vector<float> &data, size_t count) {
   }
 }
 
+// #206 (found by fuzz_decoder): the rate the file itself is stored at. Below kMinSampleRate a few
+// bytes became minutes of audio (a WAV of 1.5 KB claiming 1 Hz: 250 MB at 44.1 kHz), as convertPcm
+// rejects such rates. High rates stay allowed: converting down makes the output smaller.
+bool sourceRateSupported(ma_decoder &dec) {
+  ma_uint32 rate = 0;
+  if (ma_data_source_get_data_format(dec.pBackend, nullptr, nullptr, &rate, nullptr, 0) !=
+      MA_SUCCESS)
+    return true; // unknown: decoding decides
+  return rate >= static_cast<ma_uint32>(kMinSampleRate);
+}
+
 // Liest einen geöffneten Decoder vollständig nach `out` (Stereo, f32, Samplerate des Decoders).
 // `inputBytes` is the size of the encoded input, 0 if unknown.
 int readAll(ma_decoder &dec, const std::atomic<bool> *cancel, std::atomic<double> *progress,
             size_t inputBytes, Source &out) {
+  if (!sourceRateSupported(dec)) {
+    ma_decoder_uninit(&dec);
+    out.data.clear();
+    out.frames = 0;
+    return kErrUnsupportedFormat;
+  }
   ma_uint64 total = 0;
   if (ma_decoder_get_length_in_pcm_frames(&dec, &total) != MA_SUCCESS)
     total = 0;
@@ -266,7 +283,8 @@ double fileDuration(const std::string &path) {
   const ma_result r = ma_decoder_get_length_in_pcm_frames(&dec, &frames);
   const double rate = dec.outputSampleRate;
   ma_decoder_uninit(&dec);
-  if (r != MA_SUCCESS || frames == 0 || rate <= 0)
+  // #206: the decoder runs without conversion, so this is the rate of the file
+  if (r != MA_SUCCESS || frames == 0 || rate < kMinSampleRate)
     return kErrUnsupportedFormat;
   return static_cast<double>(frames) / rate;
 }

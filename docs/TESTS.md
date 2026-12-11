@@ -1487,6 +1487,7 @@ Stand #127 (23.11.2026), je Fund belegt mit zurückgenommener Korrektur:
 | 44 | `trim/m4a_empty_mvhd_at_end` | «#120 regression (found bug 44) …» (`trim_mp4_tests.cpp`, neu) | rot unter `make sanitize` |
 | 46 | Startwert 1600748318 und 1592956022 | «#136 regression (found bug 46), seed …» (`trim_test.dart`, neu) | rot |
 | 47 | Startwert 1595648482 | «#137/AK2 regression (found bug 47) …» (`sync_property_test.dart`, neu) | rot |
+| 48 | `decoder/one_hz_wav` | `sourceRateBelowTheMinimumIsRejected`, `sourceRatesFromTheMinimumUpLoad` (`player_tests.cpp`, #206) | rot |
 
 Aus `regressions.json` entfernt (#127/AK3): der Startwert 1819282202 unter «damaged state.json never crashes and never
 loses local data», denn diese Eigenschaft gibt es seit #53 nicht mehr (`state.json` wurde durch Gerätedateien
@@ -1832,3 +1833,11 @@ hinzukommenden Geräts (#104) dürfen den alten Titel behalten.
     playlist only on this device does not move the purge horizon on loading» (`sync_property_test.dart`, #127):
     geteilte Playlist, eine Stunde später nur lokal, wieder eine Stunde später gelöscht, 91 Tage später Abgleich und
     Neuladen; ohne Behebung rot (Horizont eine Stunde zu spät).
+48. 10.12.2026, #206, nächtliches Fuzzing (Lauf 48598412813, `fuzz_decoder`, #10/AK4): Eine WAV-Datei von 1,5 KB
+    mit 1 Hz Abtastrate im Kopf wurde auf die Ausgaberate umgerechnet; aus etwa 700 Frames wurden über 30 Millionen
+    (rund 250 MB), Dekodieren und Wellenform brauchten unter ASan über 10 s (Zeitlimit von libFuzzer). Behoben in
+    `player_core.cpp` (`sourceRateSupported`): Quellen unter `WP_MIN_SAMPLE_RATE` (8000 Hz) melden beim Dekodieren
+    und in `fileDuration` «Format nicht unterstützt», wie `convertPcm` solche Raten schon ablehnte; hohe Raten
+    bleiben erlaubt. Regressionsfall `regressions/decoder/one_hz_wav` (unter ASan jetzt 1 ms), Tests
+    `sourceRateBelowTheMinimumIsRejected` und `sourceRatesFromTheMinimumUpLoad` (`player_tests.cpp`); ohne Behebung
+    rot.

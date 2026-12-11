@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1063** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 622
-- Status «Issue offen»: 24
-- Status «bleibt (Kern)»: 109
+- Kriterien: **1067** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 625
+- Status «Issue offen»: 25
+- Status «bleibt (Kern)»: 112
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1108,6 +1108,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #204/AK6 | Spektrum-Test: Ein 41-Hz-Sinus, nach 0,5 s gedämpft. Die Energie über 500 Hz um den Dämpf… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #204/AK7 | seq_track_envelope in tauri-plugin-audio (nativ) und in @woodshed/audio-web (WASM), mit V… | `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) | `packages/audio-web/src/sequencer.test.ts`, `packages/audio-web/wasm/contract_test.mjs`, `packages/tauri-audio/tests/contract.rs`, `packages/tauri-audio/tests/sequencer.rs` | neu geprüft |
 | #204/AK8 | Keine Allokation und kein Lock im Audio-Thread (Befehl über die bestehende Befehlsschlang… | `packages/audio-core/tests/realtime_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #206/AK1 | Dekodieren aus dem Speicher und aus einer Datei meldet für eine Quelle mit einer Abtastrate u… | `packages/audio-core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #206/AK2 | Die Dauerabfrage der Bibliothek (wp_file_duration) meldet für eine solche Datei ebenfalls WP… | `packages/audio-core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #206/AK3 | Die Fund-Eingabe liegt als Regression unter packages/audio-core/tests/fuzz/regressions/decoder… |  |  |  | Issue offen |
+| #206/AK4 | Hohe Abtastraten von Quellen (z. B. 352,8 kHz) werden weiter geladen. | `packages/audio-core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 
