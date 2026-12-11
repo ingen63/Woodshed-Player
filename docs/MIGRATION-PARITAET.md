@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1067** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 625
+- Kriterien: **1068** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 626
 - Status «Issue offen»: 25
-- Status «bleibt (Kern)»: 112
+- Status «bleibt (Kern)»: 113
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1100,6 +1100,7 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #203/AK2 | `SoundGate::startFrame` ist der Stream-Index des ersten Frames in der Datei, auch wenn der Ton vor Ablauf de… | `packages/audio-core/tests/sound_gate_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #203/AK3 | `wp_seq_timing` gibt ein Paar aus Schlag und Zeit, das zum Tempo passt (zwei Abfragen: Schlagdifferenz = Ze… | `packages/audio-core/tests/capi_tests.cpp`, `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #203/AK4 | Web: `RecordingStatus.startTime` und `timing()` des Sequenzers in Sekunden desselben AudioContext. Vertrags… | `packages/audio-core/tests/reference_tests.cpp` | audio-core (M2) | `apps/woodshed/e2e/timing.spec.ts`, `packages/audio-web/src/sequencer.test.ts`, `packages/recording/src/recording.test.ts` | neu geprüft |
+| #203/AK5 | Keine Allokation und keine Sperre im Audio-Callback; der Sequenzer bleibt bei Tempo 300 ohne Unterläu… | `packages/audio-core/tests/realtime_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #204/AK1 | wp_seq_track_envelope setzt Einblend- und Ausblendzeit sowie die Form je Spur. Ungültige… | `packages/audio-core/tests/device_tests.cpp`, `packages/audio-core/tests/reference_tests.cpp`, `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #204/AK2 | Ausblenden nach length folgt Zeit und Form der Spur. Test: Ein Sinus mit Ton der Länge 1… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #204/AK3 | Einblenden: Der erste Frame ist 0, danach steigt er nach der Form der Spur über die Einbl… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |

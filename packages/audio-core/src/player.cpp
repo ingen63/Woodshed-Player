@@ -15,6 +15,7 @@
 #include <thread>
 
 #include "clock.hpp"
+#include "device_block.hpp"
 #include "miniaudio_impl.hpp"
 #include "player_core.hpp"
 #include "timing_pair.hpp"
@@ -40,10 +41,9 @@ namespace {
 
 void dataCallback(ma_device *device, void *output, const void *, ma_uint32 frameCount) {
   auto *p = static_cast<wp_player *>(device->pUserData);
-  // #203: the block is due now and lasts frameCount frames; the next frame after it is due then.
-  const double due = wp::dueAfter(wp::clockSeconds(), frameCount, device->sampleRate);
-  p->core->render(static_cast<float *>(output), static_cast<int>(frameCount));
-  p->timing.write(p->core->sequencer().positionBeats(), due);
+  // #203: render and the pair (beat, time) of wp_seq_timing (device_block.hpp, realtime_tests)
+  wp::renderDeviceBlock(*p->core, p->timing, static_cast<float *>(output), frameCount,
+                        device->sampleRate);
 }
 
 void notificationCallback(const ma_device_notification *n) {

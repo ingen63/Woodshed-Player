@@ -269,7 +269,10 @@ Zeitgrenzen (Wellenform in 200 ms, 1001 Seeks in 50 ms) prüfen ausschliesslich 
 
 **Echtzeitsicherheit (AK4).** `packages/audio-core/tests/realtime_tests.cpp` rendert über `Player::render` (das ruft der Callback des
 Audiogeräts) mit Tempo 0,75, 1,5, 0,5 und 1,25, Loop, Metronom mit Taktart, Unterteilung und Steigerung, Seek,
-Lautstärke und Titelwechsel und zählt im Render-Thread jede Speicheranforderung und -freigabe (alle ersetzbaren
+Lautstärke und Titelwechsel, dazu (#203/AK5) den Callback des Geräts selbst (`renderDeviceBlock` in
+`device_block.hpp`: Rendern und das Paar aus Schlag und Zeit für `wp_seq_timing`) mit dem Sequenzer bei Tempo 300 auf
+drei Spuren, wobei jeder Block schneller fertig sein muss als seine Dauer (keine Unterläufe), und `Capture::push` der
+Aufnahme mit dem Beginn des Datenstroms, und zählt im Render-Thread jede Speicheranforderung und -freigabe (alle ersetzbaren
 `operator new`/`delete`) und, unter Linux mit glibc ohne Sanitizer, zusätzlich `malloc`, `calloc`, `realloc`, `free`,
 `posix_memalign`, `aligned_alloc` und `pthread_mutex_lock`. Erwartet wird 0. Ein Gegentest im selben Programm zeigt,
 dass der Zähler Anforderungen und Sperren sieht. Die geteilten Atomics müssen sperrfrei sein (`static_assert`).
