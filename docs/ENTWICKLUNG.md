@@ -27,6 +27,15 @@ Lokal baut `make package` die Pakete des letzten Tags nach `local/release/`: `to
 
 Der Tag des Builds (`WP_GIT_TAG`) steht im Programm (`BUILD_TAG` in `src-tauri/src/main.rs`) bzw. in den Skripten der Web-App; `tools/package.sh` prüft ihn. `WP_PACKAGE=1` lässt den Pfad zum Build-Ordner aus dem rpath weg.
 
+## Audio-Bibliothek für andere Apps (#209)
+
+Andere Apps (zuerst Jam at Home) beziehen den Audio-Kern als fertig gebautes Archiv `woodshed-audio-X.Y.Z.tar.gz` von GitHub, ohne Checkout, CMake oder Emscripten. Es enthält den Kern für macOS (universal) und Web, `wp_core.h`, das Tauri-Plugin, die Pakete `audio-web`, `tauri-audio`, `recording`, `platform`, `storage`, `ui-kit` und `test-kit` und die Lizenztexte, in denselben Ordnern wie hier (`packages/…`). LAME ist nicht dabei. Wie eine App es einbindet, steht in [`tools/audio-lib/README.md`](../tools/audio-lib/README.md), das im Archiv liegt.
+
+- **Veröffentlichen:** Version in `tools/audio-lib/VERSION` setzen (unabhängig von der App-Version), committen, pushen, dann den Tag `audio-vX.Y.Z` setzen und pushen. [`audio-release.yml`](../.github/workflows/audio-release.yml) prüft Tag und Version, packt, baut die Beispiel-App nur mit dem Archiv und veröffentlicht erst dann ein eigenes Release mit SHA-256-Datei, nie als «Latest». Eine veröffentlichte Version wird nicht ersetzt; eine Korrektur bekommt eine neue Nummer.
+- **Probelauf:** `gh workflow run audio-release.yml` lädt das Archiv nur als Artefakt des Laufs hoch.
+- **Lokal:** `app/tool/build_web_core.sh`, `tools/audio-lib/package.sh pack local/audio`, dann `tools/audio-lib/check.sh local/audio/woodshed-audio-X.Y.Z.tar.gz` (nur auf dem Mac). `VERSION.json` im Archiv nennt Version und Commit, mit `-dirty` bei nicht eingecheckten Änderungen.
+- **Plugin:** `packages/tauri-audio/build.rs` baut den Kern mit CMake, wenn dessen Quellen da sind (hier), sonst nimmt es `packages/audio-core/prebuilt/<System>/` (im Archiv).
+
 ## Windows und Linux (#60)
 
 Beide Ziele bauen nur in GitHub Actions (kein Windows- oder Linux-Rechner im Projekt), nur für x64: im Release (`release.yml`) und nächtlich bzw. von Hand im Job `tauri` von `test-quality.yml` (`gh workflow run test-quality.yml -f desktop=true`: Build und Start auf macOS, Windows und Linux). Auf einem eigenen Rechner: Windows braucht Visual Studio 2022 mit «Desktopentwicklung mit C++» und Rust, Linux `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev clang cmake`, dann `tools/build_tauri.sh windows` bzw. `linux`. Ohne Audiogerät `WP_AUDIO_BACKEND=null` setzen.

@@ -1,0 +1,103 @@
+// #209: the audio library for other apps: its workflow, the manifests and the check of the tag. The archive itself is
+// built and used by the workflow (tools/audio-lib/check.sh), not here.
+//
+// Run: node --test tools/qa/audio-lib.test.ts   (or `make test-tools`)
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { cargoWorkspace, catalog, packageManifest } from '../audio-lib/manifests.ts';
+import { job, readRepo, repoRoot, run } from './test-support.ts';
+
+const workflow = readRepo('.github/workflows/audio-release.yml');
+const version = readRepo('tools/audio-lib/VERSION').trim();
+const tag = (name: string) => run('bash', ['tools/audio-lib/package.sh', 'tag', name], repoRoot);
+
+describe('#209 workflow of the audio library', () => {
+  it('#209/AK1 its own tags, a release that is not «Latest», release.yml stays out', () => {
+    assert.ok(workflow.includes("tags: ['audio-v*']"));
+    assert.ok(readRepo('.github/workflows/release.yml').includes("tags: ['v*']"));
+    const release = job(workflow, 'release');
+    for (const part of ['needs: build', 'gh release create', '--latest=false', '--verify-tag', '.tar.gz.sha256']) {
+      assert.ok(release.includes(part), part);
+    }
+  });
+
+  it('#209/AK4 the example app builds before the upload', () => {
+    const build = job(workflow, 'build');
+    const check = build.indexOf('tools/audio-lib/check.sh');
+    assert.ok(check > build.indexOf('package.sh pack dist'));
+    assert.ok(check < build.indexOf('actions/upload-artifact'));
+    assert.ok(!build.includes('continue-on-error'));
+  });
+
+  it('#209/AK7 a run by hand publishes nothing', () => {
+    assert.ok(workflow.includes('workflow_dispatch:'));
+    assert.ok(job(workflow, 'release').includes("if: github.event_name == 'push'"));
+    assert.ok(!job(workflow, 'build').includes('contents: write'));
+  });
+
+  it('#79 the same Emscripten version as release.yml', () => {
+    const emsdk = (text: string) => /EMSDK_VERSION: (\S+)/.exec(text)?.[1];
+    assert.equal(emsdk(workflow), emsdk(readRepo('.github/workflows/release.yml')));
+  });
+});
+
+describe('#209/AK5 tag and version', () => {
+  it('the tag of VERSION passes', () => {
+    const result = tag(`audio-v${version}`);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), version);
+  });
+
+  it('any other tag fails', () => {
+    for (const name of ['audio-v99.0.0', `v${version}`, version, `audio-v${version}-beta.1`]) {
+      assert.notEqual(tag(name).status, 0, name);
+    }
+  });
+});
+
+describe('#209/AK2 manifests of the library', () => {
+  const versions = catalog(readRepo('pnpm-workspace.yaml'));
+
+  it('reads the catalog, quoted names too, and nothing after it', () => {
+    const yaml = "packages:\n  - a\n\ncatalog:\n  '@x/y': 1.2.3\n  z: 4.5.6\n\noverrides:\n  q: 7.0.0\n";
+    assert.deepEqual(
+      [...catalog(yaml)],
+      [
+        ['@x/y', '1.2.3'],
+        ['z', '4.5.6'],
+      ],
+    );
+  });
+
+  it('fixes the versions of the catalog, keeps the workspace, drops the scripts', () => {
+    const source = {
+      name: '@woodshed/a',
+      scripts: { test: 'vitest run' },
+      dependencies: { '@woodshed/b': 'workspace:*', vitest: 'catalog:' },
+    };
+    assert.deepEqual(packageManifest(source, '1.0.0', new Map([['vitest', '5.1.2']])), {
+      name: '@woodshed/a',
+      version: '1.0.0',
+      dependencies: { '@woodshed/b': 'workspace:*', vitest: '5.1.2' },
+    });
+    assert.throws(() => packageManifest(source, '1.0.0', new Map()), /vitest is not in the catalog/);
+  });
+
+  it('every package of the library has its versions in the catalog and its packages in the library', () => {
+    const list = /^PACKAGES=\((.*)\)$/m.exec(readRepo('tools/audio-lib/package.sh'))![1]!.split(' ');
+    for (const name of list) {
+      const source = JSON.parse(readRepo(`packages/${name}/package.json`)) as Record<string, Record<string, string>>;
+      packageManifest(source, version, versions);
+      for (const [dependency, range] of Object.entries({ ...source.dependencies, ...source.devDependencies })) {
+        if (range === 'workspace:*') assert.ok(list.includes(dependency.replace('@woodshed/', '')), dependency);
+      }
+    }
+  });
+
+  it('the Cargo workspace has only the plugin and keeps the shared versions', () => {
+    const cargo = cargoWorkspace(readRepo('Cargo.toml'));
+    assert.match(cargo, /^members = \["packages\/tauri-audio"\]$/m);
+    assert.ok(!cargo.includes('apps/'));
+    assert.ok(cargo.includes('[workspace.dependencies]'));
+  });
+});

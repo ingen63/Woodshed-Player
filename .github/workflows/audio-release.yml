@@ -1,0 +1,92 @@
+# Audio library for other apps (#209): a tag audio-v1.0.0 builds the core for macOS and the web with the Tauri plugin
+# and the TypeScript packages into one archive (tools/audio-lib/package.sh) and publishes it as a release of its own,
+# never as «Latest» (that stays the app). The tag must match tools/audio-lib/VERSION. Before publishing, an example app
+# outside the repository builds with nothing but the archive (tools/audio-lib/check.sh).
+# release.yml listens to v* only, so it does not run for these tags.
+# By hand: Actions › Audio library › Run workflow, a probe: the archive is an artifact of the run only (#209/AK7).
+# Secrets: only the run's own GITHUB_TOKEN.
+name: Audio library
+
+on:
+  push:
+    tags: ['audio-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audio-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EMSDK_VERSION: 7.0.0  # same as test-quality.yml, pages.yml and release.yml (#79)
+
+jobs:
+  build:
+    name: Build and check the archive
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag and version (#209/AK5)
+        if: github.event_name == 'push'
+        run: tools/audio-lib/package.sh tag "$GITHUB_REF_NAME"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: pnpm (version of package.json «packageManager»)
+        run: npm install -g "$(node -p "require('./package.json').packageManager")" >/dev/null
+      - name: Emscripten from the cache (#89)
+        id: emsdk
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/emsdk
+          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
+      - name: Install Emscripten (fixed version, #79)
+        if: steps.emsdk.outputs.cache-hit != 'true'
+        run: |
+          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION" >/dev/null
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION" >/dev/null
+      - name: Build the WASM core
+        run: |
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh" >/dev/null
+          app/tool/build_web_core.sh
+      - name: Pack (#209/AK2, AK6)
+        run: tools/audio-lib/package.sh pack dist
+      - name: Example app with nothing but the archive (#209/AK3, AK4)
+        run: tools/audio-lib/check.sh dist/woodshed-audio-*.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: woodshed-audio
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish the release (#209/AK1)
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # create the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: woodshed-audio
+          path: dist
+      - name: Create the release, not as «Latest»; a published version is never replaced
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#audio-v}"
+          (cd dist && sha256sum -c "woodshed-audio-$version.tar.gz.sha256")
+          {
+            echo "Audio core of Woodshed Player as a library for other apps: macOS (arm64, x86_64) and web, with the Tauri plugin and the TypeScript packages. How to use it: README.md in the archive."
+            echo
+            echo "Commit: $GITHUB_SHA"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "Woodshed Audio $version" --notes-file notes.md \
+            "dist/woodshed-audio-$version.tar.gz" "dist/woodshed-audio-$version.tar.gz.sha256"

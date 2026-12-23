@@ -1,0 +1,18 @@
+{
+  "name": "woodshed-audio-example",
+  "private": true,
+  "description": "Smallest app on the audio library (#209/AK4), built by tools/audio-lib/check.sh outside the repository",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@woodshed/audio-web": "workspace:*",
+    "@woodshed/platform": "workspace:*",
+    "@woodshed/recording": "workspace:*",
+    "@woodshed/tauri-audio": "workspace:*",
+    "@woodshed/ui-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@woodshed/test-kit": "workspace:*",
+    "vite": "catalog:"
+  }
+}

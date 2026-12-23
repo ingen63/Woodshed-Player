@@ -1,0 +1,15 @@
+# #209/AK4: the smallest program on the Tauri plugin of the audio library; tools/audio-lib/check.sh builds it outside
+# the repository, with the unpacked archive in woodshed-audio/.
+[package]
+name = "woodshed-audio-example"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+tauri = "2"
+tauri-plugin-audio = { path = "woodshed-audio/packages/tauri-audio" }
+
+[workspace]
+exclude = ["woodshed-audio"]
