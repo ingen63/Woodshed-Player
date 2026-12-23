@@ -120,7 +120,7 @@ WP_API void wp_metro_set_ramp_timed(wp_player *p, int enabled, int start_bpm, in
 /* Plays short samples at planned beats, mixed exactly to the sample. The core knows no chords or
  * songs: the caller loads samples and schedules events. Beats count from 1 like musicians count:
  * beat 1.0 is the start, so at 120 BPM and 48 kHz beat 2.0 starts 24000 frames after it. */
-#define WP_SEQ_TRACKS 8         /* tracks 0 … WP_SEQ_TRACKS − 1 */
+#define WP_SEQ_TRACKS 16        /* tracks 0 … WP_SEQ_TRACKS − 1 */
 #define WP_SEQ_MAX_SAMPLES 256  /* samples loaded at the same time */
 #define WP_SEQ_MAX_EVENTS 65536 /* events in the plan */
 #define WP_SEQ_MAX_VOICES 128   /* samples sounding at the same time; more stay silent */

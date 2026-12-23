@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1068** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 626
+- Kriterien: **1071** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 629
 - Status «Issue offen»: 25
-- Status «bleibt (Kern)»: 113
+- Status «bleibt (Kern)»: 116
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1113,6 +1113,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #206/AK2 | Die Dauerabfrage der Bibliothek (wp_file_duration) meldet für eine solche Datei ebenfalls WP… | `packages/audio-core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #206/AK3 | Die Fund-Eingabe liegt als Regression unter packages/audio-core/tests/fuzz/regressions/decoder… |  |  |  | Issue offen |
 | #206/AK4 | Hohe Abtastraten von Quellen (z. B. 352,8 kHz) werden weiter geladen. | `packages/audio-core/tests/player_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #208/AK1 | Ereignisse auf den Spuren 0 bis 15 lassen sich planen und erklingen. Lautstärke, Stumm un… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #208/AK2 | Spur 16 und Spur −1 werden beim Planen und bei der Hüllkurve mit WP_ERR_INVALID_ARGUMENT… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #208/AK6 | Mit 16 belegten Spuren bei Tempo 300 bleibt der Echtzeit-Test ohne Allokation und ohne Sp… | `packages/audio-core/tests/realtime_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 

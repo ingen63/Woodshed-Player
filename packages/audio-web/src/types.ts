@@ -118,7 +118,7 @@ export const WpRecArming = {
 
 /** #188, #193: limits of the sample sequencer (`WP_SEQ_*`). Beats count from 1. */
 export const WpSeq = {
-  tracks: 8,
+  tracks: 16,
   maxSamples: 256,
   maxEvents: 65536,
   maxVoices: 128,

@@ -226,7 +226,7 @@ void tracksMuteAndVolumeGlideWithin10ms() {
   CHECK(schedule(s, {ev(1.0, id, -1)}) == wp::kSeqErrInvalidArgument);
   CHECK(s.start(1.0) == wp::kSeqOk);
   auto out = render(s, 1000);
-  CHECK(out[2 * 999] == 0.5f);      // left: track 0 only (track 7 is panned right)
+  CHECK(out[2 * 999] == 0.5f);      // left: track 0 only (the last track is panned right)
   CHECK(out[2 * 999 + 1] == 0.75f); // right: both
   s.setTrackMute(0, true);
   render(s, 480, out); // 10 ms
@@ -249,6 +249,66 @@ void tracksMuteAndVolumeGlideWithin10ms() {
   s.setTrackVolume(0, 7.0f); // clamped to 1
   render(s, 480, out);
   CHECK(out[2 * 2919] == 0.5f);
+}
+
+// ---- #208: 16 tracks ----
+
+// One event per track, a beat apart (24000 frames at 120 BPM): each of the 16 tracks sounds on its
+// own beat; volume, mute and envelope work on the last one.
+void sixteenTracksSoundOnTheirOwn() {
+  constexpr int kLast = 15;
+  constexpr long long kBeat = 24000;
+  Sequencer s(kRate);
+  const int id = s.addSample(constant(kRate));
+  std::vector<SeqEvent> plan;
+  for (int t = 0; t <= kLast; ++t)
+    plan.push_back(ev(1.0 + t, id, t, static_cast<float>(t + 1) / 16.0f, 0.0f, 0.25));
+  CHECK(schedule(s, plan) == wp::kSeqOk);
+  CHECK(schedule(s, {ev(17.0, id, kLast + 1)}, 17.0) == wp::kSeqErrInvalidArgument);
+  CHECK(schedule(s, {ev(17.0, id, -1)}, 17.0) == wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(kLast + 1, 0.0, 0.03, Sequencer::kCurveLinear) ==
+        wp::kSeqErrInvalidArgument);
+  CHECK(s.setTrackEnvelope(-1, 0.0, 0.03, Sequencer::kCurveLinear) == wp::kSeqErrInvalidArgument);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  const auto at = [](const std::vector<float> &out, long long frame) {
+    return out[static_cast<size_t>(2 * frame)];
+  };
+  const auto all = render(s, 16 * kBeat);
+  for (int t = 0; t <= kLast; ++t) {
+    CHECK(at(all, t * kBeat + 1000) == static_cast<float>(t + 1) / 16.0f);
+    CHECK(at(all, t * kBeat + 12000) == 0.0f); // damped after a quarter beat
+  }
+
+  // The last track alone: `change` is applied before the start.
+  const auto lastTrack = [&](const auto &change) {
+    Sequencer q(kRate);
+    const int c = q.addSample(constant(kRate));
+    CHECK(schedule(q, {ev(1.0, c, 0, 0.25f, -1.0f, 0.25), ev(1.0, c, kLast, 0.5f, 1.0f, 0.25)}) ==
+          wp::kSeqOk);
+    change(q);
+    CHECK(q.start(1.0) == wp::kSeqOk);
+    auto out = render(q, kBeat);
+    CHECK(at(out, 3000) == 0.25f); // left: track 0 stays as it is
+    std::vector<float> right;
+    for (size_t k = 1; k < out.size(); k += 2)
+      right.push_back(out[k]);
+    return right;
+  };
+  const auto plain = lastTrack([](Sequencer &) {});
+  CHECK(plain[3000] == 0.5f);
+  CHECK(plain[6000 + kFade] == 0.0f);
+  const auto quiet = lastTrack([](Sequencer &q) { q.setTrackVolume(kLast, 0.5f); });
+  CHECK(std::fabs(quiet[3000] - 0.25f) < 1e-6f);
+  const auto muted = lastTrack([](Sequencer &q) { q.setTrackMute(kLast, true); });
+  CHECK(muted[3000] == 0.0f);
+  // 50 ms (2400 frames) attack and release, linear: half way at 25 ms.
+  const auto shaped = lastTrack([](Sequencer &q) {
+    CHECK(q.setTrackEnvelope(kLast, 0.05, 0.05, Sequencer::kCurveLinear) == wp::kSeqOk);
+  });
+  CHECK(std::fabs(shaped[1200] - 0.25f) < 1e-3f);
+  CHECK(shaped[3000] == 0.5f);
+  CHECK(std::fabs(shaped[6000 + 1200] - 0.25f) < 1e-3f);
+  CHECK(shaped[6000 + 2500] == 0.0f);
 }
 
 // ---- #188/AK4: loop ----
@@ -1078,6 +1138,7 @@ int main() {
       {"#188/AK2 volumeAndPan", volumeAndPan},
       {"#188/AK2 lengthDampsTheSample", lengthDampsTheSample},
       {"#188/AK3 tracksMuteAndVolumeGlideWithin10ms", tracksMuteAndVolumeGlideWithin10ms},
+      {"#208/AK1 #208/AK2 sixteenTracksSoundOnTheirOwn", sixteenTracksSoundOnTheirOwn},
       {"#188/AK4 loopRepeatsSeamlessly", loopRepeatsSeamlessly},
       {"#188/AK4 loopWithFractionalFramesHasNoDoubleOrMissingEvent",
        loopWithFractionalFramesHasNoDoubleOrMissingEvent},

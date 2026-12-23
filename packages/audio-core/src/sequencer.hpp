@@ -42,7 +42,7 @@ struct SeqEvent {
 
 class Sequencer {
 public:
-  static constexpr int kTracks = 8;
+  static constexpr int kTracks = 16;
   static constexpr int kMaxSamples = 256;
   static constexpr int kMaxVoices = 128;
   static constexpr int kMaxEvents = 65536;

@@ -108,7 +108,9 @@
         { "seqSchedule": [1, [{ "beat": 2, "sample": "none" }]], "code": -14 },
         { "seqSchedule": [1, [{ "beat": 0.5, "sample": "a" }]], "code": -15 },
         { "seqSchedule": [2, [{ "beat": 1.5, "sample": "a" }]], "code": -15 },
-        { "seqSchedule": [1, [{ "beat": 2, "sample": "a", "track": 8 }]], "code": -1 },
+        { "seqSchedule": [1, [{ "beat": 2, "sample": "a", "track": 16 }]], "code": -1 },
+        { "seqSchedule": [1, [{ "beat": 2, "sample": "a", "track": -1 }]], "code": -1 },
+        { "seqSchedule": [1, [{ "beat": 2, "sample": "a", "track": 15 }]] },
         {
           "seqSchedule": [
             1,
@@ -125,7 +127,9 @@
         { "seqFree": "a", "code": -14 },
         { "seqEnvelope": [0, 0.01, 0.03, 1] },
         { "seqEnvelope": [7, -1, 9, 2] },
-        { "seqEnvelope": [8, 0, 0.03, 0], "code": -1 },
+        { "seqEnvelope": [15, 0.01, 0.03, 1] },
+        { "seqEnvelope": [16, 0, 0.03, 0], "code": -1 },
+        { "seqEnvelope": [-1, 0, 0.03, 0], "code": -1 },
         { "seqEnvelope": [0, 0, 0.03, 3], "code": -1 },
         { "expect": { "seqRunning": false } }
       ]

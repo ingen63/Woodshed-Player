@@ -408,6 +408,62 @@ void deviceCallbackAtTempo300IsRealtimeSafe() {
   CHECK(time > firstTime);
 }
 
+// #208/AK6: the device callback with all 16 tracks in use at tempo 300: every track plays
+// sixteenths with its own volume and envelope, and while it runs volume, mute and envelope of every
+// track change. It allocates, frees and locks nothing, and each block is ready within its own
+// duration.
+void sixteenTracksAtTempo300AreRealtimeSafe() {
+  constexpr int kTracks = 16;
+  wp::Player p(kSr);
+  wp::Sequencer &s = p.sequencer();
+  const int a = s.addSample(sine(440, 0.1)->data);
+  std::vector<wp::SeqEvent> plan;
+  for (int k = 0; k < 64; ++k)
+    for (int t = 0; t < kTracks; ++t)
+      plan.push_back({1.0 + k * 0.25, 0.2, 0.05f, t % 2 == 0 ? -0.5f : 0.5f, a, t});
+  CHECK(s.schedule(1.0, plan.data(), static_cast<int>(plan.size())) == wp::kSeqOk);
+  s.setLoop(1.0, 17.0);
+  s.setBpm(300);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  wp::TimingPair timing;
+  constexpr uint32_t kBlock = 512;
+  constexpr int kBlocks = 940; // about 10 s of output, more than two loop passes at tempo 300
+  const double blockSeconds = static_cast<double>(kBlock) / kSr;
+  std::vector<float> out(kBlock * 2);
+  bool finite = true;
+  float peak = 0;
+  double slowest = 0;
+  gAllocs = 0;
+  gLocks = 0;
+  for (int i = 0; i < kBlocks; ++i) {
+    // control calls between the counted blocks, one track after the other
+    const int t = i % kTracks;
+    s.setTrackVolume(t, i % 3 == 0 ? 0.5f : 1.0f);
+    s.setTrackMute(t, i % 5 == 0);
+    CHECK(s.setTrackEnvelope(t, 0.002, 0.03, wp::Sequencer::kCurveParabola) == wp::kSeqOk);
+    const auto t0 = std::chrono::steady_clock::now();
+    tCount = true;
+    wp::renderDeviceBlock(p, timing, out.data(), kBlock, kSr);
+    tCount = false;
+    slowest = std::max(
+        slowest, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+    for (float x : out) {
+      finite = finite && std::isfinite(x);
+      peak = std::max(peak, std::fabs(x));
+    }
+  }
+  CHECK(gAllocs.load() == 0);
+  CHECK(gLocks.load() == 0);
+  if (gAllocs.load() != 0 || gLocks.load() != 0)
+    std::printf("  16 tracks: %ld allocations or frees, %ld mutex locks\n", gAllocs.load(),
+                gLocks.load());
+  std::printf("  16 tracks: slowest block %.3f ms of %.3f ms\n", slowest * 1e3, blockSeconds * 1e3);
+  CHECK(slowest < blockSeconds);
+  CHECK(finite);
+  CHECK(peak > 0.1f); // the tracks really sounded
+  CHECK(s.loopPasses() >= 2);
+}
+
 // #203/AK5: the capture of the recording (Capture::push, called by the input callback) allocates,
 // frees and locks nothing, also with the new estimate of the stream start; the ring and the
 // writer thread come from open() on a control thread.
@@ -453,6 +509,10 @@ int main() {
   deviceCallbackAtTempo300IsRealtimeSafe();
   std::printf("%s #203/AK5 deviceCallbackAtTempo300IsRealtimeSafe\n",
               failures == beforeDevice ? "ok  " : "FAIL");
+  const int beforeTracks = failures;
+  sixteenTracksAtTempo300AreRealtimeSafe();
+  std::printf("%s #208/AK6 sixteenTracksAtTempo300AreRealtimeSafe\n",
+              failures == beforeTracks ? "ok  " : "FAIL");
   const int beforeCapture = failures;
   capturePushIsRealtimeSafe();
   std::printf("%s #203/AK5 capturePushIsRealtimeSafe\n",
