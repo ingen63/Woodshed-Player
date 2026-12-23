@@ -26,6 +26,7 @@
 #include "recorder_core.hpp"
 #include "replace_new.hpp"
 #include "sound_gate.hpp"
+#include "test_timing.hpp"
 
 #if defined(__linux__) && defined(__GLIBC__) && !defined(WP_SANITIZED)
 #define WP_COUNT_LIBC 1
@@ -397,7 +398,8 @@ void deviceCallbackAtTempo300IsRealtimeSafe() {
     std::printf("  device callback: %ld allocations or frees, %ld mutex locks\n", gAllocs.load(),
                 gLocks.load());
   std::printf("  slowest block %.3f ms of %.3f ms\n", slowest * 1e3, blockSeconds * 1e3);
-  CHECK(slowest < blockSeconds); // no underrun: each block is ready before the device needs it
+  // no underrun: each block is ready before the device needs it (optimized builds only)
+  CHECK(!kTimingChecks || slowest < blockSeconds);
   CHECK(finite);
   CHECK(s.loopPasses() >= 2);
   // the first pair: the beat after the first block at tempo 300
@@ -410,8 +412,8 @@ void deviceCallbackAtTempo300IsRealtimeSafe() {
 
 // #208/AK6: the device callback with all 16 tracks in use at tempo 300: every track plays
 // sixteenths with its own volume and envelope, and while it runs volume, mute and envelope of every
-// track change. It allocates, frees and locks nothing, and each block is ready within its own
-// duration.
+// track change. It allocates, frees and locks nothing, and in optimized builds each block is ready
+// within its own duration.
 void sixteenTracksAtTempo300AreRealtimeSafe() {
   constexpr int kTracks = 16;
   wp::Player p(kSr);
@@ -458,7 +460,7 @@ void sixteenTracksAtTempo300AreRealtimeSafe() {
     std::printf("  16 tracks: %ld allocations or frees, %ld mutex locks\n", gAllocs.load(),
                 gLocks.load());
   std::printf("  16 tracks: slowest block %.3f ms of %.3f ms\n", slowest * 1e3, blockSeconds * 1e3);
-  CHECK(slowest < blockSeconds);
+  CHECK(!kTimingChecks || slowest < blockSeconds);
   CHECK(finite);
   CHECK(peak > 0.1f); // the tracks really sounded
   CHECK(s.loopPasses() >= 2);
@@ -517,6 +519,7 @@ int main() {
   capturePushIsRealtimeSafe();
   std::printf("%s #203/AK5 capturePushIsRealtimeSafe\n",
               failures == beforeCapture ? "ok  " : "FAIL");
+  reportTimingChecks(failures);
   std::printf("libc hooks (malloc, pthread_mutex_lock): %s\n", WP_COUNT_LIBC ? "on" : "off");
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;

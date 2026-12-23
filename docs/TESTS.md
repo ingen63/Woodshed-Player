@@ -134,7 +134,7 @@ CI-Job, der die Ressource hat, setzt eine Variable den Test auf Pflicht; fehlt d
 | `WP_ACTIONLINT_REQUIRED` | `actionlint` (`ACTIONLINT` oder im `PATH`) | `tools/qa/workflow.test.ts` (#64/AK4) | `checks` |
 | `WP_LAME_REQUIRED` | der MP3-Encoder LAME aus `tools/build-lame.sh` (`local/lame/`) oder `WP_LAME_PATH` (#141) | `packages/audio-core/tests/mp3_export_tests.cpp` | `checks` (Linux, Kern): baut LAME vorher mit `tools/build-lame.sh` |
 | `WP_WINDOWS_REQUIRED` | Windows: echte Dateien mit Laufwerk, Backslash, UNC-Pfad (`\\localhost\C$\…`) und Umlauten (#60/AK4) | nur noch `app/test/windows_paths_test.dart` der Vorgängerversion, seit #189 in keinem Job | – |
-| `WP_OPTIMIZED_BUILD_REQUIRED` | optimierter Build ohne Sanitizer für die Zeitgrenzen (`packages/audio-core/tests/test_timing.hpp`) | `packages/audio-core/tests/bench_tests.cpp`, ebenso gemeldet von `engine_tests.cpp` und `waveform_tests.cpp` | `bench` (`make bench`, Release) |
+| `WP_OPTIMIZED_BUILD_REQUIRED` | optimierter Build ohne Sanitizer für die Zeitgrenzen (`packages/audio-core/tests/test_timing.hpp`) | `packages/audio-core/tests/bench_tests.cpp`, ebenso gemeldet von `engine_tests.cpp`, `realtime_tests.cpp` und `waveform_tests.cpp` | `bench` (`make bench`, Release) |
 
 Die Hilfsfunktionen: `tools/qa/test-support.ts` (`needs`, am Anfang des Testkörpers) und
 `packages/audio-core/tests/test_required.hpp` (`wptest::needs`). Geprüft werden sie in `capi_tests.cpp`
@@ -263,7 +263,7 @@ Hintergrund) die Wiedergabe, während gerendert wird.
 
 **Debug und Release (AK3).** Alle Kerntests laufen in Debug (`make test-core-debug`, auch die Sanitizer-Builds) und in
 Release (`make test-core`) mit denselben Fällen und denselben Toleranzen; es gibt keine Toleranz je Build. Nur die
-Zeitgrenzen (Wellenform in 200 ms, 1001 Seeks in 50 ms) prüfen ausschliesslich optimierte Builds ohne Sanitizer
+Zeitgrenzen (Wellenform in 200 ms, 1001 Seeks in 50 ms, Geräteblock in seiner eigenen Dauer) prüfen ausschliesslich optimierte Builds ohne Sanitizer
 (`packages/audio-core/tests/test_timing.hpp`). Die Referenzfälle und die Golden-Datei aus #9 (`reference_tests`, `reference_api_coverage`) sind
 `ctest`-Fälle und laufen damit ohne weitere Einrichtung in allen vier Builds mit denselben Toleranzen.
 
