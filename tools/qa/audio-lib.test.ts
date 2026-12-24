@@ -3,6 +3,8 @@
 //
 // Run: node --test tools/qa/audio-lib.test.ts   (or `make test-tools`)
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { cargoWorkspace, catalog, packageManifest } from '../audio-lib/manifests.ts';
 import { job, readRepo, repoRoot, run } from './test-support.ts';
@@ -52,6 +54,35 @@ describe('#209/AK5 tag and version', () => {
     for (const name of ['audio-v99.0.0', `v${version}`, version, `audio-v${version}-beta.1`]) {
       assert.notEqual(tag(name).status, 0, name);
     }
+  });
+});
+
+describe('#209/AK6 licence texts of the runtime of Emscripten in the WASM core', () => {
+  const dir = 'tools/audio-lib/licenses/emscripten';
+  const readme = readRepo(`${dir}/README.md`);
+
+  it('every part linked into the core has its text, and package.sh copies them', () => {
+    // from the link map of wp_core_web.wasm; dlmalloc is public domain
+    const texts: Record<string, string> = {
+      'emscripten/LICENSE': 'Emscripten authors',
+      'musl/COPYRIGHT': 'Rich Felker',
+      'libcxx/LICENSE.TXT': 'LLVM Exceptions',
+      'libcxxabi/LICENSE.TXT': 'LLVM Exceptions',
+      'libunwind/LICENSE.TXT': 'LLVM Exceptions',
+      'compiler-rt/LICENSE.TXT': 'LLVM Exceptions',
+    };
+    for (const [file, part] of Object.entries(texts)) {
+      assert.ok(existsSync(join(repoRoot, dir, file)), file);
+      assert.ok(readRepo(`${dir}/${file}`).includes(part), file);
+      assert.ok(readme.includes(`\`${file}\``), file);
+    }
+    assert.ok(readRepo('tools/audio-lib/package.sh').includes('"$here/licenses/emscripten" "$core/third_party/"'));
+  });
+
+  it('the texts are from the Emscripten version that builds the core', () => {
+    const emsdk = /EMSDK_VERSION: (\S+)/.exec(workflow)![1]!;
+    assert.ok(readme.includes(`Emscripten ${emsdk}.`), emsdk);
+    assert.ok(readme.includes(`/tree/${emsdk}`), emsdk);
   });
 });
 

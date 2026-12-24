@@ -33,4 +33,4 @@ exclude = ["vendor/woodshed-audio"]
 
 ## Lizenzen
 
-MIT (`LICENSE`). Der Kern enthält miniaudio, Signalsmith Stretch, Signalsmith Linear und libFLAC; ihre Lizenztexte liegen in `packages/audio-core/third_party/` und gehören in jede App, die den Kern mitliefert. LAME für den MP3-Export ist nicht enthalten.
+MIT (`LICENSE`). Der Kern enthält miniaudio, Signalsmith Stretch, Signalsmith Linear und libFLAC; der WASM-Kern dazu Teile der Laufzeit von Emscripten (u. a. musl und libc++). Die Lizenztexte liegen in `packages/audio-core/third_party/`, jene der Laufzeit in `emscripten/` darin, und gehören in jede App, die den Kern mitliefert. LAME für den MP3-Export ist nicht enthalten.

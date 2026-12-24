@@ -76,6 +76,8 @@ pack() {
     find "$dir" -maxdepth 1 -type f \( -name 'LICENSE*' -o -name 'COPYING.Xiph' \) -exec cp {} "$core/third_party/$package/" \;
     [ -n "$(ls "$core/third_party/$package")" ] || die "no licence text of $package"
   done
+  # and those of the runtime of Emscripten, parts of which are linked into the WASM core (AK6)
+  cp -R "$here/licenses/emscripten" "$core/third_party/"
   # LAME is not in the archive, its text is: the plugin compiles it in for apps that bring LAME themselves
 
   cp "$root/LICENSE" "$root/tsconfig.base.json" "$stage/"
