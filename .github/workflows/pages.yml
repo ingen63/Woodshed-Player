@@ -45,6 +45,7 @@ jobs:
     if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     permissions:
+      actions: read  # list of the artifacts (#210)
       contents: read
       pages: write
       id-token: write
@@ -164,6 +165,15 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
+          # one name per attempt: «Re-run failed jobs» keeps the artifacts of the earlier attempts, and deploy-pages
+          # fails if it finds two of the same name (#210/AK3)
+          name: github-pages-${{ github.run_attempt }}
           path: _site
+      - name: Wait until the artifact is listed (#210)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/wait_artifact.sh "github-pages-$GITHUB_RUN_ATTEMPT"
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

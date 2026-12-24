@@ -6,10 +6,10 @@
 //
 // Run: node --test tools/qa/workflow.test.ts   (or `make test-tools`)
 import assert from 'node:assert/strict';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { hasProgram, job, needs, readRepo, repoRoot, run, tempDir } from './test-support.ts';
+import { hasProgram, job, needs, readRepo, repoRoot, run, tempDir, write } from './test-support.ts';
 
 const workflow = readRepo('.github/workflows/test-quality.yml');
 const pages = readRepo('.github/workflows/pages.yml');
@@ -716,5 +716,71 @@ describe('#125 jobs with a resource make its tests required', () => {
     for (const file of ['site.test.ts', 'release.test.ts', 'workflow.test.ts', 'capi_tests.cpp', 'bench_tests.cpp']) {
       has(docs, file, file);
     }
+  });
+});
+
+describe('#210 pages.yml waits for the uploaded artifact', () => {
+  /** Runs the script with a `gh` that gives the next of [answers] on each call (the last one again and again). */
+  function wait(answers: string[], seconds: number): { status: number | null; stdout: string; calls: string[] } {
+    const dir = tempDir('wp_wait_artifact');
+    try {
+      answers.forEach((a, i) => write(dir, `answer${i + 1}`, a));
+      const gh = [
+        '#!/bin/sh',
+        'cd "$FAKE_GH"',
+        'echo "$*" >>calls',
+        'n=$(wc -l <calls | tr -d " ")',
+        `[ "$n" -le ${answers.length} ] || n=${answers.length}`,
+        'if grep -q "^FAIL" "answer$n"; then exit 1; fi',
+        'cat "answer$n"',
+      ].join('\n');
+      write(dir, 'bin/gh', `${gh}\n`, 0o755);
+      const r = run('bash', [join(repoRoot, 'tools/wait_artifact.sh'), 'github-pages-2'], repoRoot, {
+        ...process.env,
+        PATH: `${join(dir, 'bin')}:${process.env['PATH']}`,
+        FAKE_GH: dir,
+        GITHUB_REPOSITORY: 'owner/repo',
+        GITHUB_RUN_ID: '42',
+        WAIT_ARTIFACT_SECONDS: String(seconds),
+        WAIT_ARTIFACT_INTERVAL: '0.05',
+      });
+      return { ...r, calls: readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('#210/AK1 waits while the artifact is missing, the request fails or it disappears again', () => {
+    const listed = 'github-pages-1\ngithub-pages-2\n';
+    const r = wait(['', 'FAIL', 'github-pages-1\n', listed, '', listed], 30);
+    assert.equal(r.status, 0, r.stdout);
+    assert.equal(r.calls.length, 8); // three times in a row from the 6th call on
+    has(r.calls[0]!, 'repos/owner/repo/actions/runs/42/artifacts');
+  });
+
+  it('#210/AK2 gives up after the limit and names the artifact; a similar name does not count', () => {
+    // 2, not 1: bash counts whole seconds, so a limit of 1 s can be over after the first call
+    const r = wait(['github-pages-1\ngithub-pages-22\ngithub-pages\n'], 2);
+    assert.equal(r.status, 1);
+    has(r.stdout, '::error::');
+    has(r.stdout, '«github-pages-2»');
+    assert.ok(r.calls.length > 1);
+  });
+
+  it('#210/AK3 each attempt has its own artifact name, the same in upload, wait and deploy', () => {
+    const deploy = job(pages, 'deploy');
+    has(deploy, '          name: github-pages-${{ github.run_attempt }}\n');
+    has(deploy, 'run: tools/wait_artifact.sh "github-pages-$GITHUB_RUN_ATTEMPT"');
+    has(deploy, '          artifact_name: github-pages-${{ github.run_attempt }}\n');
+  });
+
+  it('#210/AK4 the wait is between upload and deployment, and may read the list', () => {
+    const deploy = job(pages, 'deploy');
+    const at = ['actions/upload-pages-artifact@', 'tools/wait_artifact.sh', 'actions/deploy-pages@'].map((s) =>
+      deploy.indexOf(s),
+    );
+    assert.ok(at[0]! > 0 && at[0]! < at[1]! && at[1]! < at[2]!, at.join(', '));
+    has(deploy, '      actions: read');
+    hasNot(step(deploy, 'Wait until the artifact is listed'), 'continue-on-error');
   });
 });
