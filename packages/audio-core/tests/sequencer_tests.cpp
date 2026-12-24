@@ -256,7 +256,7 @@ void tracksMuteAndVolumeGlideWithin10ms() {
 // One event per track, a beat apart (24000 frames at 120 BPM): each of the 16 tracks sounds on its
 // own beat; volume, mute and envelope work on the last one.
 void sixteenTracksSoundOnTheirOwn() {
-  constexpr int kLast = 15;
+  static constexpr int kLast = 15; // static: MSVC wants a capture in the lambdas below otherwise
   constexpr long long kBeat = 24000;
   Sequencer s(kRate);
   const int id = s.addSample(constant(kRate));
