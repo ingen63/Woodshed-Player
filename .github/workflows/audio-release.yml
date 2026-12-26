@@ -88,9 +88,11 @@ jobs:
         with:
           pattern: core-*
           merge-multiple: true
-          path: cores
+          path: local/cores  # ignored by Git, else VERSION.json calls the commit dirty
       - name: Pack (#209/AK2, AK6)
-        run: tools/audio-lib/package.sh pack dist cores
+        run: |
+          tools/audio-lib/package.sh pack dist local/cores
+          ! tar -xzOf dist/woodshed-audio-*.tar.gz --include '*/VERSION.json' | grep dirty
       - name: Rust targets of iOS
         run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
       - name: Example app for web, macOS and iOS with nothing but the archive (#209/AK3, AK4, #211/AK6)

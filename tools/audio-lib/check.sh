@@ -21,7 +21,10 @@ all | web | macos | ios | android | linux | windows) ;;
 esac
 archive="$(cd "$(dirname "$archive")" && pwd)/$(basename "$archive")"
 
-(cd "$(dirname "$archive")" && shasum -a 256 -c "$(basename "$archive").sha256")
+# Git Bash on Windows has sha256sum only, macOS shasum
+sha256=(shasum -a 256)
+command -v shasum >/dev/null || sha256=(sha256sum)
+(cd "$(dirname "$archive")" && "${sha256[@]}" -c "$(basename "$archive").sha256")
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/wp_audio_check.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/app"
