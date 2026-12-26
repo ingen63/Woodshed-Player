@@ -18,7 +18,13 @@ describe('#209 workflow of the audio library', () => {
     assert.ok(workflow.includes("tags: ['audio-v*']"));
     assert.ok(readRepo('.github/workflows/release.yml').includes("tags: ['v*']"));
     const release = job(workflow, 'release');
-    for (const part of ['needs: build', 'gh release create', '--latest=false', '--verify-tag', '.tar.gz.sha256']) {
+    for (const part of [
+      'needs: [build, check]',
+      'gh release create',
+      '--latest=false',
+      '--verify-tag',
+      '.tar.gz.sha256',
+    ]) {
       assert.ok(release.includes(part), part);
     }
   });
@@ -31,6 +37,18 @@ describe('#209 workflow of the audio library', () => {
     assert.ok(!build.includes('continue-on-error'));
   });
 
+  it('#211/AK6 every system without a Mac builds its core first and the example app before the release', () => {
+    const systems = (text: string) => [...text.matchAll(/\{ system: (\w+), os: \S+ \}/g)].map((m) => m[1]).sort();
+    const core = job(workflow, 'core');
+    const check = job(workflow, 'check');
+    assert.deepEqual(systems(core), ['android', 'linux', 'windows']);
+    assert.deepEqual(systems(check), systems(core));
+    assert.ok(job(workflow, 'build').includes('needs: core'));
+    assert.ok(check.includes('needs: build'));
+    assert.ok(check.includes('tools/audio-lib/check.sh dist/woodshed-audio-*.tar.gz ${{ matrix.system }}'));
+    for (const text of [core, check]) assert.ok(!text.includes('continue-on-error'));
+  });
+
   it('#209/AK7 a run by hand publishes nothing', () => {
     assert.ok(workflow.includes('workflow_dispatch:'));
     assert.ok(job(workflow, 'release').includes("if: github.event_name == 'push'"));
@@ -40,6 +58,41 @@ describe('#209 workflow of the audio library', () => {
   it('#79 the same Emscripten version as release.yml', () => {
     const emsdk = (text: string) => /EMSDK_VERSION: (\S+)/.exec(text)?.[1];
     assert.equal(emsdk(workflow), emsdk(readRepo('.github/workflows/release.yml')));
+  });
+});
+
+describe('#211 cores of the library', () => {
+  const script = readRepo('tools/audio-lib/package.sh');
+  const cores = /^CORES=\(\n([\s\S]*?)^\)$/m.exec(script)![1]!;
+  const list = run('bash', ['-c', `printf '%s\\n' ${cores.trim().replace(/\s+/g, ' ')}`], repoRoot)
+    .stdout.trim()
+    .split('\n');
+
+  it('#211/AK5 AK7 a complete archive has the core of every folder the plugin looks in, and no other', () => {
+    const plugin = readRepo('packages/tauri-audio/src/prebuilt.rs');
+    const folders = new Set([...plugin.matchAll(/Some\("([^"]+)"\)/g)].map((m) => m[1]!));
+    assert.deepEqual(new Set(list.map((file) => file.slice(0, file.lastIndexOf('/')))), folders);
+    assert.equal(folders.size, 10);
+  });
+
+  it('#211/AK4 the core for macOS stays where 1.0.0 had it', () => {
+    assert.ok(list.includes('macos/libwp_core.dylib'));
+  });
+
+  it('#211/AK7 packing without a core or a choice fails and names what is missing', () => {
+    assert.match(run('bash', ['tools/audio-lib/package.sh', 'pack', 'x'], repoRoot).stderr, /usage/);
+    assert.match(
+      run('bash', ['tools/audio-lib/package.sh', 'core', 'solaris', 'x'], repoRoot).stderr,
+      /unknown system/,
+    );
+    assert.ok(script.indexOf('missing, first: tools/audio-lib/package.sh core') < script.indexOf('core_macos "$core'));
+  });
+
+  it('#211/AK7 the guide in the archive names every folder', () => {
+    const readme = readRepo('tools/audio-lib/README.md');
+    for (const folder of ['macos', 'ios', 'ios-simulator', 'android', 'linux/x86_64', 'windows/x86_64']) {
+      assert.ok(readme.includes(`prebuilt/${folder}/`), folder);
+    }
   });
 });
 

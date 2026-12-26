@@ -4,22 +4,36 @@
 use std::path::{Path, PathBuf};
 
 include!("src/command_names.rs");
+include!("src/prebuilt.rs");
 
 fn main() {
-    let core = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../audio-core");
+    // read at run time: a cached build script also finds the core after the folder has moved (#211)
+    let root = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+    let core = PathBuf::from(root).join("../audio-core");
     // The core as CMake builds it here, or ready-made in the audio library (#209, tools/audio-lib/), which has no
     // sources of the core.
-    let build = if core.join("CMakeLists.txt").exists() {
+    let from_sources = core.join("CMakeLists.txt").exists();
+    let build = if from_sources {
         build_core(&core)
     } else {
         prebuilt_core(&core)
     };
+    let os = target("OS");
     // Multi-config generators (Visual Studio) put the library into a Release subfolder.
     for dir in [build.clone(), build.join("Release")] {
         println!("cargo:rustc-link-search=native={}", dir.display());
     }
-    println!("cargo:rustc-link-lib=dylib=wp_core");
-    if cfg!(any(target_os = "macos", target_os = "linux")) {
+    if os == "ios" && !from_sources {
+        // #211/AK1: an iOS app is a static library in its Xcode project, so the core goes into it, with what it uses.
+        println!("cargo:rustc-link-lib=static=wp_core");
+        println!("cargo:rustc-link-lib=dylib=c++");
+        for framework in ["Foundation", "AVFoundation", "CoreAudio", "AudioToolbox"] {
+            println!("cargo:rustc-link-lib=framework={framework}");
+        }
+    } else {
+        println!("cargo:rustc-link-lib=dylib=wp_core");
+    }
+    if os == "macos" || os == "linux" {
         // Tests and the app in development find the library in the build folder; the bundle brings its own (M11).
         println!("cargo:rustc-link-arg=-Wl,-rpath,{}", build.display());
     }
@@ -43,15 +57,20 @@ fn build_core(core: &Path) -> PathBuf {
         .join("build")
 }
 
-/// #209/AK3: the folder of the ready-made library for the target system.
+/// `CARGO_CFG_TARGET_<key>`: OS, ARCH, ABI, … of the target; empty if it has none.
+fn target(key: &str) -> String {
+    std::env::var(format!("CARGO_CFG_TARGET_{key}")).unwrap_or_default()
+}
+
+/// #209/AK3, #211/AK5: the folder of the ready-made library for the target.
 fn prebuilt_core(core: &Path) -> PathBuf {
-    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
-    let dir = core.join("prebuilt").join(&os);
-    println!("cargo:rerun-if-changed={}", dir.display());
-    assert!(
-        dir.is_dir(),
-        "the audio library has no core for «{os}» ({} is missing)",
-        dir.display()
-    );
-    dir.canonicalize().expect("folder of the ready-made core")
+    let triple = std::env::var("TARGET").unwrap_or_default();
+    let prebuilt = core.join("prebuilt");
+    println!("cargo:rerun-if-changed={}", prebuilt.display());
+    let dir = prebuilt_dir(&target("OS"), &target("ARCH"), &target("ABI"))
+        .map(|dir| prebuilt.join(dir))
+        .filter(|dir| dir.is_dir())
+        .unwrap_or_else(|| panic!("the audio library has no core for «{triple}»"));
+    // not canonicalize: the verbatim paths it returns on Windows do not work with every linker
+    std::path::absolute(dir).expect("folder of the ready-made core")
 }

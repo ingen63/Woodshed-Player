@@ -203,6 +203,44 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
 mod tests {
     use super::*;
 
+    include!("prebuilt.rs");
+
+    /// #211/AK5: each target has its own core; device and simulator differ.
+    #[test]
+    fn prebuilt_core_of_each_target() {
+        for (os, arch, abi, dir) in [
+            ("macos", "aarch64", "", "macos"),
+            ("macos", "x86_64", "", "macos"),
+            ("ios", "aarch64", "", "ios"),
+            ("ios", "aarch64", "sim", "ios-simulator/arm64"),
+            ("ios", "x86_64", "", "ios-simulator/x86_64"),
+            ("ios", "x86_64", "sim", "ios-simulator/x86_64"),
+            ("android", "aarch64", "", "android/arm64-v8a"),
+            ("android", "arm", "eabi", "android/armeabi-v7a"),
+            ("android", "x86_64", "", "android/x86_64"),
+            ("android", "x86", "", "android/x86"),
+            ("linux", "x86_64", "", "linux/x86_64"),
+            ("windows", "x86_64", "", "windows/x86_64"),
+        ] {
+            assert_eq!(prebuilt_dir(os, arch, abi), Some(dir), "{os} {arch} {abi}");
+        }
+    }
+
+    /// #211/AK5: no core of another target where there is none.
+    #[test]
+    fn no_prebuilt_core_for_other_targets() {
+        for (os, arch, abi) in [
+            ("linux", "aarch64", ""),
+            ("linux", "x86_64", "x32"),
+            ("windows", "aarch64", ""),
+            ("ios", "aarch64", "macabi"),
+            ("freebsd", "x86_64", ""),
+            ("", "", ""),
+        ] {
+            assert_eq!(prebuilt_dir(os, arch, abi), None, "{os} {arch} {abi}");
+        }
+    }
+
     /// #169/AK3, #171: the plugin keeps its name.
     #[test]
     fn plugin_has_its_name() {
