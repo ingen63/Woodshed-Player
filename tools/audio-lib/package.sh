@@ -57,11 +57,12 @@ copy_sources() {
   done < <(git -C "$root" ls-files -z --cached --others --exclude-standard -- "$1")
 }
 
-# Configures and builds wp_core in packages/audio-core/$1; the other arguments go to CMake.
+# Configures and builds wp_core in packages/audio-core/$1; the other arguments go to CMake. Called as $(build_core …),
+# where bash does not inherit set -e: without «return» a failed build would go on with the library of an earlier one.
 build_core() {
   local build="$root/packages/audio-core/$1"
-  cmake -S "$root/packages/audio-core" -B "$build" -DCMAKE_BUILD_TYPE=Release -DWP_STRICT_WARNINGS=OFF "${@:2}" >&2
-  cmake --build "$build" --config Release --target wp_core -j 8 2>&1 | tail -3 >&2
+  cmake -S "$root/packages/audio-core" -B "$build" -DCMAKE_BUILD_TYPE=Release -DWP_STRICT_WARNINGS=OFF "${@:2}" >&2 || return
+  cmake --build "$build" --config Release --target wp_core -j 8 2>&1 | tail -3 >&2 || return
   echo "$build"
 }
 

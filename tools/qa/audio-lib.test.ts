@@ -3,11 +3,12 @@
 //
 // Run: node --test tools/qa/audio-lib.test.ts   (or `make test-tools`)
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { cargoWorkspace, catalog, packageManifest } from '../audio-lib/manifests.ts';
-import { job, readRepo, repoRoot, run } from './test-support.ts';
+import { job, readRepo, repoRoot, run, write } from './test-support.ts';
 
 const workflow = readRepo('.github/workflows/audio-release.yml');
 const version = readRepo('tools/audio-lib/VERSION').trim();
@@ -91,6 +92,36 @@ describe('#211 cores of the library', () => {
       /unknown system/,
     );
     assert.ok(script.indexOf('missing, first: tools/audio-lib/package.sh core') < script.indexOf('core_macos "$core'));
+  });
+
+  it('#211/AK7 a failed build of the core ends the script, before it takes a library of an earlier build', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wp-audio-lib-'));
+    try {
+      write(dir, 'ndk/build/cmake/android.toolchain.cmake', '');
+      write(
+        dir,
+        'ndk/toolchains/llvm/prebuilt/host/bin/llvm-strip',
+        '#!/bin/sh\necho strip called >&2\nexit 9\n',
+        0o755,
+      );
+      const core = (failing: string) => {
+        write(dir, 'bin/cmake', `#!/bin/sh\n[ "$1" != "${failing}" ] || exit 7\n`, 0o755);
+        const env = {
+          ...process.env,
+          ANDROID_NDK_HOME: join(dir, 'ndk'),
+          PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+        };
+        return run('bash', ['tools/audio-lib/package.sh', 'core', 'android', join(dir, 'out')], repoRoot, env);
+      };
+      assert.match(core('none').stderr, /strip called/); // the next step after a build that works
+      for (const step of ['-S', '--build']) {
+        const result = core(step);
+        assert.notEqual(result.status, 0, step);
+        assert.doesNotMatch(result.stderr, /strip called/, step);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('#211/AK7 the guide in the archive names every folder', () => {
