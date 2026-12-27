@@ -20,12 +20,22 @@ Lokal baut `make package` die Pakete des letzten Tags nach `local/release/`: `to
 
 `tools/build_tauri.sh <macos|windows|linux|web>` baut die App für ein Paket, `tools/package.sh` prüft und packt sie (Namen und Formate wie seit 1.0, damit die Installationsanleitung gilt, BP13):
 
-- **macOS:** `Woodshed Player.app` universal (arm64 und x86_64) aus `tauri build --target universal-apple-darwin`; die Bibliothek des Kerns `libwp_core.dylib` in `Contents/Frameworks` (rpath `@executable_path/../Frameworks`), die Kommandozeile in `Contents/MacOS/woodshed-player` (das Skript `tools/woodshed` ruft sie auf), LAME in `Contents/Resources/lame`. Ad hoc signiert, die App mit `src-tauri/Entitlements.plist` (Sandbox), die Kommandozeile ohne; sie findet den Socket im Container der App.
+- **macOS:** `Woodshed Player.app` universal (arm64 und x86_64) aus `tauri build --target universal-apple-darwin`; die Bibliothek des Kerns `libwp_core.dylib` in `Contents/Frameworks` (rpath `@executable_path/../Frameworks`), die Kommandozeile in `Contents/MacOS/woodshed-player` (das Skript `tools/woodshed` ruft sie auf), LAME in `Contents/Resources/lame`. Signiert von `tools/sign_macos.sh` (im Release ad hoc, siehe «Signatur am Mac»), die App mit `src-tauri/Entitlements.plist` (Sandbox), die Kommandozeile ohne; sie findet den Socket im Container der App.
 - **Windows:** Ordner `WoodshedPlayer` mit `WoodshedPlayer.exe` (App), `WoodshedPlayer.com` (Kommandozeile, cmd und PowerShell nehmen `.com` vor `.exe`) und `wp_core.dll`. Die App braucht WebView2 (in Windows 10 und 11 enthalten).
 - **Linux:** Ordner `WoodshedPlayer` mit `woodshed-player` (Kommandozeile; ohne Befehl startet sie die App), `woodshed` (App) und `lib/libwp_core.so` (rpath `$ORIGIN/lib`); `licenses/SYSTEM-LIBRARIES.txt` nennt WebKitGTK 4.1, GTK 3, libsoup 3 und die Audio-Bibliotheken des Systems (LGPL, nicht im Paket, Vorlage `apps/woodshed/src-tauri/linux/SYSTEM-LIBRARIES.txt`). Den Token-Speicher erreicht die App über D-Bus (Secret Service), ohne libsecret.
 - **Web:** `apps/woodshed/dist` aus `pnpm --filter @woodshed/app run build`; braucht den WASM-Kern in `apps/woodshed/public/wp_core` (`app/tool/build_web_core.sh`). Vite nimmt jede Umgebungsvariable `WP_*` in die Seite, darum entfernt das Skript `WP_GOOGLE_DESKTOP_SECRET` vor dem Bau.
 
 Der Tag des Builds (`WP_GIT_TAG`) steht im Programm (`BUILD_TAG` in `src-tauri/src/main.rs`) bzw. in den Skripten der Web-App; `tools/package.sh` prüft ihn. `WP_PACKAGE=1` lässt den Pfad zum Build-Ordner aus dem rpath weg.
+
+## Signatur am Mac (#212)
+
+Ohne Einstellung signiert `tools/build_tauri.sh macos` die App ad hoc. macOS hält dann jeden Build für eine neue App und fragt nach jeder Installation wieder nach Mikrofon und Schlüsselbund. Mit einem Zertifikat erkennt macOS die App über alle Builds hinweg; [`tools/sign_macos.sh`](../tools/sign_macos.sh) signiert damit App, Kommandozeile und Bibliotheken.
+
+- **Anlegen:** in Xcode unter *Settings › Accounts* die Apple-ID hinzufügen (kostenlos), dann *Manage Certificates › + › Apple Development*. `security find-identity -v -p codesigning` zeigt es.
+- **Einstellen:** `git config woodshed.codesignIdentity "Apple Development"`. Das gilt für diesen Klon und seine Worktrees und steht nicht im Repo. Gibt es mehrere passende Zertifikate, statt des Namens die SHA-1-Kennung eintragen.
+- **Erster Build danach:** Fragt macOS, ob `codesign` den Schlüssel benutzen darf, *Immer erlauben* wählen. Die App fragt einmal nach Mikrofon und Schlüsselbund, dort ebenfalls *Immer erlauben*.
+- **Erneuern:** Das Zertifikat läuft nach etwa einem Jahr ab. Der Bau bricht dann mit einer Meldung ab; in Xcode auf demselben Weg ein neues anlegen. Trägt die Einstellung eine SHA-1-Kennung, auch diese nachführen.
+- **Ad hoc trotz Einstellung:** `WOODSHED_CODESIGN_IDENTITY=- tools/build_tauri.sh macos`. Das braucht es für ein Paket: Das Zertifikat trägt Name oder E-Mail, darum lehnt `tools/package.sh` eine damit signierte App ab. Die Pakete auf GitHub sind immer ad hoc signiert.
 
 ## Audio-Bibliothek für andere Apps (#209, #211)
 

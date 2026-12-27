@@ -69,7 +69,7 @@ copy_licenses() {
 
 package_macos() {
   local tag=$1 out=$2 app=${3:-"$root/target/package/macos/Woodshed Player.app"}
-  local version plist value stage dmg lame=without-lame file archs
+  local version plist value stage dmg lame=without-lame file archs signature
   version=$(version_of "$tag")
   [ -d "$app" ] || die "$app missing, first: tools/build_tauri.sh macos"
   plist="$app/Contents/Info.plist"
@@ -86,6 +86,9 @@ package_macos() {
     file -b "$file" | grep -q '^Mach-O' || continue
     archs=$(lipo -archs "$file")
     [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || die "macos: not universal ($archs): ${file#"$app"/}"
+    # #212/AK6: a certificate would publish the name or e-mail of its owner
+    signature=$(codesign -dvv "$file" 2>&1 || true)
+    [[ "$signature" != *Authority=* ]] || die "macos: signed with a certificate, a package is signed ad hoc (WOODSHED_CODESIGN_IDENTITY=- tools/build_tauri.sh macos): ${file#"$app"/}"
   done < <(find "$app/Contents" -type f -print0)
   codesign --verify --deep --strict "$app" || die "macos: signature of the app is not valid"
   if [ -f "$app/Contents/Resources/lame/libmp3lame.dylib" ]; then

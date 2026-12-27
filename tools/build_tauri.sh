@@ -4,7 +4,8 @@
 #
 #   tools/build_tauri.sh macos     target/package/macos/Woodshed Player.app: universal (arm64 and x86_64), the library
 #                                  of the core in Contents/Frameworks, the command line in Contents/MacOS/woodshed-player,
-#                                  LAME (tools/build-lame.sh, #141) in Contents/Resources/lame; signed ad hoc, the app
+#                                  LAME (tools/build-lame.sh, #141) in Contents/Resources/lame; signed by
+#                                  tools/sign_macos.sh (ad hoc, or with the certificate set there, #212), the app
 #                                  with the entitlements of the Flutter app, the command line without (it runs from the
 #                                  terminal, outside the sandbox, and finds the socket in the container of the app)
 #   tools/build_tauri.sh windows   target/package/windows/WoodshedPlayer: WoodshedPlayer.exe (the app), WoodshedPlayer.com
@@ -74,10 +75,7 @@ build_macos() {
   elif [ "${WP_LAME_REQUIRED:-}" = 1 ]; then
     die "no LAME in local/lame (tools/build-lame.sh), but WP_LAME_REQUIRED=1"
   fi
-  # inside out: libraries and the command line first, the app last with its entitlements
-  find "$app/Contents/Frameworks" "$app/Contents/Resources" -name '*.dylib' -exec codesign --force --sign - {} \; 2>/dev/null
-  codesign --force --sign - "$app/Contents/MacOS/woodshed-player"
-  codesign --force --sign - --entitlements "$root/apps/woodshed/src-tauri/Entitlements.plist" "$app"
+  "$root/tools/sign_macos.sh" "$app" "$root/apps/woodshed/src-tauri/Entitlements.plist"
   echo "$app"
 }
 
