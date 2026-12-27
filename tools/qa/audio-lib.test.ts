@@ -64,9 +64,14 @@ describe('#209 workflow of the audio library', () => {
 describe('#211 cores of the library', () => {
   const script = readRepo('tools/audio-lib/package.sh');
   const cores = /^CORES=\(\n([\s\S]*?)^\)$/m.exec(script)![1]!;
-  const list = run('bash', ['-c', `printf '%s\\n' ${cores.trim().replace(/\s+/g, ' ')}`], repoRoot)
-    .stdout.trim()
-    .split('\n');
+  // The brace lists of bash, at most one per line: a/{b,c}/d stands for a/b/d and a/c/d. No shell runs text of a file.
+  const list = cores
+    .trim()
+    .split(/\s+/)
+    .flatMap((line) => {
+      const [, before, choices, after] = /^([^{}]*)\{([^{}]+)\}([^{}]*)$/.exec(line) ?? [];
+      return choices === undefined ? [line] : choices.split(',').map((choice) => `${before}${choice}${after}`);
+    });
 
   it('#211/AK5 AK7 a complete archive has the core of every folder the plugin looks in, and no other', () => {
     const plugin = readRepo('packages/tauri-audio/src/prebuilt.rs');
