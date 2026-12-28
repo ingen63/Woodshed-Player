@@ -14,6 +14,7 @@
 #include <new>
 #include <thread>
 
+#include "audio_session.hpp"
 #include "clock.hpp"
 #include "device_block.hpp"
 #include "miniaudio_impl.hpp"
@@ -194,15 +195,18 @@ bool initDevice(wp_player *p, ma_uint32 sampleRate) {
   return true;
 }
 
-// Vor dem Laden und Abspielen: Gerät anlegen bzw. wieder starten, falls es fehlte oder gestoppt
-// wurde. Ein später angelegtes Gerät läuft mit der Samplerate des Kerns (miniaudio wandelt bei
-// Bedarf).
-void refreshDevice(wp_player *p) {
+// Before loading and before playback, metronome or sequencer start (#213): creates the device, or
+// starts it again if it was missing or stopped. A device created later runs at the core's sample
+// rate (miniaudio converts if needed). Returns whether the device runs.
+bool refreshDevice(wp_player *p) {
   std::lock_guard<std::mutex> lock(p->deviceMutex);
   bool ok = initDevice(p, static_cast<ma_uint32>(p->core->sampleRate()));
-  if (ok && !ma_device_is_started(&p->device))
+  if (ok && !ma_device_is_started(&p->device)) {
+    wp::activateAudioSession();
     ok = ma_device_start(&p->device) == MA_SUCCESS;
+  }
   p->core->setDeviceAvailable(ok);
+  return ok;
 }
 
 } // namespace
@@ -301,8 +305,10 @@ int wp_waveform(wp_player *p, double start, double end, int count, float *mins, 
 }
 
 void wp_metro_start(wp_player *p) {
-  if (p)
-    p->core->metronome().start();
+  if (!p)
+    return;
+  refreshDevice(p);
+  p->core->metronome().start();
 }
 void wp_metro_stop(wp_player *p) {
   if (p)
@@ -357,7 +363,11 @@ int wp_seq_clear_from(wp_player *p, double from_beat) {
   return p ? p->core->sequencer().clearFrom(from_beat) : WP_ERR_INVALID_ARGUMENT;
 }
 int wp_seq_start(wp_player *p, double beat) {
-  return p ? p->core->sequencer().start(beat) : WP_ERR_INVALID_ARGUMENT;
+  if (!p)
+    return WP_ERR_INVALID_ARGUMENT;
+  if (!refreshDevice(p))
+    return WP_ERR_DEVICE_UNAVAILABLE;
+  return p->core->sequencer().start(beat);
 }
 void wp_seq_stop(wp_player *p) {
   if (p)

@@ -522,6 +522,9 @@ void Player::onDeviceEvent(DeviceEvent e) {
     return;
   engine_.pause();
   metronome_.stop();
+  // #213: without a running device the sequencer stops too; a new output (headphones) keeps it.
+  if (e != DeviceEvent::Rerouted)
+    sequencer_.stop();
 }
 
 } // namespace wp

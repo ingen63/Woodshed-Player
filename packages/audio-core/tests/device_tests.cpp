@@ -136,6 +136,117 @@ void playAndLoadRestartTheDevice() {
   }
 }
 
+// A player whose sequencer has a planned sample (silent), tempo 300 BPM.
+wp_player *plannedPlayer() {
+  wp_player *p = wp_create();
+  CHECK(p != nullptr);
+  if (!p)
+    return nullptr;
+  const std::vector<float> click(480, 0.5f);
+  wp_seq_event e{};
+  e.beat = 100.0;
+  e.volume = 0.0f;
+  e.sample = wp_seq_sample_load_pcm(p, click.data(), 1, 480, 48000);
+  CHECK(e.sample > 0);
+  CHECK(wp_seq_schedule(p, 1.0, &e, 1) == WP_OK);
+  wp_seq_set_bpm(p, 300.0);
+  return p;
+}
+
+// #213/AK1: the sequencer starts a stopped device, and its position moves.
+void sequencerRestartsTheDevice() {
+  wp_player *p = plannedPlayer();
+  if (!p)
+    return;
+  CHECK(ma_device_stop(&p->device) == MA_SUCCESS);
+  p->core->setDeviceAvailable(false);
+  CHECK(wp_seq_start(p, 1.0) == WP_OK);
+  CHECK(ma_device_is_started(&p->device));
+  CHECK(p->core->deviceAvailable());
+  CHECK(eventually([p] { return wp_seq_position_beats(p) > 1.1; }));
+  CHECK(wp_seq_is_running(p) == 1);
+  wp_destroy(p);
+}
+
+// #213/AK2: a device that does not start is reported, and the sequencer does not run.
+void sequencerReportsAMissingDevice() {
+  wp_player w;
+  w.core = std::make_unique<wp::Player>(48000);
+  w.contextReady = true; // the zeroed miniaudio device counts as created, but cannot start
+  w.deviceReady = true;
+  const std::vector<float> click(480, 0.5f);
+  wp_seq_event e{};
+  e.beat = 1.0;
+  e.sample = wp_seq_sample_load_pcm(&w, click.data(), 1, 480, 48000);
+  CHECK(wp_seq_schedule(&w, 1.0, &e, 1) == WP_OK);
+  CHECK(wp_seq_start(&w, 1.0) == WP_ERR_DEVICE_UNAVAILABLE);
+  CHECK(!w.core->deviceAvailable());
+  std::vector<float> out(2 * 512);
+  w.core->render(out.data(), 512);
+  CHECK(wp_seq_is_running(&w) == 0);
+  CHECK(wp_seq_position_beats(&w) == 1.0);
+  CHECK(wp_seq_start(nullptr, 1.0) == WP_ERR_INVALID_ARGUMENT);
+}
+
+// #213/AK3: the metronome starts a stopped device.
+void metronomeRestartsTheDevice() {
+  wp_player *p = wp_create();
+  CHECK(p != nullptr);
+  if (!p)
+    return;
+  wp_metro_set_volume(p, 0.0f);
+  CHECK(ma_device_stop(&p->device) == MA_SUCCESS);
+  p->core->setDeviceAvailable(false);
+  wp_metro_start(p);
+  CHECK(ma_device_is_started(&p->device));
+  CHECK(p->core->deviceAvailable());
+  CHECK(wp_metro_is_running(p) == 1);
+  wp_metro_start(nullptr);
+  wp_destroy(p);
+}
+
+// #213/AK4: a stopped device and an interruption stop the sequencer, also while no block is
+// rendered; it does not go on by itself once the device runs again.
+void deviceStopStopsTheSequencer() {
+  for (const bool interruption : {false, true}) {
+    wp_player *p = plannedPlayer();
+    if (!p)
+      return;
+    CHECK(wp_seq_start(p, 1.0) == WP_OK);
+    CHECK(eventually([p] { return wp_seq_position_beats(p) > 1.1; }));
+    if (interruption) {
+      notify(p, ma_device_notification_type_interruption_began);
+      CHECK(eventually([p] { return wp_seq_is_running(p) == 0; }));
+    } else {
+      CHECK(ma_device_stop(&p->device) == MA_SUCCESS); // miniaudio sends the notification
+      CHECK(eventually([p] { return wp_seq_is_running(p) == 0; }));
+    }
+    notify(p, ma_device_notification_type_interruption_ended);
+    wp_metro_set_volume(p, 0.0f);
+    wp_metro_start(p); // the device runs again
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    const double beat = wp_seq_position_beats(p);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    CHECK(wp_seq_is_running(p) == 0);
+    CHECK(wp_seq_position_beats(p) == beat);
+    wp_destroy(p);
+  }
+}
+
+// #213/AK5: a new output (e.g. headphones) does not stop the sequencer.
+void rerouteKeepsTheSequencer() {
+  wp_player *p = plannedPlayer();
+  if (!p)
+    return;
+  CHECK(wp_seq_start(p, 1.0) == WP_OK);
+  CHECK(eventually([p] { return wp_seq_position_beats(p) > 1.1; }));
+  notify(p, ma_device_notification_type_rerouted);
+  const double beat = wp_seq_position_beats(p);
+  CHECK(eventually([p, beat] { return wp_seq_position_beats(p) > beat + 0.5; }));
+  CHECK(wp_seq_is_running(p) == 1);
+  wp_destroy(p);
+}
+
 // #61: a running device marks the player available on play (the state may have been lost).
 void playMarksRunningDeviceAvailable() {
   wp_player *p = wp_create();
@@ -279,8 +390,9 @@ void nullDeviceFillsInTheChannelCount() {
   wp_destroy(p);
 }
 
-// #188: the C wrappers of the sequencer reach the core. A player without a device, rendered by the
-// test itself, so every setter has a deterministic, audible effect.
+// #188: the C wrappers of the sequencer reach the core. The device of this player asks the core for
+// nothing (#213: wp_seq_start needs one); the test renders itself, so every setter has a
+// deterministic, audible effect.
 float renderSeq(wp_player &w, int frames) {
   std::vector<float> out(2 * 512);
   float last = 0;
@@ -297,6 +409,8 @@ void sequencerWrappersReachTheCore() {
   constexpr int kRate = 44100; // not the sequencer's default 48000 (#188/AK1)
   wp_player w;
   w.core = std::make_unique<wp::Player>(kRate);
+  CHECK(initDevice(&w, kRate));
+  w.device.onData = [](ma_device *, void *, const void *, ma_uint32) {};
   const std::vector<float> dc(kRate, 0.5f); // one second of mono DC
   const int id = wp_seq_sample_load_pcm(&w, dc.data(), 1, kRate, kRate);
   CHECK(id > 0);
@@ -330,6 +444,8 @@ void sequencerWrappersReachTheCore() {
   wp_seq_stop(&w);
   renderSeq(w, 1);
   CHECK(wp_seq_is_running(&w) == 0);
+  ma_device_uninit(&w.device);
+  ma_context_uninit(&w.context);
 }
 
 int main() {
@@ -339,6 +455,11 @@ int main() {
       {"deviceEventsPause", deviceEventsPause},
       {"startedDeviceIsAvailable", startedDeviceIsAvailable},
       {"playAndLoadRestartTheDevice", playAndLoadRestartTheDevice},
+      {"#213/AK1 sequencerRestartsTheDevice", sequencerRestartsTheDevice},
+      {"#213/AK2 sequencerReportsAMissingDevice", sequencerReportsAMissingDevice},
+      {"#213/AK3 metronomeRestartsTheDevice", metronomeRestartsTheDevice},
+      {"#213/AK4 deviceStopStopsTheSequencer", deviceStopStopsTheSequencer},
+      {"#213/AK5 rerouteKeepsTheSequencer", rerouteKeepsTheSequencer},
       {"playMarksRunningDeviceAvailable", playMarksRunningDeviceAvailable},
       {"metronomeSettersReachTheCore", metronomeSettersReachTheCore},
       {"nullDevicePacesInSmallSteps", nullDevicePacesInSmallSteps},

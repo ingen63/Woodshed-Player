@@ -198,7 +198,9 @@ int Sequencer::start(double beat) {
 void Sequencer::stop() {
   Command c;
   c.type = Command::Stop;
-  send(c);
+  // #213: known at once, a stopped device renders no block that would publish it.
+  if (send(c))
+    publishedRunning_.store(false);
 }
 
 double Sequencer::clampBpm(double bpm) {

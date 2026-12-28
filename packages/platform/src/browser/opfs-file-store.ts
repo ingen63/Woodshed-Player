@@ -10,6 +10,12 @@ export const OPFS_DIR = 'WoodshedPlayer';
 /** What the store needs of `navigator.storage`. */
 export type Storage = Pick<StorageManager, 'estimate' | 'persisted' | 'persist'>;
 
+/** Whether `error` means that the entry (or a folder on the way) is not there; anything else is a real failure (#215). */
+function isMissing(error: unknown): boolean {
+  const { name } = error as DOMException;
+  return name === 'NotFoundError' || name === 'TypeMismatchError';
+}
+
 export class OpfsFileStore implements FileStore {
   readonly #root: FileSystemDirectoryHandle;
   readonly #storage: Storage;
@@ -50,8 +56,9 @@ export class OpfsFileStore implements FileStore {
     try {
       const [dir, file] = await this.#parent(name);
       return await dir.getFileHandle(file);
-    } catch {
-      return null; // NotFoundError, TypeMismatchError
+    } catch (error) {
+      if (isMissing(error)) return null;
+      throw error;
     }
   }
 
@@ -71,8 +78,8 @@ export class OpfsFileStore implements FileStore {
     try {
       const [dir, file] = await this.#parent(name);
       await dir.removeEntry(file);
-    } catch {
-      // already gone
+    } catch (error) {
+      if (!isMissing(error)) throw error; // otherwise already gone
     }
   }
 

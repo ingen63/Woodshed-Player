@@ -73,6 +73,11 @@ impl Audio {
         self.commands.fetch_add(1, Ordering::SeqCst);
         self.ticker.wake();
     }
+
+    /// Commands counted so far (`changed`), as `CoreState::commands`.
+    pub fn command_count(&self) -> u64 {
+        self.commands.load(Ordering::SeqCst)
+    }
 }
 
 /// The state of the core as the page sees it.

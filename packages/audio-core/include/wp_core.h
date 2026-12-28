@@ -100,7 +100,8 @@ WP_API long long wp_loop_passes(wp_player *p);
 WP_API int wp_waveform(wp_player *p, double start, double end, int count, float *mins, float *maxs);
 
 /* ---- Metronom (#3), läuft mit und ohne Titel ---- */
-WP_API void wp_metro_start(wp_player *p); /* beginnt immer mit Takt 1, Schlag 1 */
+/* Always begins with bar 1, beat 1; starts the audio device again if it was stopped (#213). */
+WP_API void wp_metro_start(wp_player *p);
 WP_API void wp_metro_stop(wp_player *p);
 WP_API int wp_metro_is_running(wp_player *p);
 WP_API void wp_metro_set_bpm(wp_player *p, int bpm); /* 20–300, wird begrenzt */
@@ -167,7 +168,9 @@ WP_API int wp_seq_sample_free(wp_player *p, int sample);
 WP_API int wp_seq_schedule(wp_player *p, double from_beat, const wp_seq_event *events, int count);
 /* wp_seq_schedule without events: removes every event from from_beat on. */
 WP_API int wp_seq_clear_from(wp_player *p, double from_beat);
-/* Starts at `beat` (>= 1.0). WP_OK, WP_ERR_INVALID_ARGUMENT, WP_ERR_EMPTY_PLAN or WP_ERR_BUSY. */
+/* Starts at `beat` (>= 1.0), and the audio device again if it was stopped (#213, e.g. by an
+ * interruption). WP_OK, WP_ERR_INVALID_ARGUMENT, WP_ERR_DEVICE_UNAVAILABLE (no device, or it does
+ * not start), WP_ERR_EMPTY_PLAN or WP_ERR_BUSY. */
 WP_API int wp_seq_start(wp_player *p, double beat);
 /* Stops; sounding samples fade out, the position stays. */
 WP_API void wp_seq_stop(wp_player *p);

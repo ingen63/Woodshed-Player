@@ -56,8 +56,9 @@ async function settle(rounds = 20): Promise<void> {
   for (let i = 0; i < rounds; i++) await Promise.resolve();
 }
 
-async function make() {
+async function make(counted = 0) {
   const ipc = new FakeIpc();
+  ipc.answer = (cmd) => (cmd === 'subscribe' ? counted : undefined);
   const core = await TauriAudioCore.create(ipc);
   const push = (s: Partial<CoreState>) => ipc.onState!({ ...idle, ...s });
   return { ipc, core, push };
@@ -116,6 +117,28 @@ describe('#171/AK2 TauriAudioCore: state over the Channel', () => {
     push({ commands: 3, playing: false, position: 2.5 }); // also commands of others (e.g. load)
     expect([core.isPlaying, core.position]).toEqual([false, 2.5]);
     expect(seen).toHaveLength(2);
+  });
+});
+
+describe('#214 the plugin has counted commands before the page', () => {
+  it('#214/AK2, #214/AK3 a state from before the last command does not undo it', async () => {
+    const { core, push } = await make(7);
+    push({ commands: 7, position: 1 });
+    expect(core.position).toBe(1);
+    core.play(); // command 8
+    push({ commands: 7, playing: false });
+    expect(core.isPlaying).toBe(true);
+    push({ commands: 8, playing: false });
+    expect(core.isPlaying).toBe(false);
+  });
+
+  it('#214/AK4 a title finishes loading', async () => {
+    const { core, push } = await make(7);
+    core.loadAsync('a.wav'); // command 8
+    push({ commands: 7, loadState: WpCode.loadReady }); // of the title before
+    expect(core.loadState).toBe(WpCode.loadRunning);
+    push({ commands: 8, loadState: WpCode.loadReady, duration: 3 });
+    expect(core.loadState).toBe(WpCode.loadReady);
   });
 });
 

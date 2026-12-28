@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1071** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 629
+- Kriterien: **1076** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 634
 - Status «Issue offen»: 25
-- Status «bleibt (Kern)»: 116
+- Status «bleibt (Kern)»: 121
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1116,6 +1116,11 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #208/AK1 | Ereignisse auf den Spuren 0 bis 15 lassen sich planen und erklingen. Lautstärke, Stumm un… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #208/AK2 | Spur 16 und Spur −1 werden beim Planen und bei der Hüllkurve mit WP_ERR_INVALID_ARGUMENT… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #208/AK6 | Mit 16 belegten Spuren bei Tempo 300 bleibt der Echtzeit-Test ohne Allokation und ohne Sp… | `packages/audio-core/tests/realtime_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #213/AK1 | Nach angehaltenem Gerät startet wp_seq_start es wieder, meldet WP_OK, und die Position lä… | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #213/AK2 | Lässt sich das Gerät nicht starten, meldet wp_seq_start WP_ERR_DEVICE_UNAVAILABLE, und de… | `packages/audio-core/tests/capi_tests.cpp`, `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #213/AK3 | Nach angehaltenem Gerät startet wp_metro_start es wieder, und das Metronom läuft. | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #213/AK4 | Ein gestopptes Gerät und der Beginn einer Unterbrechung halten auch den Sequenzer an; er… | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #213/AK5 | Ein Wechsel des Ausgangs (z. B. Kopfhörer) hält den Sequenzer nicht an. | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 

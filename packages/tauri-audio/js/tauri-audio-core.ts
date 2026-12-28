@@ -83,7 +83,7 @@ export class TauriAudioCore implements AudioCore {
   readonly #ipc: TauriIpc;
   readonly #listeners = new Set<(state: CoreState) => void>();
   #state: CoreState = IDLE;
-  /** Commands sent that change the state (each counted by the plugin, Audio::changed). */
+  /** Commands sent that change the state (each counted by the plugin, Audio::changed), on top of its count at `subscribe`. */
   #sent = 0;
   /** The load this page started is still running (until the core reports its end). */
   #loading = false;
@@ -100,7 +100,10 @@ export class TauriAudioCore implements AudioCore {
   /** The core of the app; it gets the state of the core from now on. */
   static async create(ipc: TauriIpc): Promise<TauriAudioCore> {
     const core = new TauriAudioCore(ipc);
-    await ipc.invoke('subscribe', { onState: ipc.channel((m) => core.#apply(m as CoreState)) });
+    // #214: the plugin outlives the page (reload), so its count need not start at 0
+    core.#sent = (await ipc.invoke('subscribe', {
+      onState: ipc.channel((m) => core.#apply(m as CoreState)),
+    })) as number;
     return core;
   }
 

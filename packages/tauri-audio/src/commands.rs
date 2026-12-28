@@ -243,14 +243,14 @@ pub fn seq_clear_from(audio: State<'_, Audio>, from_beat: f64) -> Result<()> {
 #[tauri::command]
 pub fn seq_start(audio: State<'_, Audio>, beat: f64) -> Result<()> {
     let r = audio.player.seq_start(beat);
-    audio.changed();
+    audio.ticker.wake(); // #214: not counted, the page does not count it either
     r
 }
 
 #[tauri::command]
 pub fn seq_stop(audio: State<'_, Audio>) {
     audio.player.seq_stop();
-    audio.changed();
+    audio.ticker.wake(); // #214
 }
 
 #[tauri::command]
@@ -488,12 +488,14 @@ pub fn rec_set_input(input: i32) -> Result<()> {
     rec::set_input(input)
 }
 
-/// The page gets the state of the core over `on_state` from now on (src/ticker.rs).
+/// The page gets the state of the core over `on_state` from now on (src/ticker.rs). Returns the commands counted so
+/// far (#214): a page loaded again counts on from there.
 #[tauri::command]
-pub fn subscribe(audio: State<'_, Audio>, on_state: Channel<CoreState>) {
+pub fn subscribe(audio: State<'_, Audio>, on_state: Channel<CoreState>) -> u64 {
     audio.ticker.subscribe(Box::new(move |s| {
         let _ = on_state.send(s);
     }));
+    audio.command_count()
 }
 
 #[cfg(test)]

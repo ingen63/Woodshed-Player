@@ -289,8 +289,8 @@ void sequencerThroughCApi() {
   CHECK(wp_seq_schedule(p, 1.0, &e, 1) == WP_OK);
   wp_seq_set_bpm(p, 300);
   wp_seq_set_loop(p, 1.0, 2.0);
-  CHECK(wp_seq_start(p, 1.0) == WP_OK);
   const bool device = wp_load(p, kSine.c_str()) != WP_ERR_DEVICE_UNAVAILABLE;
+  CHECK(wp_seq_start(p, 1.0) == (device ? WP_OK : WP_ERR_DEVICE_UNAVAILABLE)); // #213/AK2
   if (device) {
     long long passes = 0;
     for (int i = 0; i < 300 && passes < 2; ++i) {
@@ -356,8 +356,9 @@ void seqTimingIsAPair() {
   }
   CHECK(wp_seq_schedule(p, 1.0, events.data(), static_cast<int>(events.size())) == WP_OK);
   wp_seq_set_bpm(p, 300);
-  CHECK(wp_seq_start(p, 1.0) == WP_OK);
-  if (wp_load(p, kSine.c_str()) != WP_ERR_DEVICE_UNAVAILABLE) {
+  const bool device = wp_load(p, kSine.c_str()) != WP_ERR_DEVICE_UNAVAILABLE;
+  CHECK(wp_seq_start(p, 1.0) == (device ? WP_OK : WP_ERR_DEVICE_UNAVAILABLE)); // #213/AK2
+  if (device) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     double b1 = 0.0;
     double t1 = 0.0;

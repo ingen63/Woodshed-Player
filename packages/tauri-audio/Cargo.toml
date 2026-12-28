@@ -17,5 +17,9 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tauri = { workspace = true }
 
+[dev-dependencies]
+# #214: a mock app holds the state the commands get (tests/state_count.rs)
+tauri = { workspace = true, features = ["test"] }
+
 [lints]
 workspace = true

@@ -55,6 +55,46 @@ describe('OPFS: same folder and names as the Flutter app (Invariante 1)', () => 
   });
 });
 
+describe('#215 only a missing file counts as missing', () => {
+  function named(name: string): Error {
+    const e = new Error(name);
+    e.name = name;
+    return e;
+  }
+
+  async function broken(name: string) {
+    const root = new FakeDir();
+    const store = OpfsFileStore.at(root.asHandle(), new FakeStorage());
+    await store.write('x', new Uint8Array([1]));
+    const fail = () => Promise.reject(named(name));
+    const { getFileHandle, removeEntry } = root;
+    root.getFileHandle = fail;
+    root.removeEntry = fail;
+    const repair = () => Object.assign(root, { getFileHandle, removeEntry });
+    return { store, repair };
+  }
+
+  it.each(['NotFoundError', 'TypeMismatchError'])('#215/AK1 %s: missing', async (name) => {
+    const { store } = await broken(name);
+    expect(await store.read('x')).toBeNull();
+    expect(await store.size('x')).toBeNull();
+    expect(await store.exists('x')).toBe(false);
+    await expect(store.delete('x')).resolves.toBeUndefined();
+  });
+
+  it.each(['NotAllowedError', 'NotReadableError'])('#215/AK2–AK4 %s: rejects, later calls work', async (name) => {
+    const { store, repair } = await broken(name);
+    await expect(store.read('x')).rejects.toThrow(name);
+    await expect(store.size('x')).rejects.toThrow(name);
+    await expect(store.exists('x')).rejects.toThrow(name);
+    await expect(store.delete('x')).rejects.toThrow(name);
+    repair();
+    expect(await store.read('x')).toEqual(new Uint8Array([1]));
+    await store.delete('x');
+    expect(await store.exists('x')).toBe(false);
+  });
+});
+
 describe('#35/AK5 persistent storage and storage usage', () => {
   it('usage and quota of the page, and whether it is persistent', async () => {
     const storage = new FakeStorage();
