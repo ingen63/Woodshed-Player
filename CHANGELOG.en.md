@@ -2,6 +2,23 @@
 
 Release notes of Woodshed Player, newest version first. This file translates [`CHANGELOG.md`](CHANGELOG.md) (German), which is authoritative. Every entry starts with `## Version X.Y.Z` and has the sections «New, changed, fixed» and «Tests and development» (at least one, in this order); every bullet names its issues. `python3 tools/changelog.py check` checks both files (#139).
 
+## Version 1.1.3
+
+### New, changed, fixed
+
+- **Fixed: metronome after an interruption (#213):** If the system has stopped the audio device, the metronome starts it again, as playback already did.
+- **Fixed: display after reloading the page (#214):** In the desktop app an outdated state of the audio core no longer undoes a command just given in the display.
+- **Fixed: access errors in the browser's storage (#215):** The web app no longer takes a file the browser does not let it read for a missing one.
+- **WAV files with a sample rate below 8000 Hz (#206)** are reported as an unsupported format instead of holding up loading for a long time.
+- **Permissions on the Mac (#212):** Keychain and microphone permissions survive a new installation if you build the app yourself with a fixed certificate.
+- **Audio core (#203, #204, #208, #213):** The sample sequencer has 16 tracks, an envelope per track and a time reference to the recording; it starts a stopped audio device again and stops on an interruption. It is not yet wired into the interface (#191).
+
+### Tests and development
+
+- The audio core is published as a library of its own for other apps, for macOS, iOS, Android, Linux, Windows and the web (#209, #211).
+- Recording logic as the package `@woodshed/recording` (#202), sequencer in the mutation tests and fuzzing (#197), time limit and tool versions in CI (#201, #205, #210).
+- Security fixes for dependencies of the tools (#196, #199), random numbers without bias (#200).
+
 ## Version 1.1.2
 
 ### New, changed, fixed

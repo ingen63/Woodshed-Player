@@ -2,6 +2,23 @@
 
 Release Notes von Woodshed Player, neueste Version zuerst. Diese Datei ist massgebend; [`CHANGELOG.en.md`](CHANGELOG.en.md) übersetzt jede Version. Jeder Eintrag beginnt mit `## Version X.Y.Z` und hat die Abschnitte «Neu, geändert, behoben» und «Tests und Entwicklung» (mindestens einen, in dieser Reihenfolge); jeder Punkt nennt seine Issues. `python3 tools/changelog.py check` prüft beide Dateien (#139).
 
+## Version 1.1.3
+
+### Neu, geändert, behoben
+
+- **Behoben: Metronom nach einer Unterbrechung (#213):** Hat das System das Audiogerät angehalten, startet das Metronom es wieder, wie bisher schon die Wiedergabe.
+- **Behoben: Anzeige nach dem Neuladen der Seite (#214):** In der Desktop-App macht ein veralteter Zustand des Audio-Kerns einen eben gegebenen Befehl in der Anzeige nicht mehr rückgängig.
+- **Behoben: Zugriffsfehler im Speicher des Browsers (#215):** Die Web-App hält eine Datei, die der Browser nicht lesen lässt, nicht mehr für eine fehlende.
+- **WAV-Dateien mit einer Abtastrate unter 8000 Hz (#206)** werden als nicht unterstütztes Format gemeldet, statt das Laden lange aufzuhalten.
+- **Freigaben am Mac (#212):** Schlüsselbund- und Mikrofon-Freigaben überstehen eine neue Installation, wenn die App mit einem festen Zertifikat selbst gebaut ist.
+- **Audio-Kern (#203, #204, #208, #213):** Der Sample-Sequenzer hat 16 Spuren, eine Hüllkurve je Spur und einen Zeitbezug zur Aufnahme; er startet ein angehaltenes Audiogerät wieder und hält bei einer Unterbrechung an. In der Oberfläche ist er noch nicht angebunden (#191).
+
+### Tests und Entwicklung
+
+- Der Audio-Kern erscheint als eigene Bibliothek für andere Apps, für macOS, iOS, Android, Linux, Windows und Web (#209, #211).
+- Aufnahme-Logik als Paket `@woodshed/recording` (#202), Sequenzer im Mutationslauf und im Fuzzing (#197), Zeitlimit und Werkzeugversionen in CI (#201, #205, #210).
+- Sicherheitskorrekturen für Abhängigkeiten der Werkzeuge (#196, #199), Zufallszahlen ohne Schieflage (#200).
+
 ## Version 1.1.2
 
 ### Neu, geändert, behoben
