@@ -488,6 +488,30 @@ pub fn rec_set_input(input: i32) -> Result<()> {
     rec::set_input(input)
 }
 
+/// #216: the input devices of the system. Off the main thread: listing them can take a moment.
+#[tauri::command(async)]
+pub fn rec_inputs() -> Vec<rec::InputDevice> {
+    rec::inputs()
+}
+
+/// #216: the channels of a device the next recording takes.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InputChoice {
+    id: String,
+    first_channel: i32,
+    channel_count: i32,
+}
+
+#[tauri::command]
+pub fn rec_choose_input(choice: Option<InputChoice>) -> Result<()> {
+    rec::choose_input(
+        choice
+            .as_ref()
+            .map(|c| (c.id.as_str(), c.first_channel, c.channel_count)),
+    )
+}
+
 /// The page gets the state of the core over `on_state` from now on (src/ticker.rs). Returns the commands counted so
 /// far (#214): a page loaded again counts on from there.
 #[tauri::command]

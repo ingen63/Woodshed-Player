@@ -72,6 +72,8 @@ pub const COMMANDS: &[&str] = &[
     "rec_os_status",
     "rec_error",
     "rec_set_input",
+    "rec_inputs",
+    "rec_choose_input",
     "subscribe",
 ];
 
@@ -84,4 +86,8 @@ pub const INTERNAL: &[(&str, &str)] = &[
     ("wp_trim_start", "part of the command trim"),
     ("wp_trim_end", "part of the command trim"),
     ("wp_trim_free", "part of the command trim"),
+    ("wp_rec_input_id", "part of the command rec_inputs"),
+    ("wp_rec_input_name", "part of the command rec_inputs"),
+    ("wp_rec_input_channels", "part of the command rec_inputs"),
+    ("wp_rec_input_is_default", "part of the command rec_inputs"),
 ];

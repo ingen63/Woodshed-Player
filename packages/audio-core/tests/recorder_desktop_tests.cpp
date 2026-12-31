@@ -279,6 +279,225 @@ void micSourceOnTheNullBackend() { // #162: the device path of MicSource without
   ma_context_uninit(&ctx);
 }
 
+void inputIdsAreText() { // #216/AK1: a fixed id per device
+  ma_device_id a{};
+  ma_device_id b{};
+  CHECK(wp::rec::inputId(ma_backend_null, a) ==
+        std::string(ma_get_backend_name(ma_backend_null)) + ":");
+  std::memcpy(&a, "\x01\x00\xAF", 3);
+  const std::string id = wp::rec::inputId(ma_backend_null, a);
+  CHECK(id.substr(id.find(':')) == ":0100af");
+  CHECK(wp::rec::inputId(ma_backend_wasapi, a) != id);
+  CHECK(wp::rec::inputId(ma_backend_null, b) != id);
+}
+
+void choicesAreChecked() { // #216
+  using wp::rec::InputChoice;
+  CHECK((InputChoice{"", 0, 0}.valid() && InputChoice{"", 0, 0}.isDefault()));
+  CHECK((InputChoice{"x", 5, 1}.valid() && !InputChoice{"x", 5, 1}.isDefault()));
+  CHECK((InputChoice{"x", 0, 2}.valid()));
+  CHECK((InputChoice{"x", MA_MAX_CHANNELS - 1, 1}.valid()));
+  CHECK((!InputChoice{"x", MA_MAX_CHANNELS, 1}.valid()));
+  CHECK((!InputChoice{"x", 0, 3}.valid()));
+  CHECK((!InputChoice{"x", 0, 0}.valid()));
+  CHECK((!InputChoice{"", 1, 0}.valid()));
+  CHECK((!InputChoice{"", 0, 1}.valid() && !InputChoice{"", 0, 1}.isDefault()));
+}
+
+void picksChannels() { // #216/AK2: one channel on both sides, a pair left and right
+  // Two frames with six channels, valued by frame and channel.
+  std::vector<float> in;
+  for (int f = 1; f <= 2; ++f)
+    for (int c = 1; c <= 6; ++c)
+      in.push_back(static_cast<float>(10 * f + c));
+  std::vector<float> out(4);
+  wp::rec::pickChannels(in.data(), 2, 6, 5, 5, out.data());
+  CHECK((out == std::vector<float>{16, 16, 26, 26}));
+  wp::rec::pickChannels(in.data(), 2, 6, 2, 3, out.data());
+  CHECK((out == std::vector<float>{13, 14, 23, 24}));
+}
+
+void devicesTellTheirChannels() { // #216/AK1: the most channels of all formats
+  ma_device_info info{};
+  std::snprintf(info.name, sizeof info.name, "Interface");
+  CHECK(wp::rec::inputDeviceOf(ma_backend_null, info).channels == 0); // unknown
+  CHECK(!wp::rec::inputDeviceOf(ma_backend_null, info).isDefault);
+  info.isDefault = MA_TRUE;
+  info.nativeDataFormatCount = 2;
+  info.nativeDataFormats[0].channels = 2;
+  info.nativeDataFormats[1].channels = 8;
+  info.nativeDataFormats[2].channels = 32; // beyond the count
+  const auto d = wp::rec::inputDeviceOf(ma_backend_null, info);
+  CHECK(d.name == "Interface");
+  CHECK(d.id == wp::rec::inputId(ma_backend_null, info.id));
+  CHECK(d.channels == 8);
+  CHECK(d.isDefault);
+}
+
+void chosenChannelReachesTheFile() { // #216/AK2: channel 6 of 6, over several blocks
+  constexpr uint32_t kFrames = 2500;
+  constexpr uint32_t kDevice = 6;
+  const auto value = [](size_t frame) { return static_cast<float>(frame) / 5000.0f; };
+  std::vector<float> in(static_cast<size_t>(kFrames) * kDevice, 0.5f);
+  for (uint32_t i = 0; i < kFrames; ++i)
+    in[static_cast<size_t>(i) * kDevice + 5] = value(i);
+  TempDir dir;
+  const std::string path = dir.file("six.flac");
+  wp::rec::Capture capture;
+  CHECK(capture.open(path.c_str(), 48000, wp::rec::FileFormat::Flac) == 0);
+  wp::rec::MicInput::deliver(capture, in.data(), kFrames, kDevice, 5, 5);
+  capture.close();
+  const Decoded d = decode(path);
+  CHECK(d.samples.size() == static_cast<size_t>(kFrames) * 2);
+  bool same = true;
+  for (size_t i = 0; i < d.samples.size(); ++i)
+    same = same && std::fabs(d.samples[i] - value(i / 2)) < 1e-4f;
+  CHECK(same);
+}
+
+void missingDeviceWithoutContext() { // #216/AK4: miniaudio picks the backend
+  wp::rec::MicInput mic;
+  CHECK(!mic.open(nullptr, {"gone", 0, 1}));
+  CHECK(mic.result() == MA_NO_DEVICE);
+  CHECK(mic.sampleRate() == 0.0);
+}
+
+void oneDefaultInput() { // #216/AK1: also if the default output has inputs
+  std::vector<wp::rec::InputDevice> devices{{"a", "A", 8, true}, {"b", "B", 1, true}};
+  wp::rec::markDefault(devices, "gone");
+  CHECK(devices[0].isDefault && devices[1].isDefault);
+  wp::rec::markDefault(devices, "b");
+  CHECK(!devices[0].isDefault && devices[1].isDefault);
+  wp::rec::markDefault(devices, "a");
+  CHECK(devices[0].isDefault && !devices[1].isDefault);
+}
+
+// Two inputs that both claim to be the default, as miniaudio reports on the Mac when the default
+// output has inputs too; asked for the default input itself, the system names the second one.
+ma_device_info simulatedInput(int number) {
+  ma_device_info info{};
+  info.id.custom.i = number;
+  info.isDefault = MA_TRUE;
+  info.nativeDataFormatCount = 1;
+  info.nativeDataFormats[0].channels = static_cast<ma_uint32>(number);
+  return info;
+}
+
+ma_result simulatedContext(ma_context *, const ma_context_config *, ma_backend_callbacks *calls) {
+  calls->onContextInit = simulatedContext;
+  calls->onContextUninit = [](ma_context *) { return MA_SUCCESS; };
+  calls->onContextEnumerateDevices = [](ma_context *context, ma_enum_devices_callback_proc each,
+                                        void *user) {
+    for (const int number : {1, 2}) {
+      const ma_device_info info = simulatedInput(number);
+      each(context, ma_device_type_capture, &info, user);
+    }
+    return MA_SUCCESS;
+  };
+  calls->onContextGetDeviceInfo = [](ma_context *, ma_device_type, const ma_device_id *id,
+                                     ma_device_info *info) {
+    *info = simulatedInput(id == nullptr ? 2 : id->custom.i);
+    return MA_SUCCESS;
+  };
+  return MA_SUCCESS;
+}
+
+void theSystemNamesTheDefaultInput() { // #216/AK1
+  ma_backend backends[] = {ma_backend_custom};
+  ma_context_config config = ma_context_config_init();
+  config.custom.onContextInit = simulatedContext;
+  ma_context ctx;
+  CHECK(ma_context_init(backends, 1, &config, &ctx) == MA_SUCCESS);
+  const auto devices = wp::rec::inputDevicesOn(&ctx);
+  ma_context_uninit(&ctx);
+  CHECK(devices.size() == 2);
+  if (devices.size() != 2)
+    return;
+  CHECK(devices[0].channels == 1);
+  CHECK(!devices[0].isDefault);
+  CHECK(devices[1].channels == 2);
+  CHECK(devices[1].isDefault);
+}
+
+void listReadsByIndex() { // #216/AK1
+  const std::vector<wp::rec::InputDevice> devices{{"a", "A", 1, false}, {"b", "B", 6, true}};
+  CHECK(wp::rec::inputAt(devices, 0) == devices.data());
+  CHECK(wp::rec::inputAt(devices, 1) == devices.data() + 1);
+  CHECK(wp::rec::inputAt(devices, 2) == nullptr);
+  CHECK(wp::rec::inputAt(devices, -1) == nullptr);
+  // The C API, whatever this machine has.
+  const int n = wp_rec_inputs();
+  CHECK(n >= 0);
+  int defaults = 0;
+  for (int i = 0; i < n; ++i) {
+    CHECK(std::strlen(wp_rec_input_id(i)) > 0);
+    CHECK(wp_rec_input_channels(i) >= 0);
+    defaults += wp_rec_input_is_default(i);
+  }
+  CHECK(defaults <= 1);
+  for (const int i : {-1, n}) {
+    CHECK(std::strlen(wp_rec_input_id(i)) == 0);
+    CHECK(std::strlen(wp_rec_input_name(i)) == 0);
+    CHECK(wp_rec_input_channels(i) == 0);
+    CHECK(wp_rec_input_is_default(i) == 0);
+  }
+}
+
+void chosenDeviceOnTheNullBackend() { // #216/AK2, AK4, AK5
+  ma_backend backends[] = {ma_backend_null};
+  CHECK(wp::rec::inputDevices(backends, 1).size() == 1);
+  ma_context ctx;
+  CHECK(ma_context_init(backends, 1, nullptr, &ctx) == MA_SUCCESS);
+  const auto devices = wp::rec::inputDevicesOn(&ctx);
+  CHECK(devices.size() == 1);
+  if (!devices.empty()) {
+    const auto &d = devices.front();
+    CHECK(!d.name.empty());
+    CHECK(d.isDefault);
+    wp::rec::MicSource mic(&ctx);
+    CHECK(mic.choose({d.id, 1, 1}));
+    CHECK(mic.open() == 0);
+    CHECK(mic.sampleRate() > 0);
+    TempDir dir;
+    const std::string path = dir.file("chosen.flac");
+    wp::rec::Capture capture;
+    CHECK(capture.open(path.c_str(), mic.sampleRate(), wp::rec::FileFormat::Flac) == 0);
+    CHECK(mic.start(capture) == 0);
+    sleepSeconds(0.2);
+    CHECK(!mic.choose({d.id, 0, 9})); // refused: the choice stays
+    CHECK(mic.choose({"null:gone", 0, 1}));
+    CHECK(mic.sampleRate() > 0); // the running recording keeps its input
+    mic.close();
+    capture.close();
+    CHECK(!decode(path).samples.empty());
+    CHECK(mic.open() == WP_REC_ERR_NO_INPUT); // missing device: no other one instead
+    CHECK(mic.sampleRate() == 0.0);
+    CHECK(mic.choose({d.id, 1, 2})); // one channel more than the device has
+    CHECK(mic.open() == WP_REC_ERR_NO_INPUT);
+    CHECK(mic.sampleRate() == 0.0);
+    CHECK(mic.choose({}));
+    CHECK(mic.open() == 0);
+    mic.close();
+  }
+  ma_context_uninit(&ctx);
+}
+
+void chosenInputOfTheApi() { // #216/AK3, AK4: a missing device starts nothing
+  CHECK(wp_rec_choose_input("x", -1, 1) == WP_REC_ERR_INVALID_ARGUMENT);
+  CHECK(wp_rec_choose_input("x", 0, -1) == WP_REC_ERR_INVALID_ARGUMENT);
+  CHECK(wp_rec_choose_input("x", 0, 3) == WP_REC_ERR_INVALID_ARGUMENT);
+  CHECK(wp_rec_choose_input(nullptr, 0, 1) == WP_REC_ERR_INVALID_ARGUMENT);
+  CHECK(wp_rec_set_input(WP_REC_INPUT_DEVICE) == 0);
+  CHECK(wp_rec_choose_input("gone", 0, 1) == 0);
+  TempDir dir;
+  const std::string path = dir.file("gone.flac");
+  CHECK(wp_rec_start_source(path.c_str(), WP_REC_SOURCE_MIC) == WP_REC_ERR_NO_INPUT);
+  CHECK(wp_rec_is_recording() == 0);
+  CHECK(!exists(path));
+  CHECK(wp_rec_choose_input(nullptr, 0, 0) == 0);
+  CHECK(wp_rec_choose_input("", 0, 0) == 0);
+}
+
 // The first `frames` samples of a take of the sine from a fresh capture.
 std::vector<float> takeStart(SimulatedInput &sim, const std::string &path, uint32_t frames) {
   wp::rec::Capture capture;
@@ -551,6 +770,17 @@ int main() {
   deviceErrorsMapToTheirCodes();
   nullBackendListsAnInputDevice();
   micSourceOnTheNullBackend();
+  inputIdsAreText();
+  choicesAreChecked();
+  picksChannels();
+  devicesTellTheirChannels();
+  chosenChannelReachesTheFile();
+  missingDeviceWithoutContext();
+  oneDefaultInput();
+  theSystemNamesTheDefaultInput();
+  listReadsByIndex();
+  chosenDeviceOnTheNullBackend();
+  chosenInputOfTheApi();
   simulatedInputStopsWhenRestartedOrDestroyed();
   simulatedTakesDiffer();
   simulatedInputRendersSineOrSilence();

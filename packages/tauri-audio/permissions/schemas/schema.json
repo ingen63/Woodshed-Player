@@ -619,6 +619,18 @@
           "markdownDescription": "Denies the rec_available command without any pre-configured scope."
         },
         {
+          "description": "Enables the rec_choose_input command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-choose-input",
+          "markdownDescription": "Enables the rec_choose_input command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_choose_input command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-choose-input",
+          "markdownDescription": "Denies the rec_choose_input command without any pre-configured scope."
+        },
+        {
           "description": "Enables the rec_error command without any pre-configured scope.",
           "type": "string",
           "const": "allow-rec-error",
@@ -641,6 +653,18 @@
           "type": "string",
           "const": "deny-rec-gate-state",
           "markdownDescription": "Denies the rec_gate_state command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the rec_inputs command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-rec-inputs",
+          "markdownDescription": "Enables the rec_inputs command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the rec_inputs command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-rec-inputs",
+          "markdownDescription": "Denies the rec_inputs command without any pre-configured scope."
         },
         {
           "description": "Enables the rec_is_recording command without any pre-configured scope.",

@@ -205,3 +205,17 @@ describe('#203 TauriRecorder: start of the file', () => {
     expect(ipc.commands.filter((c) => c === 'rec_start_time')).toHaveLength(3);
   });
 });
+
+describe('#216 TauriRecorder: input', () => {
+  it('#216/AK6 lists the input devices and gives the choice to the core', async () => {
+    const { ipc, rec } = await make();
+    const devices = [{ id: 'x', name: 'X', channels: 8, isDefault: false }];
+    ipc.answer = (cmd) => (cmd === 'rec_inputs' ? devices : undefined);
+    expect(await rec.inputs()).toEqual(devices);
+    const choice = { id: 'x', firstChannel: 5, channelCount: 1 } as const;
+    await rec.chooseInput(choice);
+    expect(ipc.calls.at(-1)).toEqual({ cmd: 'rec_choose_input', args: { choice } });
+    await rec.chooseInput(null);
+    expect(ipc.calls.at(-1)).toEqual({ cmd: 'rec_choose_input', args: { choice: null } });
+  });
+});

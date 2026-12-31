@@ -555,4 +555,40 @@ pub mod rec {
     pub fn set_input(input: i32) -> Result<(), Code> {
         result(unsafe { ffi::wp_rec_set_input(input) })
     }
+
+    /// #216: an input device of the system.
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct InputDevice {
+        /// For `choose_input`; the same device keeps it.
+        pub id: String,
+        pub name: String,
+        /// 0 if unknown.
+        pub channels: i32,
+        pub is_default: bool,
+    }
+
+    /// #216: the input devices of the system, listed anew.
+    pub fn inputs() -> Vec<InputDevice> {
+        // The texts hold until the next wp_rec_inputs: one list at a time.
+        static LIST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _list = LIST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        // SAFETY: never NULL (wp_core.h).
+        let text = |p: *const std::ffi::c_char| unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned();
+        (0..unsafe { ffi::wp_rec_inputs() })
+            .map(|i| InputDevice {
+                id: text(unsafe { ffi::wp_rec_input_id(i) }),
+                name: text(unsafe { ffi::wp_rec_input_name(i) }),
+                channels: unsafe { ffi::wp_rec_input_channels(i) },
+                is_default: unsafe { ffi::wp_rec_input_is_default(i) } != 0,
+            })
+            .collect()
+    }
+
+    /// #216: device and channels from the next start on; None: the default input device.
+    pub fn choose_input(choice: Option<(&str, i32, i32)>) -> Result<(), Code> {
+        let (id, first, count) = choice.unwrap_or(("", 0, 0));
+        let id = std::ffi::CString::new(id).map_err(|_| ffi::WP_REC_ERR_INVALID_ARGUMENT)?;
+        result(unsafe { ffi::wp_rec_choose_input(id.as_ptr(), first, count) })
+    }
 }

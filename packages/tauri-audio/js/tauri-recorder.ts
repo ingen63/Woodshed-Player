@@ -22,6 +22,21 @@ export interface TauriArmed {
   readonly tailSeconds: number | null;
 }
 
+/** #216: an input device of the system; `channels` 0: unknown. */
+export interface TauriInputDevice {
+  readonly id: string;
+  readonly name: string;
+  readonly channels: number;
+  readonly isDefault: boolean;
+}
+
+/** #216: one channel (on both sides) or two (left, right) of a device, from `firstChannel` (counted from 0). */
+export interface TauriInputChoice {
+  readonly id: string;
+  readonly firstChannel: number;
+  readonly channelCount: 1 | 2;
+}
+
 const fresh = (gate: number): RecState => ({ seconds: 0, keptSeconds: 0, level: 0, gate, onlySilence: false });
 
 export class TauriRecorder {
@@ -50,6 +65,17 @@ export class TauriRecorder {
   /** #113: `source` (WpRecSource) records on this platform. */
   sourceAvailable(source: number): boolean {
     return this.#sources.has(source);
+  }
+
+  /** #216: the input devices of the system, listed anew. */
+  async inputs(): Promise<readonly TauriInputDevice[]> {
+    return (await this.#ipc.invoke('rec_inputs')) as TauriInputDevice[];
+  }
+
+  /** #216: what the microphone source records from the next start on; null: the default input device of the system.
+   *  A device that is gone or has fewer channels fails at the start with WpRecCode.noInput. */
+  async chooseInput(choice: TauriInputChoice | null): Promise<void> {
+    await this.#ipc.invoke('rec_choose_input', { choice });
   }
 
   /** Records `source` into `path`; the error if it cannot start. */

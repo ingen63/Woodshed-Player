@@ -867,6 +867,13 @@ void recordingUnavailableOffline() {
   CHECK(std::strlen(wp_rec_error()) > 0);
   // #162: no microphone to point at an artificial input either.
   CHECK(wp_rec_set_input(WP_REC_INPUT_TONE) == WP_REC_ERR_UNSUPPORTED);
+  // #216: no input devices to choose from.
+  CHECK(wp_rec_inputs() == 0);
+  CHECK(std::strlen(wp_rec_input_id(0)) == 0);
+  CHECK(std::strlen(wp_rec_input_name(0)) == 0);
+  CHECK(wp_rec_input_channels(0) == 0);
+  CHECK(wp_rec_input_is_default(0) == 0);
+  CHECK(wp_rec_choose_input("x", 0, 1) == WP_REC_ERR_UNSUPPORTED);
 }
 
 // A 16-bit mono WAV in memory: `frames` samples of a 440 Hz sine with amplitude 0.5.

@@ -234,4 +234,14 @@ unsafe extern "C" {
     pub fn wp_rec_os_status() -> ::std::os::raw::c_int;
     pub fn wp_rec_error() -> *const ::std::os::raw::c_char;
     pub fn wp_rec_set_input(input: ::std::os::raw::c_int) -> ::std::os::raw::c_int;
+    pub fn wp_rec_inputs() -> ::std::os::raw::c_int;
+    pub fn wp_rec_input_id(index: ::std::os::raw::c_int) -> *const ::std::os::raw::c_char;
+    pub fn wp_rec_input_name(index: ::std::os::raw::c_int) -> *const ::std::os::raw::c_char;
+    pub fn wp_rec_input_channels(index: ::std::os::raw::c_int) -> ::std::os::raw::c_int;
+    pub fn wp_rec_input_is_default(index: ::std::os::raw::c_int) -> ::std::os::raw::c_int;
+    pub fn wp_rec_choose_input(
+        id: *const ::std::os::raw::c_char,
+        first_channel: ::std::os::raw::c_int,
+        channel_count: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
 }

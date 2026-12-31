@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1076** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 634
+- Kriterien: **1080** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 638
 - Status «Issue offen»: 25
-- Status «bleibt (Kern)»: 121
+- Status «bleibt (Kern)»: 125
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1121,6 +1121,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #213/AK3 | Nach angehaltenem Gerät startet wp_metro_start es wieder, und das Metronom läuft. | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #213/AK4 | Ein gestopptes Gerät und der Beginn einer Unterbrechung halten auch den Sequenzer an; er… | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #213/AK5 | Ein Wechsel des Ausgangs (z. B. Kopfhörer) hält den Sequenzer nicht an. | `packages/audio-core/tests/device_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #216/AK1 | Der Kern nennt alle Eingabegeräte mit fester Kennung, Name, Zahl der Kanäle und ob es der… | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #216/AK2 | Mit Gerät und einem Kanal enthält die Aufnahme nur diesen Kanal, auf beiden Seiten gleich… | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #216/AK3 | Ohne Wahl nimmt der Kern auf wie bisher. | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #216/AK4 | Fehlt das gewählte Gerät oder der Kanal, startet die Aufnahme nicht und meldet «kein Eing… | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 

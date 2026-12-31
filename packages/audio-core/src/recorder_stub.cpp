@@ -24,4 +24,10 @@ int wp_rec_only_silence(void) { return 1; }
 int wp_rec_os_status(void) { return 0; }
 const char *wp_rec_error(void) { return "Recording is not available on this platform"; }
 int wp_rec_set_input(int) { return WP_REC_ERR_UNSUPPORTED; }
+int wp_rec_inputs(void) { return 0; }
+const char *wp_rec_input_id(int) { return ""; }
+const char *wp_rec_input_name(int) { return ""; }
+int wp_rec_input_channels(int) { return 0; }
+int wp_rec_input_is_default(int) { return 0; }
+int wp_rec_choose_input(const char *, int, int) { return WP_REC_ERR_UNSUPPORTED; }
 }

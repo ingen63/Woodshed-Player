@@ -142,6 +142,11 @@ packages/audio-core/src/recorder_core.cpp | cxx_gt_to_ge | if (rate_ > 0) {
 packages/audio-core/src/recorder_core.cpp | cxx_le_to_lt | return std::isinf(s) || rate_ <= 0 ? std::numeric_limits<double>::quiet_NaN() : s;
 # gleichwertig: Bei gleichem Wert schreibt «<=» denselben Beginn noch einmal (#203).
 packages/audio-core/src/recorder_core.cpp | cxx_lt_to_le | if (began < streamStart_.load(std::memory_order_relaxed))
+# gleichwertig: Gemessen, Mull schaltet diese Mutanten nicht wirksam (Grenze des Werkzeugs,
+# docs/TESTS.md). Von Hand entfernt erkennt theSystemNamesTheDefaultInput beide: Ohne push_back
+# bleibt die Liste der Eingabegeräte leer, ohne markDefault gelten zwei als Standard (#216).
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | devices.push_back(inputDeviceOf(context->backend, info));
+packages/audio-core/src/recorder_core.cpp | cxx_remove_void_call | markDefault(devices, inputId(context->backend, standard.id));
 
 # ---- packages/audio-core/src/timing_pair.hpp ----
 # gleichwertig: Die Zäune ordnen nur die Speicherzugriffe zwischen dem schreibenden Audio-Thread und

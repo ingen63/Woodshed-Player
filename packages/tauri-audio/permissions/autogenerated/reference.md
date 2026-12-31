@@ -712,6 +712,32 @@ Denies the rec_available command without any pre-configured scope.
 <tr>
 <td>
 
+`audio:allow-rec-choose-input`
+
+</td>
+<td>
+
+Enables the rec_choose_input command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:deny-rec-choose-input`
+
+</td>
+<td>
+
+Denies the rec_choose_input command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `audio:allow-rec-error`
 
 </td>
@@ -757,6 +783,32 @@ Enables the rec_gate_state command without any pre-configured scope.
 <td>
 
 Denies the rec_gate_state command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:allow-rec-inputs`
+
+</td>
+<td>
+
+Enables the rec_inputs command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`audio:deny-rec-inputs`
+
+</td>
+<td>
+
+Denies the rec_inputs command without any pre-configured scope.
 
 </td>
 </tr>

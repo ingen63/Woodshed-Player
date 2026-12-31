@@ -233,10 +233,147 @@ bool hasInputDevice(const ma_backend *backends, ma_uint32 backendCount) {
   return found;
 }
 
+bool InputChoice::valid() const {
+  if (count == 0)
+    return id.empty() && first == 0;
+  return !id.empty() && count <= static_cast<uint32_t>(kChannels) && first < MA_MAX_CHANNELS;
+}
+
+std::string inputId(ma_backend backend, const ma_device_id &id) {
+  // The id is a union of the backends (a name, a number or a GUID): its bytes up to the last one
+  // that is not 0, as hex digits.
+  unsigned char bytes[sizeof(ma_device_id)];
+  std::memcpy(bytes, &id, sizeof bytes);
+  size_t length = sizeof bytes;
+  while (length > 0 && bytes[length - 1] == 0)
+    --length;
+  constexpr char kHex[] = "0123456789abcdef";
+  std::string text = std::string(ma_get_backend_name(backend)) + ":";
+  for (size_t i = 0; i < length; ++i) {
+    text += kHex[bytes[i] >> 4];
+    text += kHex[bytes[i] & 15];
+  }
+  return text;
+}
+
+InputDevice inputDeviceOf(ma_backend backend, const ma_device_info &info) {
+  InputDevice d{inputId(backend, info.id), info.name, 0, info.isDefault != MA_FALSE};
+  for (ma_uint32 f = 0; f < info.nativeDataFormatCount; ++f)
+    d.channels = std::max(d.channels, info.nativeDataFormats[f].channels);
+  return d;
+}
+
+void markDefault(std::vector<InputDevice> &devices, const std::string &id) {
+  const auto isIt = [&](const InputDevice &d) { return d.id == id; };
+  if (std::none_of(devices.begin(), devices.end(), isIt))
+    return;
+  for (auto &d : devices)
+    d.isDefault = isIt(d);
+}
+
+std::vector<InputDevice> inputDevicesOn(ma_context *context) {
+  std::vector<InputDevice> devices;
+  ma_device_info *playback = nullptr;
+  ma_device_info *capture = nullptr;
+  ma_uint32 playbackCount = 0;
+  ma_uint32 captureCount = 0;
+  if (ma_context_get_devices(context, &playback, &playbackCount, &capture, &captureCount) !=
+      MA_SUCCESS)
+    return devices;
+  // A copy: asking for one device may reuse the list of the context.
+  const std::vector<ma_device_info> listed(capture, capture + captureCount);
+  for (const auto &entry : listed) {
+    ma_device_info info = entry; // without the formats if the device does not answer
+    ma_context_get_device_info(context, ma_device_type_capture, &entry.id, &info);
+    devices.push_back(inputDeviceOf(context->backend, info));
+  }
+  // On the Mac miniaudio also flags an input whose device is the default output: ask for the
+  // default input itself.
+  ma_device_info standard{};
+  if (ma_context_get_device_info(context, ma_device_type_capture, nullptr, &standard) == MA_SUCCESS)
+    markDefault(devices, inputId(context->backend, standard.id));
+  return devices;
+}
+
+std::vector<InputDevice> inputDevices(const ma_backend *backends, ma_uint32 backendCount) {
+  ma_context own;
+  if (ma_context_init(backends, backendCount, nullptr, &own) != MA_SUCCESS)
+    return {};
+  auto devices = isSystemInput(backends != nullptr, own.backend) ? inputDevicesOn(&own)
+                                                                 : std::vector<InputDevice>{};
+  ma_context_uninit(&own);
+  return devices;
+}
+
+const InputDevice *inputAt(const std::vector<InputDevice> &devices, int index) {
+  if (index < 0 || static_cast<size_t>(index) >= devices.size())
+    return nullptr;
+  return &devices[static_cast<size_t>(index)];
+}
+
+void pickChannels(const float *input, uint32_t frames, uint32_t channels, uint32_t first,
+                  uint32_t second, float *stereo) {
+  for (size_t i = 0; i < frames; ++i) {
+    stereo[i * kChannels] = input[i * channels + first];
+    stereo[i * kChannels + 1] = input[i * channels + second];
+  }
+}
+
 MicInput::~MicInput() { close(); }
 
-bool MicInput::open(ma_context *context) {
+bool MicInput::openChosen(ma_context *context, const InputChoice &choice) {
+  result_ = MA_NO_DEVICE;
+  if (!context) {
+    result_ = ma_context_init(nullptr, 0, nullptr, &own_);
+    ownOpen_ = result_ == MA_SUCCESS;
+    if (!ownOpen_)
+      return false;
+    context = &own_;
+    result_ = MA_NO_DEVICE;
+  }
+  ma_device_info *playback = nullptr;
+  ma_device_info *capture = nullptr;
+  ma_uint32 playbackCount = 0;
+  ma_uint32 captureCount = 0;
+  if (ma_context_get_devices(context, &playback, &playbackCount, &capture, &captureCount) !=
+      MA_SUCCESS)
+    return false;
+  const auto *found = std::find_if(capture, capture + captureCount, [&](const ma_device_info &d) {
+    return inputId(context->backend, d.id) == choice.id;
+  });
+  if (found == capture + captureCount)
+    return false;
+  const ma_device_id id = found->id;
+  ma_device_config config = ma_device_config_init(ma_device_type_capture);
+  config.capture.pDeviceID = &id;
+  config.capture.format = ma_format_f32;
+  config.capture.channels = 0; // all channels of the device, unmixed
+  config.sampleRate = 0;       // the device's own rate, no resampling
+  config.dataCallback = onData;
+  config.pUserData = this;
+  result_ = ma_device_init(context, &config, &device_);
+  open_ = result_ == MA_SUCCESS;
+  if (!open_)
+    return false;
+  channels_ = device_.capture.channels;
+  first_ = choice.first;
+  second_ = choice.first + choice.count - 1;
+  if (second_ < channels_)
+    return true;
+  result_ = MA_NO_DEVICE; // the device has fewer channels; open() closes it
+  return false;
+}
+
+bool MicInput::open(ma_context *context, const InputChoice &choice) {
   close();
+  if (!choice.isDefault()) {
+    if (openChosen(context, choice))
+      return true;
+    const ma_result failed = result_;
+    close(); // the device or context opened so far
+    result_ = failed;
+    return false;
+  }
   ma_device_config config = ma_device_config_init(ma_device_type_capture);
   config.capture.pDeviceID = nullptr; // default input device of the system
   config.capture.format = ma_format_f32;
@@ -264,6 +401,12 @@ void MicInput::close() {
   if (open_)
     ma_device_uninit(&device_);
   open_ = false;
+  channels_ = kChannels;
+  first_ = 0;
+  second_ = 1;
+  if (ownOpen_)
+    ma_context_uninit(&own_);
+  ownOpen_ = false;
 }
 
 void MicInput::deliver(Capture &capture, const float *input, uint32_t frames) {
@@ -274,8 +417,22 @@ void MicInput::deliver(Capture &capture, const float *input, uint32_t frames) {
 
 void MicInput::onData(ma_device *device, void * /*output*/, const void *input, ma_uint32 frames) {
   auto *self = static_cast<MicInput *>(device->pUserData);
-  if (self->capture_ && input)
-    deliver(*self->capture_, static_cast<const float *>(input), frames);
+  if (!self->capture_ || !input)
+    return;
+  deliver(*self->capture_, static_cast<const float *>(input), frames, self->channels_, self->first_,
+          self->second_);
+}
+
+void MicInput::deliver(Capture &capture, const float *input, uint32_t frames, uint32_t channels,
+                       uint32_t first, uint32_t second) {
+  float stereo[kBlockFrames * kChannels];
+  while (frames > 0) {
+    const uint32_t n = std::min<uint32_t>(frames, kBlockFrames);
+    pickChannels(input, n, channels, first, second, stereo);
+    deliver(capture, stereo, n);
+    input += static_cast<size_t>(n) * channels;
+    frames -= n;
+  }
 }
 
 SimulatedInput::~SimulatedInput() { close(); }
@@ -332,6 +489,13 @@ bool MicSource::setInput(int input) {
   return true;
 }
 
+bool MicSource::choose(const InputChoice &choice) {
+  if (!choice.valid())
+    return false;
+  choice_ = choice;
+  return true;
+}
+
 bool MicSource::available() {
   switch (input_.load()) {
   case WP_REC_INPUT_DEVICE:
@@ -357,7 +521,7 @@ int MicSource::open() {
   case WP_REC_INPUT_NONE:
     return micOpenError(MA_NO_DEVICE);
   default:
-    return mic_.open(context_) ? 0 : micOpenError(mic_.result());
+    return mic_.open(context_, choice_) ? 0 : micOpenError(mic_.result());
   }
 }
 

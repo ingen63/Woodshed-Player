@@ -189,6 +189,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             rec_os_status,
             rec_error,
             rec_set_input,
+            rec_inputs,
+            rec_choose_input,
             subscribe,
         ])
         .setup(|app, _api| {

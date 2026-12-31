@@ -339,6 +339,25 @@ WP_API const char *wp_rec_error(void);
  * 0 = ok, WP_REC_ERR_INVALID_ARGUMENT for an unknown input, WP_REC_ERR_UNSUPPORTED where the
  * microphone does not record. */
 WP_API int wp_rec_set_input(int input);
+/* #216: lists the input devices of the system anew and returns how many there are (0 where the
+ * microphone does not record). The functions below read this list by index (from 0); their texts
+ * hold until the next wp_rec_inputs. Outside the list: "" or 0. */
+WP_API int wp_rec_inputs(void);
+/* #216: id for wp_rec_choose_input; the same device keeps it, also after a restart. */
+WP_API const char *wp_rec_input_id(int index);
+/* #216: name of the device as the system shows it (UTF-8). */
+WP_API const char *wp_rec_input_name(int index);
+/* #216: how many channels the device has; 0 if unknown. */
+WP_API int wp_rec_input_channels(int index);
+/* #216: 1 = the default input device of the system. */
+WP_API int wp_rec_input_is_default(int index);
+/* #216: what the microphone source records from the next start on; a running recording keeps its
+ * input. id NULL or "" with channel_count 0: the default input device of the system as stereo (the
+ * normal case). Otherwise channel_count 1 (that channel on both sides) or 2 (left and right) from
+ * first_channel (from 0) of the device. A device that is missing or has fewer channels fails at
+ * the start with WP_REC_ERR_NO_INPUT; no other device takes its place. 0 = ok,
+ * WP_REC_ERR_INVALID_ARGUMENT, WP_REC_ERR_UNSUPPORTED where the microphone does not record. */
+WP_API int wp_rec_choose_input(const char *id, int first_channel, int channel_count);
 
 #ifdef __cplusplus
 }

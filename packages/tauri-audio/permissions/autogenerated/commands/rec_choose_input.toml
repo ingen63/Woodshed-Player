@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-rec-choose-input"
+description = "Enables the rec_choose_input command without any pre-configured scope."
+commands.allow = ["rec_choose_input"]
+
+[[permission]]
+identifier = "deny-rec-choose-input"
+description = "Denies the rec_choose_input command without any pre-configured scope."
+commands.deny = ["rec_choose_input"]

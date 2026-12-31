@@ -6,6 +6,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "recorder_core.hpp"
 #include "wp_core.h"
@@ -16,9 +17,10 @@ struct Recorder {
   std::mutex mutex;
   std::string error;
   std::atomic<bool> recording{false};
-  std::atomic<double> sampleRate{0}; // of the input; 0 before the first start
-  wp::rec::Capture capture;          // ring buffer, writer thread, file, level
-  wp::rec::MicSource mic;            // device or artificial input (#162)
+  std::atomic<double> sampleRate{0};        // of the input; 0 before the first start
+  wp::rec::Capture capture;                 // ring buffer, writer thread, file, level
+  wp::rec::MicSource mic;                   // device or artificial input (#162)
+  std::vector<wp::rec::InputDevice> inputs; // of the last wp_rec_inputs (#216)
 };
 
 Recorder &rec() {
@@ -147,6 +149,43 @@ const char *wp_rec_error(void) { return rec().error.c_str(); }
 
 int wp_rec_set_input(int input) {
   return rec().mic.setInput(input) ? 0 : WP_REC_ERR_INVALID_ARGUMENT;
+}
+
+int wp_rec_inputs(void) {
+  auto &r = rec();
+  std::lock_guard<std::mutex> lock(r.mutex);
+  r.inputs = wp::rec::inputDevices();
+  return static_cast<int>(r.inputs.size());
+}
+
+const char *wp_rec_input_id(int index) {
+  const auto *d = wp::rec::inputAt(rec().inputs, index);
+  return d ? d->id.c_str() : "";
+}
+
+const char *wp_rec_input_name(int index) {
+  const auto *d = wp::rec::inputAt(rec().inputs, index);
+  return d ? d->name.c_str() : "";
+}
+
+int wp_rec_input_channels(int index) {
+  const auto *d = wp::rec::inputAt(rec().inputs, index);
+  return d ? static_cast<int>(d->channels) : 0;
+}
+
+int wp_rec_input_is_default(int index) {
+  const auto *d = wp::rec::inputAt(rec().inputs, index);
+  return d && d->isDefault ? 1 : 0;
+}
+
+int wp_rec_choose_input(const char *id, int first_channel, int channel_count) {
+  if (first_channel < 0 || channel_count < 0)
+    return WP_REC_ERR_INVALID_ARGUMENT;
+  auto &r = rec();
+  std::lock_guard<std::mutex> lock(r.mutex);
+  const wp::rec::InputChoice choice{id ? id : "", static_cast<uint32_t>(first_channel),
+                                    static_cast<uint32_t>(channel_count)};
+  return r.mic.choose(choice) ? 0 : WP_REC_ERR_INVALID_ARGUMENT;
 }
 
 } // extern "C"

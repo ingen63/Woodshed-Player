@@ -9,7 +9,9 @@
 #include <atomic>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <thread>
+#include <vector>
 
 #include "flac_writer.hpp"
 #include "miniaudio_impl.hpp"
@@ -195,8 +197,48 @@ bool isSystemInput(bool chosen, ma_backend backend);
 // null backend, the fallback without audio hardware, then counts as no input device).
 bool hasInputDevice(const ma_backend *backends = nullptr, ma_uint32 backendCount = 0);
 
+// #216: an input device of the system.
+struct InputDevice {
+  std::string id; // stays the same while the device exists, also after a restart of the app
+  std::string name;
+  uint32_t channels = 0; // 0 if unknown
+  bool isDefault = false;
+};
+
+// #216: the device and channels a recording takes: `count` 1 (on both sides) or 2 (left, right)
+// from channel `first` (counted from 0). An empty id with `count` 0: the default input device of
+// the system as stereo, whatever its channels are.
+struct InputChoice {
+  std::string id;
+  uint32_t first = 0;
+  uint32_t count = 0;
+  [[nodiscard]] bool isDefault() const { return id.empty() && count == 0; }
+  // Whether the device can be asked for this at all; its channels are only known once it is open.
+  [[nodiscard]] bool valid() const;
+};
+
+// #216: the id of a device of `backend` as text.
+std::string inputId(ma_backend backend, const ma_device_id &id);
+// #216: what miniaudio tells about an input device of `backend`; `channels` the most of its
+// formats.
+InputDevice inputDeviceOf(ma_backend backend, const ma_device_info &info);
+// #216: marks the device `id` as the only default one; without such a device the flags stay.
+void markDefault(std::vector<InputDevice> &devices, const std::string &id);
+// #216: the input devices miniaudio lists on `context`.
+std::vector<InputDevice> inputDevicesOn(ma_context *context);
+// #216: the same on a context of its own; none without audio hardware (as hasInputDevice).
+std::vector<InputDevice> inputDevices(const ma_backend *backends = nullptr,
+                                      ma_uint32 backendCount = 0);
+// #216: entry `index` of `devices`, nullptr outside.
+const InputDevice *inputAt(const std::vector<InputDevice> &devices, int index);
+// #216: channels `first` and `second` of `frames` interleaved frames with `channels` channels as
+// stereo.
+void pickChannels(const float *input, uint32_t frames, uint32_t channels, uint32_t first,
+                  uint32_t second, float *stereo);
+
 // Microphone (#113): the default input device of the system through miniaudio, handed to a Capture
-// as stereo float (mono inputs on both channels). Without the permission macOS delivers silence.
+// as stereo float (mono inputs on both channels), or chosen channels of a chosen device (#216).
+// Without the permission macOS delivers silence.
 class MicInput {
 public:
   MicInput() = default;
@@ -204,9 +246,10 @@ public:
   MicInput &operator=(const MicInput &) = delete;
   ~MicInput();
 
-  // Opens the default input device on `context` (nullptr: miniaudio picks the backend) at its own
-  // rate. false if there is no input device or it cannot be opened.
-  bool open(ma_context *context = nullptr);
+  // Opens the device of `choice` on `context` (nullptr: miniaudio picks the backend) at its own
+  // rate. false if there is no such device, it lacks the channels or it cannot be opened; it never
+  // falls back to another device.
+  bool open(ma_context *context = nullptr, const InputChoice &choice = {});
   // Rate of the opened device in Hz, 0 if none is open.
   [[nodiscard]] double sampleRate() const;
   // Starts delivering to `capture`, which must already be open. false if the device does not start.
@@ -218,10 +261,20 @@ public:
 
   // Audio thread: hands `frames` interleaved stereo float frames of the device to `capture`.
   static void deliver(Capture &capture, const float *input, uint32_t frames);
+  // #216: the same for interleaved frames with `channels` channels: `first` left, `second` right.
+  static void deliver(Capture &capture, const float *input, uint32_t frames, uint32_t channels,
+                      uint32_t first, uint32_t second);
 
 private:
   static void onData(ma_device *device, void *output, const void *input, ma_uint32 frames);
+  bool openChosen(ma_context *context, const InputChoice &choice);
 
+  ma_context own_{}; // of a chosen device, if the caller gives none; outlives device_
+  bool ownOpen_ = false;
+  // Channels the device delivers and those of them that go left and right.
+  uint32_t channels_ = kChannels;
+  uint32_t first_ = 0;
+  uint32_t second_ = 1;
   ma_device
       device_{}; // NOLINT(bugprone-invalid-enum-default-initialization): zeroed miniaudio struct
   bool open_ = false;
@@ -277,6 +330,9 @@ public:
   // artificial input switches at once; every other change applies to the next open().
   bool setInput(int input);
   [[nodiscard]] int input() const { return input_.load(); }
+  // #216: the device and channels from the next open() on; false (and no change) if not valid.
+  // Not at the same time as open().
+  bool choose(const InputChoice &choice);
   // Whether there is something to record: the device only if miniaudio lists an input device
   // (asked once, then kept), the artificial inputs and the refusing device always, none never.
   bool available();
@@ -293,6 +349,7 @@ public:
 private:
   ma_context *context_ = nullptr; // nullptr: miniaudio picks the backend
   std::atomic<int> input_{WP_REC_INPUT_DEVICE};
+  InputChoice choice_;
   int device_ = -1; // whether miniaudio lists an input device; -1 until asked
   MicInput mic_;
   SimulatedInput sim_;
