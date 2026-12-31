@@ -16,9 +16,13 @@ import { git, initRepo, repoRoot, run, tempDir, write } from './test-support.ts'
 
 const zero = '0000000000000000000000000000000000000000';
 
-/** Fake make: records `make args`; fails if FAKE_FAIL=make, otherwise copies the staged lcov file. */
+/** Fake make: records `make args`, its folder and the repository variables of git it inherited (#218); fails if FAKE_FAIL=make, otherwise copies the staged lcov file. */
 const fakeMake = `#!/bin/sh
 echo "make $*" >> "$FAKE_LOG"
+pwd -P > "$FAKE_DIR/cwd"
+for v in $(git rev-parse --local-env-vars); do
+  if printenv "$v" >/dev/null; then echo "$v"; fi
+done > "$FAKE_DIR/inherited"
 if [ "\${FAKE_FAIL:-}" = "make" ]; then
   echo "FAIL loadsFlac (fake test failure)"
   exit 2
@@ -70,8 +74,8 @@ class Repo {
   }
 
   /** Coverage that `make coverage-run` will write: the core, covered of 10 lines. */
-  stageCoverage(core = 9): void {
-    writeFileSync(join(this.fake, 'core.lcov'), lcov(`${this.repo}/packages/audio-core/src/engine.cpp`, core, 10));
+  stageCoverage(core = 9, tree = this.repo): void {
+    writeFileSync(join(this.fake, 'core.lcov'), lcov(`${tree}/packages/audio-core/src/engine.cpp`, core, 10));
   }
 
   get env(): NodeJS.ProcessEnv {
@@ -186,5 +190,21 @@ describe('#8/AK4 pre-push hook', () => {
     const accepted = push();
     assert.equal(accepted.status, 0, accepted.stderr);
     assert.equal(remoteHead(), git(r.repo, ['rev-parse', 'HEAD']).trim());
+  });
+
+  // Git sets GIT_DIR for hooks only in a linked worktree; the tests behind `make coverage-run` must not see it.
+  it('#218/AK1 a push from a linked worktree passes no repository variables on and checks that worktree', () => {
+    const remote = join(r.root, 'remote.git');
+    const tree = join(r.root, 'tree');
+    run('git', ['init', '-q', '--bare', remote], r.root);
+    git(r.repo, ['remote', 'add', 'origin', remote]);
+    git(r.repo, ['config', 'core.hooksPath', 'tools/git-hooks']);
+    git(r.repo, ['worktree', 'add', '-q', '--detach', tree]);
+
+    r.stageCoverage(10, tree);
+    const pushed = run('git', ['push', '-q', 'origin', 'HEAD:refs/heads/main'], tree, r.env);
+    assert.equal(pushed.status, 0, pushed.stdout + pushed.stderr);
+    assert.equal(readFileSync(join(r.fake, 'inherited'), 'utf8'), '');
+    assert.equal(readFileSync(join(r.fake, 'cwd'), 'utf8').trim(), tree);
   });
 });

@@ -5,6 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// #218: repository variables of git (GIT_DIR, GIT_WORK_TREE, …), inherited for example from a hook in a linked worktree,
+// would send the git calls of the tests to that repository. Every program the tests start gets this environment.
+for (const name of spawnSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' }).stdout.split('\n')) {
+  if (name !== '') delete process.env[name];
+}
+
 /** Path of a file next to the calling module ([url] is its import.meta.url). */
 export function besides(url: string, rel: string): string {
   return fileURLToPath(new URL(rel, url));

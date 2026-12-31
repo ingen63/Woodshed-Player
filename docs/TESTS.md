@@ -203,7 +203,8 @@ git config core.hooksPath tools/git-hooks
 Nur im Notfall umgehen: `git push --no-verify`. Weder Hook noch Prüfung brauchen Flutter oder Dart (#189). Die Tests von
 Hook und Werkzeugen (`tools/qa/coverage.test.ts`, `tools/qa/pre-push.test.ts`, in `make test`) arbeiten mit gestellten Abdeckungsdateien, Diffs und Schwellen,
 erreicht und verfehlt, in kleinen Git-Repositorys mit einem gestellten `make`; ein Fall pusht echt in ein leeres
-Repository mit `core.hooksPath`.
+Repository mit `core.hooksPath`. Beim Push aus einem verknüpften Worktree setzt Git `GIT_DIR` für den Hook; Hook und
+`tools/qa/test-support.ts` entfernen diese Variablen, damit die Tests nie ins echte Repository schreiben (#218).
 
 **Stand** 20.11.2026 nach #68 (`make coverage`, damals mit der Vorgängerversion): C++-Kern **87,4 %** (1266 von 1449 Zeilen), Dart-Logik **91,2 %**
 (1891 von 2074), Dart-Oberfläche 95,0 % (2100 von 2210). Im Kern: `recorder_core.cpp` 100 % (neu, aus
