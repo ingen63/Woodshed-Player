@@ -933,3 +933,7 @@ packages/audio-core/src/sequencer.cpp | cxx_pre_dec_to_pre_inc | --dyingCount_;
 packages/audio-core/src/sequencer.cpp | cxx_gt_to_ge | if (dyingCount_ > 0)
 # gleichwertig: Bei g == target ergeben beide Zweige target.
 packages/audio-core/src/sequencer.cpp | cxx_lt_to_le | g < target ? std::min(g + fadeStep_, target) : std::max(g - fadeStep_, target);
+# gleichwertig: #222: Die Stopps werden nur gezählt, damit sich state_ bei jedem stop() ändert; ob der
+# Zähler auf- oder abwärts läuft (uint64_t, ohne Vorzeichen), sieht niemand. Laufzustand und Platz der
+# Position stehen in den unteren zwei Bits, die eine Differenz von 4 nie berührt.
+packages/audio-core/src/sequencer.cpp | cxx_add_to_sub | while (!state_.compare_exchange_weak(state, (state & ~kRunningBit) + kOneStop)) {

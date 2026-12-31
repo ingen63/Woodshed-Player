@@ -147,8 +147,8 @@ int Sequencer::schedule(double fromBeat, const SeqEvent *events, int count) {
     if (slotOf(events[k].sample) < 0)
       return kSeqErrUnknownSample;
   }
-  const double position = publishedPosition_.load();
-  const bool passing = publishedRunning_.load() && !loopOn_;
+  const double position = positionBeats();
+  const bool passing = running() && !loopOn_;
   for (int k = 0; k < count; ++k) {
     const double beat = events[k].beat;
     if (beat < kFirstBeat || beat < fromBeat || (passing && beat < position))
@@ -199,8 +199,12 @@ void Sequencer::stop() {
   Command c;
   c.type = Command::Stop;
   // #213: known at once, a stopped device renders no block that would publish it.
-  if (send(c))
-    publishedRunning_.store(false);
+  // #222: counted, so that a block being rendered does not publish over it.
+  if (send(c)) {
+    uint64_t state = state_.load();
+    while (!state_.compare_exchange_weak(state, (state & ~kRunningBit) + kOneStop)) {
+    }
+  }
 }
 
 double Sequencer::clampBpm(double bpm) {
@@ -560,6 +564,7 @@ void Sequencer::mix(float *out, int frames, int channels) {
 }
 
 void Sequencer::renderAdd(float *out, int frames, int channels) {
+  uint64_t before = state_.load(); // #222: before the commands, so no stop() is missed
   applyCommands();
   if (channels < 2)
     return;
@@ -598,9 +603,12 @@ void Sequencer::renderAdd(float *out, int frames, int channels) {
   }
   if (dyingCount_ > 0)
     retireDyingSlots();
-  publishedRunning_.store(running_);
-  if (running_)
-    publishedPosition_.store(beatAt(static_cast<double>(now_)));
+  uint64_t after = before & ~kRunningBit;
+  if (running_) {
+    after = (after ^ kSlotBit) | kRunningBit;
+    positions_[slotIn(after)].store(beatAt(static_cast<double>(now_)));
+  }
+  state_.compare_exchange_strong(before, after); // fails after a stop() during this block
   publishedBpm_.store(bpm_);
   publishedPasses_.store(passes_);
 }

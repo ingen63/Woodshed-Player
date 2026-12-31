@@ -12,6 +12,15 @@
 #include <utility>
 #include <vector>
 
+// #222: stop() in the middle of a block needs memory protection and signals (not on Windows, not in
+// the browser, whose core renders and stops on one thread).
+#if (defined(__APPLE__) || defined(__linux__)) && !defined(__EMSCRIPTEN__)
+#define WP_TEST_STOP_INSIDE_BLOCK 1
+#include <csignal>
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 #include "sequencer.hpp"
 
 namespace {
@@ -518,6 +527,127 @@ void positionInBeats() {
   render(s, 36000); // 2.0 + 1.5 = 3.5 → 1.5
   CHECK(s.positionBeats() == 1.5);
 }
+
+// ---- #222: stop() while a block is rendered ----
+
+#ifdef WP_TEST_STOP_INSIDE_BLOCK
+// Renders blocks into a page of its own. renderStopping() makes the page read-only, so the first
+// write of the block, after renderAdd() has taken its commands, traps; the handler calls stop() as
+// another thread would at that moment. No second thread and no waiting: the order is fixed.
+class StoppingBlock {
+public:
+  static constexpr int kFrames = 480;
+
+  explicit StoppingBlock(Sequencer &s) : size_(static_cast<size_t>(getpagesize())) {
+    static_assert(kFrames * 2 * sizeof(float) <= 4096, "a block fits a page");
+    void *page = mmap(nullptr, size_, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+    if (page == MAP_FAILED)
+      std::abort();
+    page_ = page;
+    sequencer_ = &s;
+    active_ = this;
+    struct sigaction action{};
+    action.sa_handler = trap;
+    sigaction(SIGSEGV, &action, &oldSegv_);
+    sigaction(SIGBUS, &action, &oldBus_); // macOS reports a protected page as SIGBUS
+  }
+  ~StoppingBlock() {
+    sigaction(SIGSEGV, &oldSegv_, nullptr);
+    sigaction(SIGBUS, &oldBus_, nullptr);
+    active_ = nullptr;
+    munmap(page_, size_);
+  }
+  StoppingBlock(const StoppingBlock &) = delete;
+  StoppingBlock &operator=(const StoppingBlock &) = delete;
+
+  void render() { sequencer_->renderAdd(static_cast<float *>(page_), kFrames, 2); }
+  // One block with stop() inside; what a reader sees right after it is in `running`, `position`.
+  void renderStopping() {
+    stops = 0;
+    mprotect(page_, size_, PROT_READ);
+    render();
+  }
+
+  int stops = 0;
+  bool running = true;
+  double position = 0;
+
+private:
+  static void trap(int) {
+    StoppingBlock *b = active_;
+    if (!b || b->stops > 0)
+      std::_Exit(3); // a real crash, not our page
+    mprotect(b->page_, b->size_, PROT_READ | PROT_WRITE);
+    ++b->stops;
+    b->sequencer_->stop(); // lock-free
+    b->running = b->sequencer_->running();
+    b->position = b->sequencer_->positionBeats();
+  }
+
+  static StoppingBlock *active_;
+  Sequencer *sequencer_ = nullptr;
+  void *page_ = nullptr;
+  size_t size_;
+  struct sigaction oldSegv_{};
+  struct sigaction oldBus_{};
+};
+StoppingBlock *StoppingBlock::active_ = nullptr;
+
+// Stopped and at `beat`, right after stop(), at the end of its block and in later blocks.
+void checkStaysStopped(Sequencer &s, StoppingBlock &block, double beat) {
+  CHECK(block.stops == 1);
+  CHECK(!block.running);
+  CHECK(block.position == beat);
+  for (int i = 0; i < 3; ++i) {
+    CHECK(!s.running());
+    CHECK(s.positionBeats() == beat);
+    block.render();
+  }
+}
+
+void stopInsideABlockIsFinal() {
+  Sequencer s(kRate);
+  const int id = s.addSample(constant(96000, 0.5f));
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  s.setBpm(120);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  StoppingBlock block(s);
+  for (int i = 0; i < 75; ++i)
+    block.render();
+  CHECK(s.running());
+  CHECK(s.positionBeats() == 2.5);
+  block.renderStopping();
+  checkStaysStopped(s, block, 2.5);
+}
+
+void stopInsideTheBlockOfAStartIsFinal() {
+  Sequencer s(kRate);
+  const int id = s.addSample(constant(96000, 0.5f));
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  s.setBpm(120);
+  StoppingBlock block(s);
+  CHECK(s.start(2.0) == wp::kSeqOk);
+  block.renderStopping(); // takes the start; the sequencer stood before, so stop() changes no flag
+  checkStaysStopped(s, block, 1.0);
+}
+
+void startAfterAStopInsideABlock() {
+  Sequencer s(kRate);
+  const int id = s.addSample(constant(96000, 0.5f));
+  CHECK(schedule(s, {ev(1.0, id)}) == wp::kSeqOk);
+  s.setBpm(120);
+  CHECK(s.start(1.0) == wp::kSeqOk);
+  StoppingBlock block(s);
+  block.render();
+  block.renderStopping();
+  CHECK(s.start(3.0) == wp::kSeqOk); // before the next block takes the stop
+  for (int i = 1; i <= 3; ++i) {
+    block.render();
+    CHECK(s.running());
+    CHECK(std::fabs(s.positionBeats() - (3.0 + i * 0.02)) < 1e-9);
+  }
+}
+#endif
 
 // ---- #188/AK11: error cases ----
 
@@ -1151,6 +1281,11 @@ int main() {
       {"#188/AK5 rampPerLoopPass", rampPerLoopPass},
       {"#188/AK6 replanFromABeatWithoutGap", replanFromABeatWithoutGap},
       {"#188/AK7 positionInBeats", positionInBeats},
+#ifdef WP_TEST_STOP_INSIDE_BLOCK
+      {"#222/AK1 stopInsideABlockIsFinal", stopInsideABlockIsFinal},
+      {"#222/AK2 stopInsideTheBlockOfAStartIsFinal", stopInsideTheBlockOfAStartIsFinal},
+      {"#222/AK3 startAfterAStopInsideABlock", startAfterAStopInsideABlock},
+#endif
       {"#188/AK11 errorCases", errorCases},
       {"#188/AK11 freedSampleFadesOut", freedSampleFadesOut},
       {"#188/AK11 stopFadesOut", stopFadesOut},

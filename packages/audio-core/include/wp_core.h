@@ -172,7 +172,8 @@ WP_API int wp_seq_clear_from(wp_player *p, double from_beat);
  * interruption). WP_OK, WP_ERR_INVALID_ARGUMENT, WP_ERR_DEVICE_UNAVAILABLE (no device, or it does
  * not start), WP_ERR_EMPTY_PLAN or WP_ERR_BUSY. */
 WP_API int wp_seq_start(wp_player *p, double beat);
-/* Stops; sounding samples fade out, the position stays. */
+/* Stops; sounding samples fade out, the position stays. Final at once, also while a block is being
+ * rendered (#222). */
 WP_API void wp_seq_stop(wp_player *p);
 WP_API int wp_seq_is_running(wp_player *p);
 /* WP_SEQ_MIN_BPM–WP_SEQ_MAX_BPM, clamped. While running it applies from the next whole beat;

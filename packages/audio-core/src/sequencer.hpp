@@ -10,6 +10,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <vector>
@@ -89,8 +90,10 @@ public:
   // Starts at `beat` (>= kFirstBeat). kSeqOk, kSeqErrInvalidArgument, kSeqErrEmptyPlan or
   // kSeqErrBusy.
   int start(double beat);
-  void stop(); // sounding samples fade out, the position stays
-  bool running() const { return publishedRunning_.load(); }
+  // Sounding samples fade out. #222: final at once, also for a block being rendered: running()
+  // stays false and the position stays until the next start().
+  void stop();
+  bool running() const { return (state_.load() & kRunningBit) != 0; }
 
   static double clampBpm(double bpm);
   // Applies from the next whole beat while running, at once otherwise.
@@ -119,7 +122,7 @@ public:
 
   // Beat of the frame after the last rendered block (ahead of the audible one by the output
   // latency).
-  double positionBeats() const { return publishedPosition_.load(); }
+  double positionBeats() const { return positions_[slotIn(state_.load())].load(); }
 
   // Frees replaced plans and removed samples. Not on the audio thread.
   void collectGarbage();
@@ -241,8 +244,16 @@ private:
   int trackCurve_[kTracks];
   Voice voices_[kMaxVoices];
 
-  std::atomic<bool> publishedRunning_{false};
-  std::atomic<double> publishedPosition_{1.0};
+  // #222: running, the valid one of positions_ and the number of stops change as one value. The
+  // audio thread writes the position to the other slot and publishes only if no stop() came since
+  // the block began, so a stop() during the block wins.
+  static constexpr uint64_t kRunningBit = 1;
+  static constexpr uint64_t kSlotBit = 2;
+  static constexpr uint64_t kOneStop = 4; // the bits from here on count the stops
+  static size_t slotIn(uint64_t state) { return (state & kSlotBit) != 0 ? 1 : 0; }
+  static_assert(std::atomic<uint64_t>::is_always_lock_free, "atomic<uint64_t> must be lock-free");
+  std::atomic<uint64_t> state_{0};
+  std::atomic<double> positions_[2] = {1.0, 1.0};
   std::atomic<double> publishedBpm_{120.0};
   std::atomic<long long> publishedPasses_{0};
 };

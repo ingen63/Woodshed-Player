@@ -4,10 +4,10 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 
 ## Zahlen
 
-- Kriterien: **1080** (Zeilen der Tabelle «Kriterien»)
-- davon mit Test im heutigen Stack: 638
+- Kriterien: **1083** (Zeilen der Tabelle «Kriterien»)
+- davon mit Test im heutigen Stack: 641
 - Status «Issue offen»: 25
-- Status «bleibt (Kern)»: 125
+- Status «bleibt (Kern)»: 128
 - Status «bleibt (Repo)»: 210
 - Status «bleibt (Werkzeug)»: 96
 - Status «entfällt»: 7
@@ -1125,6 +1125,9 @@ Erzeugt mit `python3 tools/migration_parity.py` (#167, `docs/UMBAUPLAN-TAURI.md`
 | #216/AK2 | Mit Gerät und einem Kanal enthält die Aufnahme nur diesen Kanal, auf beiden Seiten gleich… | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #216/AK3 | Ohne Wahl nimmt der Kern auf wie bisher. | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 | #216/AK4 | Fehlt das gewählte Gerät oder der Kanal, startet die Aufnahme nicht und meldet «kein Eing… | `packages/audio-core/tests/recorder_desktop_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #222/AK1 | Fällt stop() in einen laufenden Block, bleiben running() false und positionBeats() unverä… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #222/AK2 | Dasselbe gilt, wenn der laufende Block gerade erst ein start() übernommen hat: Der Sequen… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
+| #222/AK3 | Ein start() nach dem Stopp läuft ab dem verlangten Schlag, Laufzustand und Position folge… | `packages/audio-core/tests/sequencer_tests.cpp` | audio-core (M2) |  | bleibt (Kern) |
 
 ## Funktionen
 
