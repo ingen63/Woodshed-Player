@@ -199,11 +199,12 @@ void Sequencer::stop() {
   Command c;
   c.type = Command::Stop;
   // #213: known at once, a stopped device renders no block that would publish it.
-  // #222: counted, so that a block being rendered does not publish over it.
+  // #222: counted, so that a block being rendered does not publish over it. Counted before the flag
+  // is cleared: a block that begins in between has the stop among its commands. No retry loop, so
+  // nothing depends on what the audio thread publishes meanwhile.
   if (send(c)) {
-    uint64_t state = state_.load();
-    while (!state_.compare_exchange_weak(state, (state & ~kRunningBit) + kOneStop)) {
-    }
+    state_.fetch_add(kOneStop);
+    state_.fetch_and(~kRunningBit);
   }
 }
 
