@@ -403,6 +403,42 @@ final _recSetInput = _lib
     .lookupFunction<Int32 Function(Int32), int Function(int)>(
       'wp_rec_set_input',
     );
+// #216: input device and channels of the recording. Bound so that the binding covers wp_core.h; the
+// Flutter app records from the default input device.
+final _recInputs = _lib.lookupFunction<Int32 Function(), int Function()>(
+  'wp_rec_inputs',
+);
+final _recInputId = _lib
+    .lookupFunction<Pointer<Utf8> Function(Int32), Pointer<Utf8> Function(int)>(
+      'wp_rec_input_id',
+    );
+final _recInputName = _lib
+    .lookupFunction<Pointer<Utf8> Function(Int32), Pointer<Utf8> Function(int)>(
+      'wp_rec_input_name',
+    );
+final _recInputChannels = _lib
+    .lookupFunction<Int32 Function(Int32), int Function(int)>(
+      'wp_rec_input_channels',
+    );
+final _recInputIsDefault = _lib
+    .lookupFunction<Int32 Function(Int32), int Function(int)>(
+      'wp_rec_input_is_default',
+    );
+final _recChooseInput = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<Utf8>, Int32, Int32),
+      int Function(Pointer<Utf8>, int, int)
+    >('wp_rec_choose_input');
+
+/// #216: the input selection of wp_core.h, not used by the Flutter app.
+List<Function> get wpRecordingInputBindings => [
+  _recInputs,
+  _recInputId,
+  _recInputName,
+  _recInputChannels,
+  _recInputIsDefault,
+  _recChooseInput,
+];
 
 /// Ein Player mit eigenem Audiogerät.
 class WpPlayer {
